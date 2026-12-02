@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/admin/guard";
-import AdminNav from "./AdminNav";
+import AdminSidebar from "./AdminSidebar";
 
 export const metadata = { title: "Admin" };
 
@@ -15,8 +15,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Back to site
         </Link>
       </div>
-      <AdminNav />
-      <div className="animate-fade-in mt-6">{children}</div>
+      <div className="mt-6 flex flex-col gap-6 md:flex-row md:gap-8">
+        <AdminSidebar />
+        <div className="animate-fade-in min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }

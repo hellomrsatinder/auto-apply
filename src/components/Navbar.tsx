@@ -1,21 +1,10 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/currentUser";
 import MobileNav from "./MobileNav";
 
 export default async function Navbar() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const user = data?.user ?? null;
-
-  let isSuperAdmin = false;
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-    isSuperAdmin = profile?.role === "super_admin";
-  }
+  const { user, role } = await getCurrentUser();
+  const isSuperAdmin = role === "super_admin";
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-md">
@@ -33,12 +22,14 @@ export default async function Navbar() {
           </Link>
           {user ? (
             <>
-              <Link
-                href="/dashboard"
-                className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
-              >
-                My applications
-              </Link>
+              {!isSuperAdmin && (
+                <Link
+                  href="/dashboard"
+                  className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  My applications
+                </Link>
+              )}
               {isSuperAdmin && (
                 <Link
                   href="/admin"

@@ -1,18 +1,10 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/currentUser";
 
 export async function requireSuperAdmin() {
-  const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData?.user) redirect("/login?next=/admin");
+  const { user, role } = await getCurrentUser();
+  if (!user) redirect("/login?next=/admin");
+  if (role !== "super_admin") redirect("/");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userData.user.id)
-    .single();
-
-  if (profile?.role !== "super_admin") redirect("/");
-
-  return { adminId: userData.user.id };
+  return { adminId: user.id };
 }

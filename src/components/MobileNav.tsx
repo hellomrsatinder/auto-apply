@@ -40,13 +40,15 @@ export default function MobileNav({
             </Link>
             {isAuthed ? (
               <>
-                <Link
-                  href="/dashboard"
-                  onClick={() => setOpen(false)}
-                  className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
-                >
-                  My applications
-                </Link>
+                {!isSuperAdmin && (
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                  >
+                    My applications
+                  </Link>
+                )}
                 {isSuperAdmin && (
                   <Link
                     href="/admin"
