@@ -61,7 +61,7 @@ export default async function JobsPage({
       <div className="mt-6">
         <AdSlot slot="jobs-listing-top" />
       </div>
-      <div className="mt-6 grid gap-4">
+      <div className="mt-6 grid grid-cols-1 gap-4">
         {(jobs ?? []).length === 0 && (
           <p className="text-sm text-foreground/60">
             No jobs match those filters yet. Try clearing a filter.

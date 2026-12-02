@@ -1,0 +1,90 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+export default function MobileNav({
+  isAuthed,
+  isSuperAdmin,
+}: {
+  isAuthed: boolean;
+  isSuperAdmin: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="sm:hidden">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Toggle menu"
+        aria-expanded={open}
+        className="rounded-md p-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          {open ? (
+            <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+          ) : (
+            <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />
+          )}
+        </svg>
+      </button>
+      {open && (
+        <div className="animate-fade-in absolute inset-x-0 top-full border-b border-black/[0.06] bg-white px-4 py-3 shadow-sm">
+          <div className="flex flex-col gap-1 text-sm">
+            <Link
+              href="/jobs"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Browse jobs
+            </Link>
+            {isAuthed ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  My applications
+                </Link>
+                {isSuperAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                  >
+                    Admin
+                  </Link>
+                )}
+                <Link
+                  href="/logout"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  Log out
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setOpen(false)}
+                  className="mt-1 rounded-md bg-accent px-3 py-2 text-center font-medium text-accent-foreground"
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

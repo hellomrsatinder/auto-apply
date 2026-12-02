@@ -26,8 +26,8 @@ export default function DuplicateRow({
         {companyName} · similarity {Math.round(score * 100)}%
       </p>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-md border border-black/10 p-2">
-          <span>{jobATitle}</span>
+        <div className="flex items-center justify-between gap-2 rounded-md border border-black/10 p-2">
+          <span className="min-w-0 break-words">{jobATitle}</span>
           <button
             disabled={pending}
             onClick={() => startTransition(() => markDuplicate(jobBId, jobAId))}
@@ -36,8 +36,8 @@ export default function DuplicateRow({
             Mark as duplicate
           </button>
         </div>
-        <div className="flex items-center justify-between rounded-md border border-black/10 p-2">
-          <span>{jobBTitle}</span>
+        <div className="flex items-center justify-between gap-2 rounded-md border border-black/10 p-2">
+          <span className="min-w-0 break-words">{jobBTitle}</span>
           <button
             disabled={pending}
             onClick={() => startTransition(() => markDuplicate(jobAId, jobBId))}

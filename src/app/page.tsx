@@ -57,7 +57,7 @@ export default async function Home() {
 
         <section className="mt-12 pb-16">
           <h2 className="mb-5 text-lg font-medium">Latest remote jobs</h2>
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             {(jobs ?? []).length === 0 && (
               <p className="text-sm text-foreground/60">
                 No jobs published yet - the first scrape run will populate

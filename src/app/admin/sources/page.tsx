@@ -28,9 +28,9 @@ export default async function SourcesPage() {
         {(sources ?? []).map((s) => (
           <div
             key={s.id}
-            className="flex items-start justify-between gap-4 rounded-xl border border-black/[0.06] bg-white p-4 text-sm shadow-sm"
+            className="flex flex-col gap-3 rounded-xl border border-black/[0.06] bg-white p-4 text-sm shadow-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
           >
-            <div>
+            <div className="min-w-0 break-words">
               <p className="font-medium">
                 {s.name}{" "}
                 <span className={`text-xs ${STATUS_COLOR[s.status] ?? ""}`}>

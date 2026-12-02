@@ -14,8 +14,8 @@ export default function JobCard({ job, index = 0 }: { job: Job; index?: number }
       style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
       className="animate-fade-in-up block rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="font-medium text-foreground">{job.title}</h2>
           <p className="mt-0.5 text-sm text-foreground/60">{job.company_name}</p>
         </div>

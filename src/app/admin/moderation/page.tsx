@@ -56,9 +56,9 @@ export default async function ModerationPage() {
           {reports?.map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium">
                   {r.entity_type === "job"
                     ? jobTitleById.get(r.entity_id) ?? "Unknown job"
@@ -81,7 +81,7 @@ export default async function ModerationPage() {
           {flaggedJobs?.map((j) => (
             <div
               key={j.id}
-              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
               <p>
                 {j.title} — {j.company_name}
@@ -101,9 +101,9 @@ export default async function ModerationPage() {
           {flaggedCompanies?.map((c) => (
             <div
               key={c.id}
-              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium">{c.name}</p>
                 <p className="text-foreground/60">{c.flag_reason}</p>
               </div>
@@ -119,9 +119,9 @@ export default async function ModerationPage() {
           {recentJobs?.map((j) => (
             <div
               key={j.id}
-              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
-              <div>
+              <div className="min-w-0">
                 <p>
                   {j.title} — {j.company_name}
                 </p>

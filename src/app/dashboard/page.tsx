@@ -18,7 +18,7 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-semibold tracking-tight">My applications</h1>
-      <div className="mt-6 grid gap-3">
+      <div className="mt-6 grid grid-cols-1 gap-3">
         {(applications ?? []).length === 0 && (
           <p className="text-sm text-foreground/60">
             You haven&apos;t applied to anything yet.{" "}
@@ -36,13 +36,13 @@ export default async function DashboardPage() {
               key={app.id}
               href={`/jobs/${job.id}`}
               style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
-              className="animate-fade-in-up flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
+              className="animate-fade-in-up flex items-center justify-between gap-3 rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium">{job.title}</p>
                 <p className="text-sm text-foreground/60">{job.company_name}</p>
               </div>
-              <span className="rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent capitalize">
+              <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent capitalize">
                 {app.status}
               </span>
             </Link>
