@@ -6,6 +6,16 @@ export default async function Navbar() {
   const { data } = await supabase.auth.getUser();
   const user = data?.user ?? null;
 
+  let isSuperAdmin = false;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    isSuperAdmin = profile?.role === "super_admin";
+  }
+
   return (
     <header className="border-b border-black/10 dark:border-white/10">
       <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
@@ -21,6 +31,11 @@ export default async function Navbar() {
               <Link href="/dashboard" className="hover:underline">
                 My applications
               </Link>
+              {isSuperAdmin && (
+                <Link href="/admin" className="hover:underline">
+                  Admin
+                </Link>
+              )}
               <Link href="/logout" className="hover:underline">
                 Log out
               </Link>

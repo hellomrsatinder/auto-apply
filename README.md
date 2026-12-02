@@ -18,6 +18,15 @@ core loop rather than all five roles at once:
 - Privacy policy, terms, cookie-consent banner, and an `AdSlot` component
   that renders nothing until `NEXT_PUBLIC_ADSENSE_CLIENT_ID` is set -
   so the site never ships broken/empty ad units.
+- A real Super Admin dashboard at `/admin` (gated on `profiles.role =
+  'super_admin'`): stats overview, user management (role changes,
+  suspend/unsuspend enforced via Supabase Auth bans, one-time
+  impersonation links for support), moderation (reports queue, flag/
+  unflag jobs and companies, feature a listing), scraper source health
+  (status/last error per source, run-now, add source), cross-source
+  duplicate detection (trigram similarity on title+company), and a
+  revenue page (real MRR from `subscriptions`, a manual ad-revenue
+  ledger, featured-listing count).
 - Full schema for the rest of the product (companies, sources, plans,
   subscriptions, recruiter contacts, blog posts, reports) already exists
   as tables with RLS, ready for the next pass - see "Not built yet".
@@ -64,41 +73,49 @@ Sign up through the site normally, then in Supabase Studio's SQL editor
 update profiles set role = 'super_admin' where id = '<your auth.users id>';
 ```
 
-There's no admin UI gated on this yet - it's there so the role model is
-in place when that UI gets built.
+A "Admin" link then appears in the navbar, and `/admin` is reachable.
+
+**Caveat on impersonation**: "Generate impersonation link" produces a
+real Supabase magic-link sign-in URL for that user. Opening it signs
+*that browser* in as the target user - open it in a private window so
+it doesn't replace your own admin session.
 
 ## Deploying
 
-1. **Supabase**: this was built against a **local** Supabase instance
-   tonight - creating a cloud project in the Brill Media org costs
-   **$10/month recurring**, so I didn't create it without you. When
-   you're ready: create a project (Supabase dashboard or ask me to do
-   it via the Supabase MCP connector), run the migration in
-   `supabase/migrations/` and the `supabase/seed.sql` against it
-   (`supabase link` + `supabase db push`, or paste the SQL into the
-   cloud project's SQL editor), then set the three `NEXT_PUBLIC_SUPABASE_*`
-   / `SUPABASE_SERVICE_ROLE_KEY` env vars to the cloud project's values
-   instead of the local ones.
-2. **Vercel**: `vercel` CLI is installed but not logged in on this
-   machine - that needs your own account. Easiest path: push this repo
-   to GitHub, import it in the Vercel dashboard, and set the env vars
-   from `.env.example` (cloud Supabase values, a real `CRON_SECRET`,
-   `NEXT_PUBLIC_SITE_URL` = your real domain). Vercel Cron picks up
-   `vercel.json` automatically.
-3. **AdSense**: don't apply yet. AdSense wants an established site with
-   real content and traffic; applying on a brand-new empty site is a
-   common rejection reason. The ad slots and privacy/cookie-consent
-   scaffolding are ready for when you do - just set
-   `NEXT_PUBLIC_ADSENSE_CLIENT_ID`.
+This is live:
+
+- **Supabase (cloud)**: project "Auto Jobs" (`ijplzfhljorklqbyccqf`),
+  Seoul region. Schema + seed are applied via the SQL editor (no CLI
+  link to this project from this machine - it's under a different
+  Supabase account than the one the CLI/MCP connector here is logged
+  into). To apply a new migration here, paste its SQL into that
+  project's SQL editor and run it, then mirror it into
+  `supabase/migrations/` for local dev / `supabase db reset`.
+- **Vercel**: [auto-apply-sooty.vercel.app](https://auto-apply-sooty.vercel.app),
+  project `auto-apply` under the `sattinder-singhs-projects` team,
+  connected to [github.com/hellomrsatinder/auto-apply](https://github.com/hellomrsatinder/auto-apply) -
+  every push to `main` auto-deploys. Framework Preset must stay set to
+  **Next.js** (it silently defaulted to "Other" once and broke every
+  route with a 404 - check Project Settings → Build and Deployment if
+  that ever happens again). Env vars live in the Vercel dashboard
+  (Environment Variables), not just `.env.local`.
+- **AdSense**: don't apply yet. AdSense wants an established site with
+  real content and traffic; applying on a brand-new empty site is a
+  common rejection reason. The ad slots and privacy/cookie-consent
+  scaffolding are ready for when you do - just set
+  `NEXT_PUBLIC_ADSENSE_CLIENT_ID` (locally and in Vercel).
 
 ## Not built yet (next passes, in rough order)
 
 - Hiring Person self-serve job posting + applicant tracking UI.
-- Jobs Manager moderation queue UI (schema/status field exists;
-  moderation today = editing rows in Supabase Studio).
+- Jobs Manager role-specific UI (day-to-day cleanup of scraped jobs -
+  missing descriptions, manual edits). Super Admin's `/admin/moderation`
+  covers fraud/spam flagging, but that's `super_admin`-gated, not a
+  `jobs_manager` workspace.
 - Blogger authoring UI (schema exists; posts today = inserting rows
   directly).
-- Plans/Subscriptions enforcement + Stripe billing.
+- Plans/Subscriptions enforcement + Stripe billing (the Revenue page
+  reads real `subscriptions` rows, but nothing creates them yet).
 - Auto-apply execution engine (scoped earlier to platform-native +
   email-apply jobs only - not wired up yet).
 - Apollo/Lusha recruiter-contact enrichment.

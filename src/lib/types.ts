@@ -23,6 +23,9 @@ export interface Profile {
   company_id: string | null;
   auto_apply_enabled: boolean;
   resume_url: string | null;
+  is_suspended: boolean;
+  suspended_at: string | null;
+  suspended_reason: string | null;
   created_at: string;
 }
 
@@ -33,6 +36,32 @@ export interface Company {
   logo_url: string | null;
   industry: string | null;
   verification_status: "unverified" | "pending" | "verified";
+  is_flagged: boolean;
+  flag_reason: string | null;
+}
+
+export interface Source {
+  id: string;
+  name: string;
+  type: "rss" | "api" | "scrape";
+  base_url: string;
+  is_active: boolean;
+  last_run_at: string | null;
+  status: "healthy" | "degraded" | "down";
+  last_error: string | null;
+  last_run_stats: { fetched: number; inserted: number; updated: number; skipped: number } | null;
+  created_at: string;
+}
+
+export interface AdRevenueEntry {
+  id: string;
+  amount_cents: number;
+  source: string;
+  period_start: string;
+  period_end: string;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
 }
 
 export interface JobCategory {
@@ -61,6 +90,9 @@ export interface Job {
   salary_range: string | null;
   category_id: string | null;
   status: JobStatus;
+  duplicate_of_job_id: string | null;
+  is_featured: boolean;
+  featured_until: string | null;
   posted_at: string;
   expires_at: string | null;
   created_at: string;
