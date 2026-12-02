@@ -51,8 +51,8 @@ export default async function JobsPage({
   const { data: jobs } = await query;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Browse remote jobs</h1>
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Browse remote jobs</h1>
       <JobFilters
         categories={(categories ?? []) as JobCategory[]}
         skills={(skills ?? []) as Skill[]}
@@ -67,8 +67,8 @@ export default async function JobsPage({
             No jobs match those filters yet. Try clearing a filter.
           </p>
         )}
-        {(jobs as Job[] | null)?.map((job) => (
-          <JobCard key={job.id} job={job} />
+        {(jobs as Job[] | null)?.map((job, i) => (
+          <JobCard key={job.id} job={job} index={i} />
         ))}
       </div>
     </div>

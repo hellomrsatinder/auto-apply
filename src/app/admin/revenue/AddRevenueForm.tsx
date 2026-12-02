@@ -19,7 +19,7 @@ export default function AddRevenueForm() {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           placeholder="12.50"
-          className="w-24 rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="w-24 rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <div>
@@ -27,7 +27,7 @@ export default function AddRevenueForm() {
         <input
           value={source}
           onChange={(e) => setSource(e.target.value)}
-          className="w-32 rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="w-32 rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <div>
@@ -36,7 +36,7 @@ export default function AddRevenueForm() {
           type="date"
           value={start}
           onChange={(e) => setStart(e.target.value)}
-          className="rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <div>
@@ -45,7 +45,7 @@ export default function AddRevenueForm() {
           type="date"
           value={end}
           onChange={(e) => setEnd(e.target.value)}
-          className="rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <div>
@@ -53,7 +53,7 @@ export default function AddRevenueForm() {
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="w-40 rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="w-40 rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <button
@@ -65,7 +65,7 @@ export default function AddRevenueForm() {
             setNote("");
           })
         }
-        className="rounded-md bg-foreground px-3 py-1.5 text-sm text-background"
+        className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow disabled:opacity-50"
       >
         Log entry
       </button>

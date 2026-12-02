@@ -16,32 +16,33 @@ export default async function DashboardPage() {
     .order("submitted_at", { ascending: false });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">My applications</h1>
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <h1 className="text-2xl font-semibold tracking-tight">My applications</h1>
       <div className="mt-6 grid gap-3">
         {(applications ?? []).length === 0 && (
           <p className="text-sm text-foreground/60">
             You haven&apos;t applied to anything yet.{" "}
-            <Link href="/jobs" className="underline">
+            <Link href="/jobs" className="font-medium text-accent hover:underline">
               Browse remote jobs
             </Link>
             .
           </p>
         )}
-        {applications?.map((app) => {
+        {applications?.map((app, i) => {
           const job = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs;
           if (!job) return null;
           return (
             <Link
               key={app.id}
               href={`/jobs/${job.id}`}
-              className="flex items-center justify-between rounded-lg border border-black/10 p-4 dark:border-white/10"
+              style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
+              className="animate-fade-in-up flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
             >
               <div>
                 <p className="font-medium">{job.title}</p>
-                <p className="text-sm text-foreground/70">{job.company_name}</p>
+                <p className="text-sm text-foreground/60">{job.company_name}</p>
               </div>
-              <span className="rounded-full bg-foreground/5 px-2.5 py-1 text-xs capitalize">
+              <span className="rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent capitalize">
                 {app.status}
               </span>
             </Link>

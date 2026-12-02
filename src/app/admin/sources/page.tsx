@@ -18,7 +18,7 @@ export default async function SourcesPage() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold">Scraper sources &amp; health</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Scraper sources &amp; health</h2>
       <p className="mt-1 text-sm text-foreground/60">
         Each source&apos;s status reflects its last run: healthy (items ingested), degraded (feed
         loaded but returned nothing), or down (fetch/parse failed).
@@ -28,7 +28,7 @@ export default async function SourcesPage() {
         {(sources ?? []).map((s) => (
           <div
             key={s.id}
-            className="flex items-start justify-between gap-4 rounded-lg border border-black/10 p-3 text-sm dark:border-white/10"
+            className="flex items-start justify-between gap-4 rounded-xl border border-black/[0.06] bg-white p-4 text-sm shadow-sm"
           >
             <div>
               <p className="font-medium">
@@ -55,7 +55,7 @@ export default async function SourcesPage() {
         ))}
       </div>
 
-      <div className="mt-8 border-t border-black/10 pt-6 dark:border-white/10">
+      <div className="mt-8 border-t border-black/[0.06] pt-6">
         <h3 className="font-medium">Add a source</h3>
         <div className="mt-3">
           <AddSourceForm />

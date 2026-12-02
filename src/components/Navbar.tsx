@@ -17,37 +17,53 @@ export default async function Navbar() {
   }
 
   return (
-    <header className="border-b border-black/10 dark:border-white/10">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link href="/" className="text-lg font-semibold">
+    <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-md">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
+          <span className="inline-block h-2 w-2 rounded-full bg-accent" />
           Remotely Jobs
         </Link>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/jobs" className="hover:underline">
+        <div className="flex items-center gap-1 text-sm sm:gap-2">
+          <Link
+            href="/jobs"
+            className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+          >
             Browse jobs
           </Link>
           {user ? (
             <>
-              <Link href="/dashboard" className="hover:underline">
+              <Link
+                href="/dashboard"
+                className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+              >
                 My applications
               </Link>
               {isSuperAdmin && (
-                <Link href="/admin" className="hover:underline">
+                <Link
+                  href="/admin"
+                  className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+                >
                   Admin
                 </Link>
               )}
-              <Link href="/logout" className="hover:underline">
+              <Link
+                href="/logout"
+                className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+              >
                 Log out
               </Link>
             </>
           ) : (
             <>
-              <Link href="/login" className="hover:underline">
+              <Link
+                href="/login"
+                className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+              >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="rounded-md bg-foreground px-3 py-1.5 text-background"
+                className="ml-1 rounded-md bg-accent px-3.5 py-2 font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
               >
                 Sign up
               </Link>

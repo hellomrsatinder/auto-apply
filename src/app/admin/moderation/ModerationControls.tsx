@@ -16,14 +16,14 @@ export function ReportActions({ reportId }: { reportId: string }) {
       <button
         disabled={pending}
         onClick={() => startTransition(() => resolveReport(reportId))}
-        className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
       >
         Resolve
       </button>
       <button
         disabled={pending}
         onClick={() => startTransition(() => dismissReport(reportId))}
-        className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
       >
         Dismiss
       </button>
@@ -47,7 +47,7 @@ export function JobFlagToggle({
         <button
           disabled={pending}
           onClick={() => startTransition(() => setJobStatus(jobId, "active"))}
-          className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+          className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
         >
           Restore
         </button>
@@ -55,7 +55,7 @@ export function JobFlagToggle({
         <button
           disabled={pending}
           onClick={() => startTransition(() => setJobStatus(jobId, "flagged"))}
-          className="rounded-md border border-red-600/40 px-2 py-1 text-xs text-red-600"
+          className="rounded-md border border-red-600/30 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-600/5"
         >
           Flag as spam
         </button>
@@ -63,7 +63,7 @@ export function JobFlagToggle({
       <button
         disabled={pending}
         onClick={() => startTransition(() => setJobFeatured(jobId, !isFeatured))}
-        className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
       >
         {isFeatured ? "Unfeature" : "Feature"}
       </button>
@@ -86,7 +86,7 @@ export function CompanyFlagToggle({
       <button
         disabled={pending}
         onClick={() => startTransition(() => setCompanyFlagged(companyId, false, ""))}
-        className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
       >
         Unflag
       </button>
@@ -99,12 +99,12 @@ export function CompanyFlagToggle({
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason"
-        className="w-28 rounded-md border border-black/10 bg-transparent px-2 py-1 text-xs dark:border-white/10"
+        className="w-28 rounded-md border border-black/10 bg-white px-2 py-1 text-xs transition-colors focus:border-accent focus:outline-none"
       />
       <button
         disabled={pending}
         onClick={() => startTransition(() => setCompanyFlagged(companyId, true, reason))}
-        className="rounded-md border border-red-600/40 px-2 py-1 text-xs text-red-600"
+        className="rounded-md border border-red-600/30 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-600/5"
       >
         Flag
       </button>

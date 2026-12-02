@@ -48,7 +48,7 @@ export default async function ModerationPage() {
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="text-lg font-semibold">Open reports</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Open reports</h2>
         <div className="mt-3 space-y-2">
           {(reports ?? []).length === 0 && (
             <p className="text-sm text-foreground/60">No open reports.</p>
@@ -56,7 +56,7 @@ export default async function ModerationPage() {
           {reports?.map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between rounded-lg border border-black/10 p-3 text-sm dark:border-white/10"
+              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
               <div>
                 <p className="font-medium">
@@ -73,7 +73,7 @@ export default async function ModerationPage() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Flagged jobs</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Flagged jobs</h2>
         <div className="mt-3 space-y-2">
           {(flaggedJobs ?? []).length === 0 && (
             <p className="text-sm text-foreground/60">No flagged jobs.</p>
@@ -81,7 +81,7 @@ export default async function ModerationPage() {
           {flaggedJobs?.map((j) => (
             <div
               key={j.id}
-              className="flex items-center justify-between rounded-lg border border-black/10 p-3 text-sm dark:border-white/10"
+              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
               <p>
                 {j.title} — {j.company_name}
@@ -93,7 +93,7 @@ export default async function ModerationPage() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Flagged companies</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Flagged companies</h2>
         <div className="mt-3 space-y-2">
           {(flaggedCompanies ?? []).length === 0 && (
             <p className="text-sm text-foreground/60">No flagged companies.</p>
@@ -101,7 +101,7 @@ export default async function ModerationPage() {
           {flaggedCompanies?.map((c) => (
             <div
               key={c.id}
-              className="flex items-center justify-between rounded-lg border border-black/10 p-3 text-sm dark:border-white/10"
+              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
               <div>
                 <p className="font-medium">{c.name}</p>
@@ -114,12 +114,12 @@ export default async function ModerationPage() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Recent jobs (spam / featured controls)</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Recent jobs (spam / featured controls)</h2>
         <div className="mt-3 space-y-2">
           {recentJobs?.map((j) => (
             <div
               key={j.id}
-              className="flex items-center justify-between rounded-lg border border-black/10 p-3 text-sm dark:border-white/10"
+              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
               <div>
                 <p>

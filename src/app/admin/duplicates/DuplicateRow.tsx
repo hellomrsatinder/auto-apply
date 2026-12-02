@@ -21,27 +21,27 @@ export default function DuplicateRow({
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="rounded-lg border border-black/10 p-3 text-sm dark:border-white/10">
-      <p className="text-xs text-foreground/60">
+    <div className="rounded-xl border border-black/[0.06] bg-white p-4 text-sm shadow-sm">
+      <p className="text-xs text-foreground/50">
         {companyName} · similarity {Math.round(score * 100)}%
       </p>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-md border border-black/10 p-2 dark:border-white/10">
+        <div className="flex items-center justify-between rounded-md border border-black/10 p-2">
           <span>{jobATitle}</span>
           <button
             disabled={pending}
             onClick={() => startTransition(() => markDuplicate(jobBId, jobAId))}
-            className="shrink-0 rounded-md border border-red-600/40 px-2 py-1 text-xs text-red-600"
+            className="shrink-0 rounded-md border border-red-600/30 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-600/5"
           >
             Mark as duplicate
           </button>
         </div>
-        <div className="flex items-center justify-between rounded-md border border-black/10 p-2 dark:border-white/10">
+        <div className="flex items-center justify-between rounded-md border border-black/10 p-2">
           <span>{jobBTitle}</span>
           <button
             disabled={pending}
             onClick={() => startTransition(() => markDuplicate(jobAId, jobBId))}
-            className="shrink-0 rounded-md border border-red-600/40 px-2 py-1 text-xs text-red-600"
+            className="shrink-0 rounded-md border border-red-600/30 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-600/5"
           >
             Mark as duplicate
           </button>

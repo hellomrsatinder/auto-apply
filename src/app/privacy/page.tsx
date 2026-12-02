@@ -2,7 +2,7 @@ export const metadata = { title: "Privacy policy" };
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 prose prose-sm dark:prose-invert">
+    <div className="mx-auto max-w-2xl px-4 py-10 prose prose-sm sm:px-6">
       <h1>Privacy policy</h1>
       <p>
         <em>

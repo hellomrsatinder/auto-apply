@@ -37,24 +37,24 @@ export default async function RevenuePage() {
   return (
     <div className="space-y-10">
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-          <p className="text-2xl font-semibold">{formatCents(mrrCents)}</p>
+        <div className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight">{formatCents(mrrCents)}</p>
           <p className="text-sm text-foreground/60">MRR from active subscriptions</p>
         </div>
-        <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-          <p className="text-2xl font-semibold">{featuredCount ?? 0}</p>
+        <div style={{ animationDelay: "60ms" }} className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight">{featuredCount ?? 0}</p>
           <p className="text-sm text-foreground/60">
             Active featured listings (billing not wired up yet)
           </p>
         </div>
-        <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-          <p className="text-2xl font-semibold">{formatCents(adRevenueCents)}</p>
+        <div style={{ animationDelay: "120ms" }} className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight">{formatCents(adRevenueCents)}</p>
           <p className="text-sm text-foreground/60">Ad revenue logged (manual ledger below)</p>
         </div>
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Ad revenue ledger</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Ad revenue ledger</h2>
         <p className="mt-1 text-sm text-foreground/60">
           No AdSense reporting API is connected yet, so entries here are logged manually from
           the AdSense dashboard. Swap this for an API pull once the site is approved.
@@ -66,7 +66,7 @@ export default async function RevenuePage() {
           {(entries ?? []).map((e) => (
             <div
               key={e.id}
-              className="flex items-center justify-between rounded-lg border border-black/10 p-3 text-sm dark:border-white/10"
+              className="flex items-center justify-between rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
             >
               <div>
                 <p className="font-medium">

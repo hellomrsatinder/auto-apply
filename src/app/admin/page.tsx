@@ -46,10 +46,13 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-      {cards.map((card) => {
+      {cards.map((card, i) => {
         const content = (
-          <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-            <p className="text-2xl font-semibold">{card.value}</p>
+          <div
+            style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+            className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <p className="text-2xl font-semibold tracking-tight">{card.value}</p>
             <p className="text-sm text-foreground/60">{card.label}</p>
           </div>
         );

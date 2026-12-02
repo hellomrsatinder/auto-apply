@@ -9,7 +9,7 @@ export default function AdSlot({ slot }: { slot: string }) {
   if (!client) {
     if (process.env.NODE_ENV === "production") return null;
     return (
-      <div className="flex h-24 w-full items-center justify-center rounded-md border border-dashed border-black/15 text-xs text-foreground/50 dark:border-white/20">
+      <div className="flex h-24 w-full items-center justify-center rounded-xl border border-dashed border-black/10 bg-surface text-xs text-foreground/40">
         Ad slot ({slot}) - set NEXT_PUBLIC_ADSENSE_CLIENT_ID to enable
       </div>
     );

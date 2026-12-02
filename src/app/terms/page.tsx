@@ -2,7 +2,7 @@ export const metadata = { title: "Terms of service" };
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 prose prose-sm dark:prose-invert">
+    <div className="mx-auto max-w-2xl px-4 py-10 prose prose-sm sm:px-6">
       <h1>Terms of service</h1>
       <p>
         <em>

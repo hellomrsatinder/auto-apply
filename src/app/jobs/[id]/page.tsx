@@ -62,42 +62,44 @@ export default async function JobDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       {applied && (
-        <div className="mb-6 rounded-md bg-green-600/10 px-4 py-3 text-sm text-green-700 dark:text-green-400">
+        <div className="animate-fade-in-up mb-6 rounded-md border border-green-600/15 bg-green-600/5 px-4 py-3 text-sm text-green-700">
           Application submitted.
         </div>
       )}
 
-      <h1 className="text-2xl font-semibold">{job.title}</h1>
-      <p className="mt-1 text-foreground/70">
-        {job.company_name} &middot;{" "}
-        <span className="capitalize">{job.location_type}</span>
-        {job.region_restriction ? ` (${job.region_restriction})` : ""}
-      </p>
-      {job.salary_range && (
-        <p className="mt-1 text-foreground/70">{job.salary_range}</p>
-      )}
+      <div className="animate-fade-in-up">
+        <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+        <p className="mt-1 text-foreground/60">
+          {job.company_name} &middot;{" "}
+          <span className="capitalize">{job.location_type}</span>
+          {job.region_restriction ? ` (${job.region_restriction})` : ""}
+        </p>
+        {job.salary_range && (
+          <p className="mt-1 font-medium text-foreground/80">{job.salary_range}</p>
+        )}
+      </div>
 
       <div className="mt-6">
         <AdSlot slot="job-detail-top" />
       </div>
 
-      <article className="prose prose-sm mt-6 max-w-none whitespace-pre-wrap dark:prose-invert">
+      <article className="prose prose-sm mt-6 max-w-none whitespace-pre-wrap">
         {job.description}
       </article>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-black/[0.06] pt-6">
         {job.apply_method === "platform_form" ? (
           <form action={applyToJob.bind(null, job.id)}>
             <button
               type="submit"
-              className="rounded-md bg-foreground px-4 py-2 text-sm text-background"
+              className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
             >
               Apply with one click
             </button>
@@ -108,14 +110,14 @@ export default async function JobDetailPage({
               href={job.external_url}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="rounded-md bg-foreground px-4 py-2 text-sm text-background"
+              className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
             >
               Apply on {job.apply_method === "email" ? "employer email" : "company site"}
             </a>
             <form action={applyToJob.bind(null, job.id)}>
               <button
                 type="submit"
-                className="rounded-md border border-black/15 px-4 py-2 text-sm dark:border-white/20"
+                className="rounded-md border border-black/10 px-5 py-2.5 text-sm transition-colors hover:bg-black/[0.03]"
               >
                 Mark as applied
               </button>

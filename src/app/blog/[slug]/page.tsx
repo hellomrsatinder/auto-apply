@@ -38,17 +38,17 @@ export default async function BlogPostPage({
   if (!post) notFound();
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">{post.title}</h1>
+    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <h1 className="animate-fade-in-up text-2xl font-semibold tracking-tight">{post.title}</h1>
       {post.published_at && (
-        <p className="mt-1 text-xs text-foreground/50">
+        <p className="mt-1 text-xs text-foreground/40">
           {new Date(post.published_at).toLocaleDateString()}
         </p>
       )}
       <div className="mt-6">
         <AdSlot slot="blog-post-top" />
       </div>
-      <article className="prose prose-sm mt-6 max-w-none whitespace-pre-wrap dark:prose-invert">
+      <article className="prose prose-sm mt-6 max-w-none whitespace-pre-wrap">
         {post.content}
       </article>
     </div>

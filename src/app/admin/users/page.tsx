@@ -19,19 +19,19 @@ export default async function AdminUsersPage() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold">Users</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Users</h2>
       <p className="mt-1 text-sm text-foreground/60">
         Change roles, suspend accounts (enforced via Supabase Auth bans), or generate a
         one-time impersonation link for support.
       </p>
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-black/[0.06] bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/10 text-foreground/60 dark:border-white/10">
-              <th className="py-2 pr-4 font-normal">User</th>
-              <th className="py-2 pr-4 font-normal">Role</th>
-              <th className="py-2 pr-4 font-normal">Status</th>
-              <th className="py-2 font-normal">Support</th>
+            <tr className="border-b border-black/[0.06] text-foreground/50">
+              <th className="px-4 py-3 pr-4 font-medium">User</th>
+              <th className="py-3 pr-4 font-medium">Role</th>
+              <th className="py-3 pr-4 font-medium">Status</th>
+              <th className="py-3 pr-4 font-medium">Support</th>
             </tr>
           </thead>
           <tbody>

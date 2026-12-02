@@ -31,8 +31,8 @@ export default function UserRow({
   const [reason, setReason] = useState("");
 
   return (
-    <tr className="border-b border-black/5 align-top dark:border-white/5">
-      <td className="py-3 pr-4">
+    <tr className="border-b border-black/[0.04] align-top transition-colors last:border-b-0 hover:bg-surface">
+      <td className="px-4 py-3 pr-4">
         <p className="font-medium">{fullName ?? "—"}</p>
         <p className="text-foreground/60">{email}</p>
         {isSuspended && (
@@ -46,7 +46,7 @@ export default function UserRow({
           defaultValue={role}
           disabled={pending}
           onChange={(e) => startTransition(() => setUserRole(id, e.target.value as UserRole))}
-          className="rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         >
           {ROLES.map((r) => (
             <option key={r} value={r}>
@@ -60,7 +60,7 @@ export default function UserRow({
           <button
             disabled={pending}
             onClick={() => startTransition(() => unsuspendUser(id))}
-            className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+            className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
           >
             Unsuspend
           </button>
@@ -70,19 +70,19 @@ export default function UserRow({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Reason"
-              className="w-32 rounded-md border border-black/10 bg-transparent px-2 py-1 text-xs dark:border-white/10"
+              className="w-32 rounded-md border border-black/10 bg-white px-2 py-1 text-xs transition-colors focus:border-accent focus:outline-none"
             />
             <button
               disabled={pending}
               onClick={() => startTransition(() => suspendUser(id, reason))}
-              className="rounded-md border border-red-600/40 px-2 py-1 text-xs text-red-600"
+              className="rounded-md border border-red-600/30 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-600/5"
             >
               Suspend
             </button>
           </div>
         )}
       </td>
-      <td className="py-3">
+      <td className="py-3 pr-4">
         <button
           disabled={pending}
           onClick={() =>
@@ -91,14 +91,14 @@ export default function UserRow({
               setLink(result);
             })
           }
-          className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+          className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
         >
           Generate impersonation link
         </button>
         {link && (
           <p className="mt-1 max-w-xs break-all text-xs text-foreground/60">
             Open in a private window (logs you in as this user):{" "}
-            <a href={link} className="underline">
+            <a href={link} className="text-accent underline">
               {link}
             </a>
           </p>

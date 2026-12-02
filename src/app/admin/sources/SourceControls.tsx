@@ -24,14 +24,14 @@ export function SourceRowActions({
               setResult(JSON.stringify(Object.values(summary)[0] ?? {}));
             })
           }
-          className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+          className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
         >
           Run now
         </button>
         <button
           disabled={pending}
           onClick={() => startTransition(() => setSourceActive(sourceId, !isActive))}
-          className="rounded-md border border-black/10 px-2 py-1 text-xs dark:border-white/10"
+          className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
         >
           {isActive ? "Deactivate" : "Activate"}
         </button>
@@ -53,7 +53,7 @@ export function AddSourceForm() {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-48 rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="w-48 rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <div>
@@ -61,7 +61,7 @@ export function AddSourceForm() {
         <input
           value={baseUrl}
           onChange={(e) => setBaseUrl(e.target.value)}
-          className="w-80 rounded-md border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/10"
+          className="w-80 rounded-md border border-black/10 bg-white px-2 py-1 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>
       <button
@@ -73,7 +73,7 @@ export function AddSourceForm() {
             setBaseUrl("");
           })
         }
-        className="rounded-md bg-foreground px-3 py-1.5 text-sm text-background"
+        className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow disabled:opacity-50"
       >
         Add source
       </button>

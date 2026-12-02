@@ -18,7 +18,7 @@ export default async function DuplicatesPage() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold">Possible duplicates</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Possible duplicates</h2>
       <p className="mt-1 text-sm text-foreground/60">
         Same company, similar title, scraped from two different sources. Pick which copy to
         keep.
