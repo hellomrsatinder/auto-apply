@@ -5,6 +5,8 @@ import MobileNav from "./MobileNav";
 export default async function Navbar() {
   const { user, role } = await getCurrentUser();
   const isSuperAdmin = role === "super_admin";
+  const isJobsManager = role === "jobs_manager";
+  const isStaff = isSuperAdmin || isJobsManager;
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-md">
@@ -22,12 +24,20 @@ export default async function Navbar() {
           </Link>
           {user ? (
             <>
-              {!isSuperAdmin && (
+              {!isStaff && (
                 <Link
                   href="/dashboard"
                   className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
                 >
                   My applications
+                </Link>
+              )}
+              {(isJobsManager || isSuperAdmin) && (
+                <Link
+                  href="/manage"
+                  className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  Manage jobs
                 </Link>
               )}
               {isSuperAdmin && (
@@ -62,7 +72,7 @@ export default async function Navbar() {
             </>
           )}
         </div>
-        <MobileNav isAuthed={!!user} isSuperAdmin={isSuperAdmin} />
+        <MobileNav isAuthed={!!user} isSuperAdmin={isSuperAdmin} isJobsManager={isJobsManager} />
       </nav>
     </header>
   );

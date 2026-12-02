@@ -6,11 +6,14 @@ import Link from "next/link";
 export default function MobileNav({
   isAuthed,
   isSuperAdmin,
+  isJobsManager,
 }: {
   isAuthed: boolean;
   isSuperAdmin: boolean;
+  isJobsManager: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const isStaff = isSuperAdmin || isJobsManager;
 
   return (
     <div className="sm:hidden">
@@ -40,13 +43,22 @@ export default function MobileNav({
             </Link>
             {isAuthed ? (
               <>
-                {!isSuperAdmin && (
+                {!isStaff && (
                   <Link
                     href="/dashboard"
                     onClick={() => setOpen(false)}
                     className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
                   >
                     My applications
+                  </Link>
+                )}
+                {(isJobsManager || isSuperAdmin) && (
+                  <Link
+                    href="/manage"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                  >
+                    Manage jobs
                   </Link>
                 )}
                 {isSuperAdmin && (

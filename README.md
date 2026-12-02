@@ -27,6 +27,12 @@ core loop rather than all five roles at once:
   duplicate detection (trigram similarity on title+company), and a
   revenue page (real MRR from `subscriptions`, a manual ad-revenue
   ledger, featured-listing count).
+- A Jobs Manager workspace at `/manage` (gated on `profiles.role =
+  'jobs_manager'` or `'super_admin'`): a list of every job regardless of
+  status with a quick status select and search/missing-description
+  filter, plus edit and manually-add-job forms for the day-to-day
+  cleanup the original spec asked for (missing descriptions, manual
+  entries).
 - Full schema for the rest of the product (companies, sources, plans,
   subscriptions, recruiter contacts, blog posts, reports) already exists
   as tables with RLS, ready for the next pass - see "Not built yet".
@@ -108,10 +114,6 @@ This is live:
 ## Not built yet (next passes, in rough order)
 
 - Hiring Person self-serve job posting + applicant tracking UI.
-- Jobs Manager role-specific UI (day-to-day cleanup of scraped jobs -
-  missing descriptions, manual edits). Super Admin's `/admin/moderation`
-  covers fraud/spam flagging, but that's `super_admin`-gated, not a
-  `jobs_manager` workspace.
 - Blogger authoring UI (schema exists; posts today = inserting rows
   directly).
 - Plans/Subscriptions enforcement + Stripe billing (the Revenue page
@@ -119,8 +121,9 @@ This is live:
 - Auto-apply execution engine (scoped earlier to platform-native +
   email-apply jobs only - not wired up yet).
 - Apollo/Lusha recruiter-contact enrichment.
-- Additional scraper sources beyond We Work Remotely, and the
-  Jobs-Manager review queue for ambiguous/flagged listings.
+- Additional scraper sources beyond We Work Remotely. Job skills
+  tagging on `/manage` (the scraper still does light keyword tagging on
+  ingest; there's no UI yet to add/remove skills on a job by hand).
 
 ## Known rough edges
 
