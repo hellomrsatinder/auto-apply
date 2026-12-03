@@ -31,10 +31,10 @@ const ICONS = {
 };
 
 const CHIP = {
-  indigo: "bg-indigo-50 text-indigo-600",
-  green: "bg-green-50 text-green-600",
-  amber: "bg-amber-50 text-amber-600",
-  red: "bg-red-50 text-red-600",
+  indigo: "bg-accent-soft text-accent",
+  green: "bg-success-bg text-success-foreground",
+  amber: "bg-warning-bg text-warning-foreground",
+  red: "bg-danger-bg text-danger-foreground",
   slate: "bg-slate-100 text-slate-600",
 };
 

@@ -2,13 +2,25 @@
 @plugin "@tailwindcss/typography";
 
 :root {
-  --background: #ffffff;
-  --surface: #f8fafc;
-  --foreground: #0f172a;
-  --border: #e2e8f0;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
+  --background: #f5f4f9;
+  --surface: #ffffff;
+  --foreground: #1d1d2c;
+  --border: #eceaf3;
+  --accent: #40189d;
+  --accent-hover: #34137d;
   --accent-foreground: #ffffff;
+  --accent-soft: #efeaf6;
+  --muted: #6e6b7b;
+  --sidebar: #1d1d2c;
+  --sidebar-foreground: #b9b5c9;
+  --success-bg: #e6f6ec;
+  --success-foreground: #1e7b3c;
+  --warning-bg: #fff1e6;
+  --warning-foreground: #b54708;
+  --danger-bg: #fdecec;
+  --danger-foreground: #b42318;
+  --info-bg: #e8f1fd;
+  --info-foreground: #175cd3;
 }
 
 @theme inline {
@@ -19,7 +31,19 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-foreground: var(--accent-foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-accent-soft: var(--accent-soft);
+  --color-muted: var(--muted);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-success-bg: var(--success-bg);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info-bg: var(--info-bg);
+  --color-info-foreground: var(--info-foreground);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
 }
 

@@ -1,8 +1,8 @@
 const COLORS: Record<string, string> = {
-  active: "#22c55e",
-  pending_review: "#f59e0b",
-  flagged: "#ef4444",
-  duplicate: "#94a3b8",
+  active: "#1e7b3c",
+  pending_review: "#b54708",
+  flagged: "#b42318",
+  duplicate: "#40189d",
   expired: "#cbd5e1",
 };
 

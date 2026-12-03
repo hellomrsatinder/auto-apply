@@ -17,13 +17,13 @@ export default async function Home() {
 
   return (
     <div>
-      <section className="relative overflow-hidden px-4 py-20 sm:py-28">
+      <section className="relative overflow-hidden bg-accent px-4 py-16 text-white sm:py-20">
         <div
           aria-hidden
-          className="animate-blob pointer-events-none absolute -top-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-accent/10 blur-3xl"
+          className="animate-blob pointer-events-none absolute -top-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-white/10 blur-3xl"
         />
         <div className="relative mx-auto max-w-2xl text-center">
-          <span className="animate-fade-in-up inline-block rounded-full border border-black/[0.06] bg-surface px-3 py-1 text-xs font-medium text-foreground/60">
+          <span className="animate-fade-in-up inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
             Remote-only, always
           </span>
           <h1
@@ -36,19 +36,34 @@ export default async function Home() {
           </h1>
           <p
             style={{ animationDelay: "160ms" }}
-            className="animate-fade-in-up mx-auto mt-5 max-w-xl text-base text-foreground/60"
+            className="animate-fade-in-up mx-auto mt-5 max-w-xl text-base text-white/75"
           >
             Browse fully remote roles matched to your skills and apply in one
             click.
           </p>
-          <div style={{ animationDelay: "240ms" }} className="animate-fade-in-up mt-8">
-            <Link
-              href="/jobs"
-              className="inline-block rounded-md bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+          <form
+            style={{ animationDelay: "240ms" }}
+            action="/jobs"
+            className="animate-fade-in-up mx-auto mt-8 flex max-w-lg flex-col gap-2 rounded-2xl bg-white p-2 shadow-lg sm:flex-row"
+          >
+            <label className="flex flex-1 items-center gap-2 rounded-xl bg-background px-4 py-3">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                <path d="M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM21 21l-4.3-4.3" />
+              </svg>
+              <input
+                type="text"
+                name="q"
+                placeholder="Job title, skill or company"
+                className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
+              />
+            </label>
+            <button
+              type="submit"
+              className="shrink-0 rounded-xl bg-accent px-6 py-3 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
             >
-              Browse remote jobs
-            </Link>
-          </div>
+              Search jobs
+            </button>
+          </form>
         </div>
       </section>
 

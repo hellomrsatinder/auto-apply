@@ -40,16 +40,23 @@ export default function DashboardShell({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-gradient-to-b from-indigo-950 via-indigo-950 to-indigo-900 text-white transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col gap-7 bg-sidebar px-5 py-7 text-white transition-transform duration-200 md:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <Link href="/" className="flex items-center gap-2.5 px-6 py-6">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent shadow-[0_0_10px_2px_rgba(99,102,241,0.6)]" />
-          <span className="text-base font-semibold tracking-tight">Remotely Jobs</span>
+        <Link href="/" className="flex items-center gap-2.5 px-2">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
+            </svg>
+          </span>
+          <span className="flex flex-col">
+            <span className="text-lg font-bold leading-tight">Remotely Jobs</span>
+            <span className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</span>
+          </span>
         </Link>
 
-        <nav className="flex-1 space-y-1 px-3">
+        <nav className="flex flex-1 flex-col gap-1 text-sm font-medium">
           {nav.map((item) => {
             const active = current?.href === item.href;
             return (
@@ -57,32 +64,30 @@ export default function DashboardShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-white/10 text-white shadow-inner"
-                    : "text-indigo-300 hover:bg-white/5 hover:text-white"
+                className={`flex items-center gap-3.5 rounded-xl px-4 py-3 transition-colors ${
+                  active ? "bg-accent text-white" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <Icon d={item.d} className={`h-4 w-4 shrink-0 ${active ? "text-accent" : ""}`} />
+                <Icon d={item.d} className="h-4 w-4 shrink-0" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-3">
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5">
+        <div className="border-t border-white/10 pt-3">
+          <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold">
               {user.email.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-white">{user.email}</p>
-              <p className="text-xs text-indigo-300 capitalize">{user.role.replace(/_/g, " ")}</p>
+              <p className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</p>
             </div>
           </div>
           <Link
             href="/logout"
-            className="mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-indigo-300 transition-colors hover:bg-white/5 hover:text-white"
+            className="mt-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
           >
             Log out
           </Link>

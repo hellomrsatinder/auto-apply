@@ -11,9 +11,13 @@ export default async function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-md">
       <nav className="relative mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
-          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-accent" />
-          Remotely Jobs
+        <Link href="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
+            </svg>
+          </span>
+          <span className="text-lg">Remotely Jobs</span>
         </Link>
         <div className="hidden items-center gap-1 text-sm sm:flex sm:gap-2">
           <Link
