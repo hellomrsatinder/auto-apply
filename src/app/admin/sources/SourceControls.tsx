@@ -1,7 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createSource, runSourceNow, setSourceActive } from "./actions";
+import { createSource, runAllNow, runSourceNow, setSourceActive } from "./actions";
+
+export function RunAllButton() {
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <button
+      disabled={pending}
+      onClick={() => startTransition(async () => { await runAllNow(); })}
+      className="rounded-md border border-black/10 bg-white px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[0.03] disabled:opacity-50"
+    >
+      {pending ? "Running…" : "Run all now"}
+    </button>
+  );
+}
 
 export function SourceRowActions({
   sourceId,
@@ -42,12 +56,24 @@ export function SourceRowActions({
 }
 
 export function AddSourceForm() {
+  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
 
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+      >
+        + Add source
+      </button>
+    );
+  }
+
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-black/[0.06] bg-white p-3 shadow-sm">
       <div>
         <label className="block text-xs text-foreground/60">Name</label>
         <input
@@ -71,11 +97,18 @@ export function AddSourceForm() {
             await createSource(name, baseUrl);
             setName("");
             setBaseUrl("");
+            setOpen(false);
           })
         }
         className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow disabled:opacity-50"
       >
         Add source
+      </button>
+      <button
+        onClick={() => setOpen(false)}
+        className="rounded-md border border-black/10 px-3 py-1.5 text-sm transition-colors hover:bg-black/[0.03]"
+      >
+        Cancel
       </button>
     </div>
   );

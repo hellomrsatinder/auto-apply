@@ -14,6 +14,14 @@ export async function runSourceNow(sourceId: string) {
   return summary;
 }
 
+export async function runAllNow() {
+  const { adminId } = await requireSuperAdmin();
+  const summary = await runScraper();
+  await logAdminAction(adminId, "run_all_sources", "source", null, { summary });
+  revalidatePath("/admin/sources");
+  return summary;
+}
+
 export async function setSourceActive(sourceId: string, isActive: boolean) {
   const { adminId } = await requireSuperAdmin();
   const supabase = createAdminClient();

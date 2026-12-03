@@ -45,6 +45,7 @@ export async function runScraper(sourceId?: string) {
   for (const source of sources ?? []) {
     const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0 };
     summary[source.name] = stats;
+    const startedAt = Date.now();
 
     let feed;
     try {
@@ -60,6 +61,7 @@ export async function runScraper(sourceId?: string) {
           last_run_stats: stats,
         })
         .eq("id", source.id);
+      await logSourceRun(supabase, source.id, stats, message, Date.now() - startedAt);
       continue;
     }
 
@@ -134,16 +136,42 @@ export async function runScraper(sourceId?: string) {
     }
 
     const status = stats.fetched === 0 ? "degraded" : "healthy";
+    const error = stats.fetched === 0 ? "Feed returned no items" : null;
     await supabase
       .from("sources")
       .update({
         last_run_at: new Date().toISOString(),
         status,
-        last_error: stats.fetched === 0 ? "Feed returned no items" : null,
+        last_error: error,
         last_run_stats: stats,
       })
       .eq("id", source.id);
+    await logSourceRun(supabase, source.id, stats, error, Date.now() - startedAt);
   }
 
   return summary;
+}
+
+// source_runs may not exist yet if this migration hasn't been applied -
+// never let run history logging break the actual scrape.
+async function logSourceRun(
+  supabase: ReturnType<typeof createAdminClient>,
+  sourceId: string,
+  stats: SourceStats,
+  error: string | null,
+  durationMs: number,
+) {
+  try {
+    await supabase.from("source_runs").insert({
+      source_id: sourceId,
+      fetched: stats.fetched,
+      inserted: stats.inserted,
+      updated: stats.updated,
+      skipped: stats.skipped,
+      error,
+      duration_ms: durationMs,
+    });
+  } catch {
+    // ignore - history is best-effort
+  }
 }
