@@ -46,7 +46,27 @@ export default async function ModerationPage() {
   const companyNameById = new Map((reportedCompanies ?? []).map((c) => [c.id, c.name]));
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      <div>
+        <p className="text-sm text-foreground/50">Overview / Moderation</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Moderation</h1>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl bg-danger-bg p-4 shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight text-danger-foreground">{reports?.length ?? 0}</p>
+          <p className="text-sm text-danger-foreground">Open reports</p>
+        </div>
+        <div className="rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight">{flaggedJobs?.length ?? 0}</p>
+          <p className="text-sm text-foreground/60">Flagged jobs</p>
+        </div>
+        <div className="rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight">{flaggedCompanies?.length ?? 0}</p>
+          <p className="text-sm text-foreground/60">Flagged companies</p>
+        </div>
+      </div>
+
       <section>
         <h2 className="text-lg font-semibold tracking-tight">Open reports</h2>
         <div className="mt-3 space-y-2">
@@ -56,7 +76,7 @@ export default async function ModerationPage() {
           {reports?.map((r) => (
             <div
               key={r.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-white p-3 text-sm shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-l-4 border-danger-foreground/60 bg-white p-3 text-sm shadow-sm"
             >
               <div className="min-w-0">
                 <p className="font-medium">

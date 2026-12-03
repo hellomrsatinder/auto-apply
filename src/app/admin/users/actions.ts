@@ -55,6 +55,22 @@ export async function unsuspendUser(userId: string) {
   revalidatePath("/admin/users");
 }
 
+export async function inviteStaffMember(email: string, role: UserRole) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  const { data, error } = await supabase.auth.admin.inviteUserByEmail(email);
+  if (error) throw new Error(error.message);
+
+  if (data.user) {
+    const { error: roleError } = await supabase.from("profiles").update({ role }).eq("id", data.user.id);
+    if (roleError) throw new Error(roleError.message);
+  }
+
+  await logAdminAction(adminId, "invite_staff", "user", data.user?.id ?? null, { email, role });
+  revalidatePath("/admin/users");
+}
+
 export async function generateImpersonationLink(userId: string, email: string) {
   const { adminId } = await requireSuperAdmin();
   const supabase = createAdminClient();

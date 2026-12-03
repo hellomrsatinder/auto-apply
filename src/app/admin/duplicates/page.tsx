@@ -18,13 +18,21 @@ export default async function DuplicatesPage() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold tracking-tight">Possible duplicates</h2>
+      <p className="text-sm text-foreground/50">Overview / Duplicates</p>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Possible duplicates</h1>
       <p className="mt-1 text-sm text-foreground/60">
         Same company, similar title, scraped from two different sources. Pick which copy to
         keep.
       </p>
 
-      {error && <p className="mt-4 text-sm text-red-600">{error.message}</p>}
+      <div className="mt-5">
+        <div className="inline-block rounded-xl bg-accent p-4 text-white shadow-sm">
+          <p className="text-2xl font-semibold tracking-tight">{(candidates as Candidate[] | null)?.length ?? 0}</p>
+          <p className="text-sm text-white/80">Duplicate candidates found</p>
+        </div>
+      </div>
+
+      {error && <p className="mt-4 text-sm text-danger-foreground">{error.message}</p>}
 
       <div className="mt-4 space-y-3">
         {(candidates as Candidate[] | null)?.length === 0 && (

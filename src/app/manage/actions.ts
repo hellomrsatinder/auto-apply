@@ -56,3 +56,38 @@ export async function quickSetStatus(id: string, status: string) {
 
   revalidatePath("/manage");
 }
+
+export async function bulkSetStatus(ids: string[], status: string) {
+  await requireJobsManager();
+  if (ids.length === 0) return;
+  const supabase = createAdminClient();
+
+  const { error } = await supabase.from("jobs").update({ status }).in("id", ids);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/manage");
+}
+
+export async function bulkReject(ids: string[]) {
+  await requireJobsManager();
+  if (ids.length === 0) return;
+  const supabase = createAdminClient();
+
+  const { error } = await supabase.from("jobs").delete().in("id", ids);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/manage");
+}
+
+export async function markAsDuplicate(keepId: string, duplicateId: string) {
+  await requireJobsManager();
+  const supabase = createAdminClient();
+
+  const { error } = await supabase
+    .from("jobs")
+    .update({ status: "duplicate", duplicate_of_job_id: keepId })
+    .eq("id", duplicateId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/manage");
+}

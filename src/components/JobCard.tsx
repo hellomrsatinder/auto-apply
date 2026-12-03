@@ -7,7 +7,19 @@ const LOCATION_LABEL: Record<Job["location_type"], string> = {
   onsite: "Onsite",
 };
 
-export default function JobCard({ job, index = 0 }: { job: Job; index?: number }) {
+const LOCATION_COLOR: Record<Job["location_type"], string> = {
+  remote: "bg-success-bg text-success-foreground",
+  hybrid: "bg-info-bg text-info-foreground",
+  onsite: "bg-slate-100 text-slate-600",
+};
+
+export type JobCardJob = Job & {
+  skills?: string[];
+  companyVerified?: boolean;
+  sourceName?: string | null;
+};
+
+export default function JobCard({ job, index = 0 }: { job: JobCardJob; index?: number }) {
   return (
     <Link
       href={`/jobs/${job.id}`}
@@ -19,16 +31,40 @@ export default function JobCard({ job, index = 0 }: { job: Job; index?: number }
           <h2 className="font-medium text-foreground">{job.title}</h2>
           <p className="mt-0.5 text-sm text-foreground/60">{job.company_name}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
-          {LOCATION_LABEL[job.location_type]}
-        </span>
+        {job.is_featured && (
+          <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-white">
+            Sponsored
+          </span>
+        )}
       </div>
-      {job.salary_range && (
-        <p className="mt-3 text-sm font-medium text-foreground/80">{job.salary_range}</p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${LOCATION_COLOR[job.location_type]}`}>
+          {LOCATION_LABEL[job.location_type]}
+          {job.region_restriction ? ` · ${job.region_restriction}` : ""}
+        </span>
+        {job.salary_range && (
+          <span className="text-sm font-medium text-foreground/80">{job.salary_range}</span>
+        )}
+      </div>
+
+      {job.skills && job.skills.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {job.skills.slice(0, 4).map((s) => (
+            <span key={s} className="rounded-full bg-background px-2 py-0.5 text-xs text-foreground/60">
+              {s}
+            </span>
+          ))}
+        </div>
       )}
-      <p className="mt-2 text-xs text-foreground/40">
-        Posted {new Date(job.posted_at).toLocaleDateString()}
-      </p>
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-foreground/40">
+        <span>Posted {new Date(job.posted_at).toLocaleDateString()}</span>
+        {job.companyVerified && (
+          <span className="text-success-foreground">✓ Posted by a verified employer</span>
+        )}
+        {!job.companyVerified && job.sourceName && <span>Originally posted on {job.sourceName}</span>}
+      </div>
     </Link>
   );
 }

@@ -22,8 +22,11 @@ export default function DuplicateRow({
 
   return (
     <div className="rounded-xl border border-black/[0.06] bg-white p-4 text-sm shadow-sm">
-      <p className="text-xs text-foreground/50">
-        {companyName} · similarity {Math.round(score * 100)}%
+      <p className="flex items-center gap-2 text-xs text-foreground/50">
+        {companyName}
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">
+          {Math.round(score * 100)}% match
+        </span>
       </p>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex items-center justify-between gap-2 rounded-md border border-black/10 p-2">

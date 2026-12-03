@@ -64,6 +64,23 @@ export default async function Home() {
               Search jobs
             </button>
           </form>
+          <div
+            style={{ animationDelay: "280ms" }}
+            className="animate-fade-in-up mt-5 flex flex-wrap items-center justify-center gap-2 text-sm"
+          >
+            <span className="text-white/60">Popular:</span>
+            {["Engineering", "Design", "Customer support", "Marketing", "Data", "Sales"].map(
+              (tag) => (
+                <Link
+                  key={tag}
+                  href={`/jobs?q=${encodeURIComponent(tag)}`}
+                  className="rounded-full bg-white/10 px-3 py-1 text-white/90 transition-colors hover:bg-white/20"
+                >
+                  {tag}
+                </Link>
+              ),
+            )}
+          </div>
         </div>
       </section>
 

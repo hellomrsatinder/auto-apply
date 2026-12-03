@@ -10,6 +10,7 @@ const ICONS = {
   copy: "M7 7V3.8c0-.4.4-.8.8-.8h8.4c.4 0 .8.4.8.8v8.4c0 .4-.4.8-.8.8H13M3.8 7h8.4c.4 0 .8.4.8.8v8.4c0 .4-.4.8-.8.8H3.8c-.4 0-.8-.4-.8-.8V7.8c0-.4.4-.8.8-.8Z",
   dollar: "M10 2v16M13.5 5.5c0-1.4-1.6-2.5-3.5-2.5S6.5 4.1 6.5 5.5 8.1 8 10 8s3.5 1.1 3.5 2.5-1.6 2.5-3.5 2.5-3.5-1.1-3.5-2.5",
   briefcase: "M4 7h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM7 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 11h14",
+  search: "M9 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM16.5 16.5l-3.4-3.4",
 };
 
 export const ADMIN_NAV: NavItem[] = [
@@ -23,8 +24,14 @@ export const ADMIN_NAV: NavItem[] = [
 
 export const MANAGE_NAV_ITEM: NavItem = { href: "/manage", label: "Manage jobs", d: ICONS.briefcase };
 
+export const JOB_SEEKER_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", d: ICONS.grid },
+  { href: "/jobs", label: "Find jobs", d: ICONS.search },
+];
+
 export function getDashboardNav(role: UserRole | null): NavItem[] {
   if (role === "super_admin") return [...ADMIN_NAV, MANAGE_NAV_ITEM];
   if (role === "jobs_manager") return [MANAGE_NAV_ITEM];
+  if (role === "job_seeker") return JOB_SEEKER_NAV;
   return [];
 }
