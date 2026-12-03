@@ -13,12 +13,20 @@ function Icon({ d, className = "h-4 w-4" }: { d: string; className?: string }) {
   );
 }
 
+const BADGE_COLOR: Record<string, string> = {
+  amber: "bg-amber-500 text-white",
+  red: "bg-red-500 text-white",
+  accent: "bg-accent-soft text-accent",
+};
+
 export default function DashboardShell({
   nav,
+  otherViews = [],
   user,
   children,
 }: {
   nav: NavItem[];
+  otherViews?: NavItem[];
   user: { email: string; role: string };
   children: React.ReactNode;
 }) {
@@ -56,7 +64,7 @@ export default function DashboardShell({
           </span>
         </Link>
 
-        <nav className="flex flex-1 flex-col gap-1 text-sm font-medium">
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto text-sm font-medium">
           {nav.map((item) => {
             const active = current?.href === item.href;
             return (
@@ -69,10 +77,34 @@ export default function DashboardShell({
                 }`}
               >
                 <Icon d={item.d} className="h-4 w-4 shrink-0" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {!!item.badge && (
+                  <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${BADGE_COLOR[item.badgeColor ?? "accent"]}`}>
+                    {item.badge}
+                  </span>
+                )}
               </Link>
             );
           })}
+
+          {otherViews.length > 0 && (
+            <>
+              <p className="mt-4 px-4 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/60">
+                Open another view
+              </p>
+              {otherViews.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3.5 rounded-xl px-4 py-3 text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <Icon d={item.d} className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </Link>
+              ))}
+            </>
+          )}
         </nav>
 
         <div className="border-t border-white/10 pt-3">

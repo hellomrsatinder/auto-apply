@@ -55,6 +55,18 @@ export async function unsuspendUser(userId: string) {
   revalidatePath("/admin/users");
 }
 
+export async function verifyCompany(companyId: string) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  const { error } = await supabase.from("companies").update({ verification_status: "verified" }).eq("id", companyId);
+  if (error) throw new Error(error.message);
+
+  await logAdminAction(adminId, "verify_company", "company", companyId, {});
+  revalidatePath("/admin/users");
+  revalidatePath("/admin");
+}
+
 export async function inviteStaffMember(email: string, role: UserRole) {
   const { adminId } = await requireSuperAdmin();
   const supabase = createAdminClient();

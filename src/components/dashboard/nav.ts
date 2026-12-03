@@ -1,6 +1,6 @@
 import type { UserRole } from "@/lib/types";
 
-export type NavItem = { href: string; label: string; d: string };
+export type NavItem = { href: string; label: string; d: string; badge?: number; badgeColor?: "amber" | "red" | "accent" };
 
 const ICONS = {
   grid: "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z",
@@ -11,15 +11,28 @@ const ICONS = {
   dollar: "M10 2v16M13.5 5.5c0-1.4-1.6-2.5-3.5-2.5S6.5 4.1 6.5 5.5 8.1 8 10 8s3.5 1.1 3.5 2.5-1.6 2.5-3.5 2.5-3.5-1.1-3.5-2.5",
   briefcase: "M4 7h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM7 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 11h14",
   search: "M9 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM16.5 16.5l-3.4-3.4",
+  layout: "M3 4h14v4H3zM3 10h6v6H3zM11 10h6v6h-6z",
+  pencil: "M12.5 2.5a2.1 2.1 0 0 1 3 3L6 15l-4 1 1-4Z",
+  sliders: "M4 4h12M4 10h12M4 16h12M6 2v4M11 8v4M8 14v4",
+  globe: "M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM2 10h16M10 2c2 2.2 3 5 3 8s-1 5.8-3 8c-2-2.2-3-5-3-8s1-5.8 3-8Z",
 };
 
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", d: ICONS.grid },
-  { href: "/admin/users", label: "Users", d: ICONS.users },
-  { href: "/admin/moderation", label: "Moderation", d: ICONS.shield },
-  { href: "/admin/sources", label: "Sources", d: ICONS.rss },
-  { href: "/admin/duplicates", label: "Duplicates", d: ICONS.copy },
+  { href: "/admin/users", label: "Users & roles", d: ICONS.users },
   { href: "/admin/revenue", label: "Revenue", d: ICONS.dollar },
+  { href: "/admin/sources", label: "Job sources", d: ICONS.rss },
+  { href: "/admin/moderation", label: "Fraud & spam", d: ICONS.shield },
+  { href: "/admin/duplicates", label: "Duplicate rules", d: ICONS.copy },
+  { href: "/admin/ads-consent", label: "Ads & consent", d: ICONS.layout },
+  { href: "/admin/blog", label: "Blog content", d: ICONS.pencil },
+  { href: "/admin/settings", label: "Settings", d: ICONS.sliders },
+];
+
+export const ADMIN_OTHER_VIEWS: NavItem[] = [
+  { href: "/manage", label: "Jobs manager", d: ICONS.briefcase },
+  { href: "/admin/blog", label: "Blog editor", d: ICONS.pencil },
+  { href: "/", label: "Public site", d: ICONS.globe },
 ];
 
 export const MANAGE_NAV_ITEM: NavItem = { href: "/manage", label: "Manage jobs", d: ICONS.briefcase };
@@ -30,8 +43,13 @@ export const JOB_SEEKER_NAV: NavItem[] = [
 ];
 
 export function getDashboardNav(role: UserRole | null): NavItem[] {
-  if (role === "super_admin") return [...ADMIN_NAV, MANAGE_NAV_ITEM];
+  if (role === "super_admin") return ADMIN_NAV;
   if (role === "jobs_manager") return [MANAGE_NAV_ITEM];
   if (role === "job_seeker") return JOB_SEEKER_NAV;
+  return [];
+}
+
+export function getOtherViews(role: UserRole | null): NavItem[] {
+  if (role === "super_admin") return ADMIN_OTHER_VIEWS;
   return [];
 }

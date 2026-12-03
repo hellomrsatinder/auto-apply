@@ -30,6 +30,7 @@ export async function setJobStatus(jobId: string, status: "active" | "flagged") 
   if (error) throw new Error(error.message);
   await logAdminAction(adminId, "set_job_status", "job", jobId, { status });
   revalidatePath("/admin/moderation");
+  revalidatePath("/admin");
 }
 
 export async function setJobFeatured(jobId: string, featured: boolean) {
@@ -58,4 +59,5 @@ export async function setCompanyFlagged(companyId: string, flagged: boolean, rea
   if (error) throw new Error(error.message);
   await logAdminAction(adminId, "set_company_flagged", "company", companyId, { flagged, reason });
   revalidatePath("/admin/moderation");
+  revalidatePath("/admin");
 }
