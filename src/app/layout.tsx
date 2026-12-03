@@ -5,6 +5,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CookieBanner from "@/components/CookieBanner";
+import HideOnDashboard from "@/components/HideOnDashboard";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -38,10 +39,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${poppins.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Navbar />
+        <HideOnDashboard>
+          <Navbar />
+        </HideOnDashboard>
         <main className="flex-1">{children}</main>
-        <Footer />
-        <CookieBanner />
+        <HideOnDashboard>
+          <Footer />
+          <CookieBanner />
+        </HideOnDashboard>
         {adsenseClient && (
           <Script
             async
