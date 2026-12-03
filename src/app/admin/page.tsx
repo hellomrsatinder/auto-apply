@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
+import DonutChart from "./DonutChart";
 
 function Icon({ d }: { d: string }) {
   return (
@@ -10,7 +11,7 @@ function Icon({ d }: { d: string }) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="h-5 w-5 text-accent"
+      className="h-5 w-5"
     >
       <path d={d} />
     </svg>
@@ -29,12 +30,12 @@ const ICONS = {
   warn: "M8.6 3.5 2 15a1 1 0 0 0 .9 1.5h14.2a1 1 0 0 0 .9-1.5L11.4 3.5a1 1 0 0 0-1.8 0ZM10 8v3M10 13.5h.01",
 };
 
-const STATUS_COLOR: Record<string, string> = {
-  active: "bg-green-500",
-  pending_review: "bg-amber-400",
-  flagged: "bg-red-500",
-  duplicate: "bg-foreground/30",
-  expired: "bg-foreground/15",
+const CHIP = {
+  indigo: "bg-indigo-50 text-indigo-600",
+  green: "bg-green-50 text-green-600",
+  amber: "bg-amber-50 text-amber-600",
+  red: "bg-red-50 text-red-600",
+  slate: "bg-slate-100 text-slate-600",
 };
 
 export default async function AdminOverviewPage() {
@@ -69,17 +70,17 @@ export default async function AdminOverviewPage() {
   ]);
 
   const cards = [
-    { label: "Job seekers", value: jobSeekers.count ?? 0, href: "/admin/users", icon: ICONS.users },
-    { label: "Companies", value: companies.count ?? 0, href: "/admin/moderation", icon: ICONS.building },
-    { label: "Flagged companies", value: flaggedCompanies.count ?? 0, href: "/admin/moderation", icon: ICONS.warn },
-    { label: "Applications", value: applications.count ?? 0, href: null, icon: ICONS.briefcase },
-    { label: "Active jobs", value: jobsActive.count ?? 0, href: "/admin/duplicates", icon: ICONS.check },
-    { label: "Pending review", value: jobsPending.count ?? 0, href: "/admin/moderation", icon: ICONS.flag },
-    { label: "Flagged jobs", value: jobsFlagged.count ?? 0, href: "/admin/moderation", icon: ICONS.warn },
-    { label: "Marked duplicate", value: jobsDuplicate.count ?? 0, href: "/admin/duplicates", icon: ICONS.copy },
-    { label: "Open reports", value: openReports.count ?? 0, href: "/admin/moderation", icon: ICONS.alert },
-    { label: "Scraper sources", value: sources.count ?? 0, href: "/admin/sources", icon: ICONS.rss },
-    { label: "Sources needing attention", value: sourcesDown.count ?? 0, href: "/admin/sources", icon: ICONS.warn },
+    { label: "Job seekers", value: jobSeekers.count ?? 0, href: "/admin/users", icon: ICONS.users, chip: CHIP.indigo },
+    { label: "Companies", value: companies.count ?? 0, href: "/admin/moderation", icon: ICONS.building, chip: CHIP.indigo },
+    { label: "Flagged companies", value: flaggedCompanies.count ?? 0, href: "/admin/moderation", icon: ICONS.warn, chip: CHIP.red },
+    { label: "Applications", value: applications.count ?? 0, href: null, icon: ICONS.briefcase, chip: CHIP.indigo },
+    { label: "Active jobs", value: jobsActive.count ?? 0, href: "/admin/duplicates", icon: ICONS.check, chip: CHIP.green },
+    { label: "Pending review", value: jobsPending.count ?? 0, href: "/admin/moderation", icon: ICONS.flag, chip: CHIP.amber },
+    { label: "Flagged jobs", value: jobsFlagged.count ?? 0, href: "/admin/moderation", icon: ICONS.warn, chip: CHIP.red },
+    { label: "Marked duplicate", value: jobsDuplicate.count ?? 0, href: "/admin/duplicates", icon: ICONS.copy, chip: CHIP.slate },
+    { label: "Open reports", value: openReports.count ?? 0, href: "/admin/moderation", icon: ICONS.alert, chip: CHIP.red },
+    { label: "Scraper sources", value: sources.count ?? 0, href: "/admin/sources", icon: ICONS.rss, chip: CHIP.indigo },
+    { label: "Sources needing attention", value: sourcesDown.count ?? 0, href: "/admin/sources", icon: ICONS.warn, chip: CHIP.amber },
   ];
 
   const statusBreakdown = [
@@ -89,10 +90,9 @@ export default async function AdminOverviewPage() {
     { key: "duplicate", label: "Duplicate", count: jobsDuplicate.count ?? 0 },
     { key: "expired", label: "Expired", count: jobsExpired.count ?? 0 },
   ];
-  const maxCount = Math.max(1, ...statusBreakdown.map((s) => s.count));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map((card, i) => {
           const content = (
@@ -102,7 +102,9 @@ export default async function AdminOverviewPage() {
             >
               <div className="flex items-center justify-between">
                 <p className="text-2xl font-semibold tracking-tight">{card.value}</p>
-                <Icon d={card.icon} />
+                <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.chip}`}>
+                  <Icon d={card.icon} />
+                </span>
               </div>
               <p className="mt-1 text-sm text-foreground/60">{card.label}</p>
             </div>
@@ -117,21 +119,10 @@ export default async function AdminOverviewPage() {
         })}
       </div>
 
-      <div className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
+      <div className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-foreground/80">Jobs by status</h2>
-        <div className="mt-4 space-y-3">
-          {statusBreakdown.map((s) => (
-            <div key={s.key} className="flex items-center gap-3 text-sm">
-              <span className="w-32 shrink-0 text-foreground/60">{s.label}</span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/[0.04]">
-                <div
-                  className={`h-full rounded-full ${STATUS_COLOR[s.key]}`}
-                  style={{ width: `${(s.count / maxCount) * 100}%` }}
-                />
-              </div>
-              <span className="w-8 shrink-0 text-right font-medium">{s.count}</span>
-            </div>
-          ))}
+        <div className="mt-5">
+          <DonutChart segments={statusBreakdown} />
         </div>
       </div>
     </div>

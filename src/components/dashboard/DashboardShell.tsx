@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { NavItem } from "./nav";
+
+function Icon({ d, className = "h-4 w-4" }: { d: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d={d} />
+    </svg>
+  );
+}
+
+export default function DashboardShell({
+  nav,
+  user,
+  children,
+}: {
+  nav: NavItem[];
+  user: { email: string; role: string };
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  const current =
+    nav.find((n) => pathname === n.href) ??
+    nav.find((n) => n.href !== "/" && pathname.startsWith(`${n.href}/`));
+
+  return (
+    <div className="min-h-screen bg-surface">
+      {open && (
+        <div
+          aria-hidden
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] md:hidden"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-gradient-to-b from-indigo-950 via-indigo-950 to-indigo-900 text-white transition-transform duration-200 md:translate-x-0 ${
+          open ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <Link href="/" className="flex items-center gap-2.5 px-6 py-6">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent shadow-[0_0_10px_2px_rgba(99,102,241,0.6)]" />
+          <span className="text-base font-semibold tracking-tight">Remotely Jobs</span>
+        </Link>
+
+        <nav className="flex-1 space-y-1 px-3">
+          {nav.map((item) => {
+            const active = current?.href === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-white/10 text-white shadow-inner"
+                    : "text-indigo-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Icon d={item.d} className={`h-4 w-4 shrink-0 ${active ? "text-accent" : ""}`} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-white/10 p-3">
+          <div className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold">
+              {user.email.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-white">{user.email}</p>
+              <p className="text-xs text-indigo-300 capitalize">{user.role.replace(/_/g, " ")}</p>
+            </div>
+          </div>
+          <Link
+            href="/logout"
+            className="mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-indigo-300 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            Log out
+          </Link>
+        </div>
+      </aside>
+
+      <div className="md:pl-64">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/[0.06] bg-white/80 px-4 py-4 backdrop-blur-md sm:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setOpen(true)}
+              aria-label="Open menu"
+              className="rounded-md p-1.5 text-foreground/60 transition-colors hover:bg-black/[0.04] md:hidden"
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />
+              </svg>
+            </button>
+            <h1 className="text-base font-semibold tracking-tight sm:text-lg">{current?.label ?? "Dashboard"}</h1>
+          </div>
+          <Link
+            href="/"
+            className="rounded-md border border-black/10 px-3 py-1.5 text-sm text-foreground/70 transition-colors hover:bg-black/[0.03]"
+          >
+            Back to site
+          </Link>
+        </header>
+        <main className="animate-fade-in mx-auto max-w-6xl p-4 sm:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

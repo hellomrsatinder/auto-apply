@@ -10,11 +10,11 @@ export default async function NewJobPage() {
   const { data: categories } = await supabase.from("job_categories").select("id, name").order("name");
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-2xl">
       <Link href="/manage" className="text-sm text-foreground/60 hover:text-accent">
         ← Back to manage jobs
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Add job</h1>
+      <h2 className="mt-2 text-xl font-semibold tracking-tight">Add job</h2>
 
       <form
         action={createJob}
