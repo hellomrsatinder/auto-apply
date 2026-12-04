@@ -6,21 +6,27 @@ import type { UserRole } from "@/lib/types";
 
 export const metadata = { title: "Admin · Users" };
 
+const PAGE_SIZE = 20;
+
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; role?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; role?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const supabase = createAdminClient();
 
-  const [{ data: authUsers }, { data: profiles }, { data: companies }, { data: auditLog }] = await Promise.all([
+  const [{ data: authUsers }, { data: profiles }, { data: companies }, { data: subscriptions }, { data: auditLog }] = await Promise.all([
     supabase.auth.admin.listUsers({ page: 1, perPage: 500 }),
     supabase
       .from("profiles")
       .select("id, role, full_name, company_id, is_suspended, suspended_reason, created_at")
       .order("created_at", { ascending: false }),
     supabase.from("companies").select("id, verification_status"),
+    supabase
+      .from("subscriptions")
+      .select("job_seeker_id, status, plan:plans(name)")
+      .eq("status", "active"),
     supabase
       .from("admin_audit_log")
       .select("id, action, target_type, detail, created_at, profiles(full_name)")
@@ -31,6 +37,18 @@ export default async function AdminUsersPage({
   const emailById = new Map(authUsers?.users.map((u) => [u.id, u.email ?? "—"]) ?? []);
   const authById = new Map(authUsers?.users.map((u) => [u.id, u]) ?? []);
   const companyVerificationById = new Map((companies ?? []).map((c) => [c.id, c.verification_status]));
+  const planNameByJobSeekerId = new Map(
+    (subscriptions ?? []).map((s) => {
+      const plan = Array.isArray(s.plan) ? s.plan[0] : s.plan;
+      return [s.job_seeker_id, plan?.name ?? null];
+    }),
+  );
+
+  function planLabel(role: UserRole, jobSeekerId: string) {
+    if (role === "job_seeker") return planNameByJobSeekerId.get(jobSeekerId) ?? "Free";
+    if (role === "hiring_person") return "—";
+    return "Staff";
+  }
 
   let rows = (profiles ?? []).map((p) => {
     const auth = authById.get(p.id);
@@ -39,11 +57,13 @@ export default async function AdminUsersPage({
       email: emailById.get(p.id) ?? "—",
       fullName: p.full_name,
       role: p.role as UserRole,
+      plan: planLabel(p.role as UserRole, p.id),
       isSuspended: p.is_suspended,
       suspendedReason: p.suspended_reason,
       createdAt: p.created_at,
       lastActive: auth?.last_sign_in_at ?? null,
       emailConfirmed: !!auth?.email_confirmed_at,
+      companyId: p.company_id,
       companyVerification: p.company_id ? (companyVerificationById.get(p.company_id) ?? "unverified") : null,
     };
   });
@@ -55,6 +75,23 @@ export default async function AdminUsersPage({
     const q = params.q.toLowerCase();
     rows = rows.filter((r) => r.email.toLowerCase().includes(q) || (r.fullName ?? "").toLowerCase().includes(q));
   }
+
+  const totalRows = rows.length;
+  const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
+  const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageRows = rows.slice(pageStart, pageStart + PAGE_SIZE);
+
+  const pageHref = (targetPage: number) => {
+    const sp = new URLSearchParams();
+    if (params.q) sp.set("q", params.q);
+    if (params.role) sp.set("role", params.role);
+    if (params.status) sp.set("status", params.status);
+    if (targetPage > 1) sp.set("page", String(targetPage));
+    const s = sp.toString();
+    return s ? `/admin/users?${s}` : "/admin/users";
+  };
 
   const jobSeekerCount = (profiles ?? []).filter((p) => p.role === "job_seeker").length;
   const hiringPersonCount = (profiles ?? []).filter((p) => p.role === "hiring_person").length;
@@ -152,6 +189,7 @@ export default async function AdminUsersPage({
             <tr className="border-b border-black/[0.06] text-xs uppercase tracking-wide text-foreground/40">
               <th className="px-4 py-3 pr-4 font-medium">User</th>
               <th className="py-3 pr-4 font-medium">Role</th>
+              <th className="py-3 pr-4 font-medium">Plan</th>
               <th className="py-3 pr-4 font-medium">Verification</th>
               <th className="py-3 pr-4 font-medium">Status</th>
               <th className="py-3 pr-4 font-medium">Joined</th>
@@ -160,12 +198,12 @@ export default async function AdminUsersPage({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {pageRows.map((r) => (
               <UserRow key={r.id} {...r} />
             ))}
-            {rows.length === 0 && (
+            {pageRows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-foreground/60">
+                <td colSpan={8} className="px-4 py-8 text-center text-foreground/60">
                   No users match those filters.
                 </td>
               </tr>
@@ -173,6 +211,34 @@ export default async function AdminUsersPage({
           </tbody>
         </table>
       </div>
+
+      {totalRows > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-foreground/60">
+          <p>
+            Showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, totalRows)} of {totalRows}
+          </p>
+          <div className="flex gap-2">
+            <Link
+              href={pageHref(currentPage - 1)}
+              aria-disabled={currentPage <= 1}
+              className={`rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors ${
+                currentPage <= 1 ? "pointer-events-none opacity-40" : "hover:bg-black/[0.03]"
+              }`}
+            >
+              Previous
+            </Link>
+            <Link
+              href={pageHref(currentPage + 1)}
+              aria-disabled={currentPage >= totalPages}
+              className={`rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors ${
+                currentPage >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-black/[0.03]"
+              }`}
+            >
+              Next
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
         <div className="overflow-x-auto rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
