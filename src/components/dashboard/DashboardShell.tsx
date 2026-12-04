@@ -127,19 +127,17 @@ export default function DashboardShell({
       </aside>
 
       <div className="md:pl-64">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/[0.06] bg-white/80 px-4 py-4 backdrop-blur-md sm:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setOpen(true)}
-              aria-label="Open menu"
-              className="rounded-md p-1.5 text-foreground/60 transition-colors hover:bg-black/[0.04] md:hidden"
-            >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />
-              </svg>
-            </button>
-            <h1 className="text-base font-semibold tracking-tight sm:text-lg">{current?.label ?? "Dashboard"}</h1>
-          </div>
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-black/[0.06] bg-white/80 px-4 py-4 backdrop-blur-md md:hidden">
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            className="rounded-md p-1.5 text-foreground/60 transition-colors hover:bg-black/[0.04]"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="round" />
+            </svg>
+          </button>
+          <h1 className="text-base font-semibold tracking-tight">{current?.label ?? "Dashboard"}</h1>
         </header>
         <main className="animate-fade-in mx-auto max-w-6xl p-4 sm:p-8">{children}</main>
       </div>
