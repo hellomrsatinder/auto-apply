@@ -19,13 +19,14 @@ export default async function LoginPage({
             {error}
           </p>
         )}
-        <form action={signIn} className="mt-6 flex flex-col gap-4">
+        <form action={signIn} autoComplete="on" className="mt-6 flex flex-col gap-4">
           <input type="hidden" name="next" value={next ?? "/dashboard"} />
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/50">Email</label>
             <input
               type="email"
               name="email"
+              autoComplete="username"
               required
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
@@ -35,6 +36,7 @@ export default async function LoginPage({
             <input
               type="password"
               name="password"
+              autoComplete="current-password"
               required
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
