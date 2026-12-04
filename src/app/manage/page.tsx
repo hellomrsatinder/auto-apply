@@ -14,10 +14,21 @@ const TABS = [
 export default async function ManageJobsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; missing?: string; tab?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    q?: string;
+    missing?: string;
+    tab?: string;
+    region?: string;
+    source?: string;
+    scrapedAfter?: string;
+  }>;
 }) {
   const params = await searchParams;
   const supabase = createAdminClient();
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
 
   let query = supabase
     .from("jobs")
@@ -33,38 +44,39 @@ export default async function ManageJobsPage({
   if (params.tab === "employer") query = query.not("created_by", "is", null);
   if (params.tab === "feed") query = query.not("source_id", "is", null);
   if (params.tab === "flagged") query = query.eq("status", "flagged");
+  if (params.region) query = query.eq("region_restriction", params.region);
+  if (params.source) query = query.eq("source_id", params.source);
+  if (params.scrapedAfter) query = query.not("source_id", "is", null).gte("created_at", params.scrapedAfter);
 
   const [
     { data: jobs },
-    { count: pendingCount },
-    { count: expiredCount },
-    { count: scamReportCount },
-    { count: unclearCount },
     { count: allCount },
     { count: employerCount },
     { count: feedCount },
     { count: flaggedCount },
+    { count: scrapedTodayCount },
+    { count: appliedJobsCount },
     { data: duplicateCandidates },
+    { data: regionRows },
+    { data: sources },
   ] = await Promise.all([
     query,
-    supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "pending_review"),
-    supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "expired"),
-    supabase
-      .from("reports")
-      .select("*", { count: "exact", head: true })
-      .eq("entity_type", "job")
-      .eq("status", "open"),
-    supabase
-      .from("jobs")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "pending_review")
-      .is("region_restriction", null),
     supabase.from("jobs").select("*", { count: "exact", head: true }),
     supabase.from("jobs").select("*", { count: "exact", head: true }).not("created_by", "is", null),
     supabase.from("jobs").select("*", { count: "exact", head: true }).not("source_id", "is", null),
     supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "flagged"),
+    supabase
+      .from("jobs")
+      .select("*", { count: "exact", head: true })
+      .not("source_id", "is", null)
+      .gte("created_at", todayStart.toISOString()),
+    supabase.from("applications").select("*", { count: "exact", head: true }),
     supabase.rpc("find_duplicate_candidates"),
+    supabase.from("jobs").select("region_restriction").not("region_restriction", "is", null).limit(1000),
+    supabase.from("sources").select("id, name").order("name"),
   ]);
+
+  const regions = [...new Set((regionRows ?? []).map((r) => r.region_restriction).filter((r): r is string => !!r))].sort();
 
   const duplicateMap = new Map<string, { id: string; title: string; score: number }>();
   for (const c of (duplicateCandidates ?? []) as {
@@ -123,12 +135,12 @@ export default async function ManageJobsPage({
     };
   });
 
-  const stats = [
-    { value: pendingCount ?? 0, label: "Waiting for review", filled: true },
-    { value: duplicateCandidates?.length ?? 0, label: "Possible duplicates" },
-    { value: unclearCount ?? 0, label: "Remote scope unclear" },
-    { value: expiredCount ?? 0, label: "Dead or expired links" },
-    { value: scamReportCount ?? 0, label: "Scam reports" },
+  const stats: { value: string; label: string; filled?: boolean; caption?: string }[] = [
+    { value: String(allCount ?? 0), label: "Total jobs", filled: true },
+    { value: String(scrapedTodayCount ?? 0), label: "Scraped today" },
+    { value: String(appliedJobsCount ?? 0), label: "Applied jobs" },
+    { value: "—", label: "Email sent", caption: "Not tracked yet - no outreach emails are sent" },
+    { value: "—", label: "Deleted jobs", caption: "Jobs aren't deleted here, only expired or flagged" },
   ];
 
   const tabCounts: Record<string, number> = {
@@ -161,6 +173,7 @@ export default async function ManageJobsPage({
           >
             <p className="text-2xl font-semibold tracking-tight">{s.value}</p>
             <p className={`text-sm ${s.filled ? "text-white/80" : "text-foreground/60"}`}>{s.label}</p>
+            {s.caption && <p className={`mt-1 text-xs ${s.filled ? "text-white/60" : "text-foreground/40"}`}>{s.caption}</p>}
           </div>
         ))}
       </div>
@@ -191,10 +204,12 @@ export default async function ManageJobsPage({
 
       <form
         method="get"
-        className="mt-4 flex flex-col gap-3 rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm sm:flex-row sm:items-end"
+        className="mt-4 rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm"
       >
         <input type="hidden" name="tab" value={params.tab ?? ""} />
-        <div className="flex-1">
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground/40">Filter jobs</p>
+
+        <div className="mt-3">
           <label className="mb-1 block text-xs font-medium text-foreground/50">Search</label>
           <input
             type="text"
@@ -204,30 +219,104 @@ export default async function ManageJobsPage({
             className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
           />
         </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-foreground/50">Status</label>
-          <select
-            name="status"
-            defaultValue={params.status ?? ""}
-            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-          >
-            <option value="">All statuses</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Status</label>
+            <select
+              name="status"
+              defaultValue={params.status ?? ""}
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+            >
+              <option value="">All</option>
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Region</label>
+            <select
+              name="region"
+              defaultValue={params.region ?? ""}
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+            >
+              <option value="">All regions</option>
+              {regions.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Platform</label>
+            <select
+              name="source"
+              defaultValue={params.source ?? ""}
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+            >
+              <option value="">All platforms</option>
+              {(sources ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Scraped date</label>
+            <input
+              type="date"
+              name="scrapedAfter"
+              defaultValue={params.scrapedAfter ?? ""}
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-foreground/40">On or after - feed/scraper jobs only</p>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/40">Date applied</label>
+            <input
+              type="date"
+              disabled
+              className="w-full cursor-not-allowed rounded-md border border-black/10 bg-black/[0.02] px-3 py-2 text-sm text-foreground/40"
+            />
+            <p className="mt-1 text-[11px] text-foreground/40">Not tracked per job yet</p>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/40">Activity date</label>
+            <input
+              type="date"
+              disabled
+              className="w-full cursor-not-allowed rounded-md border border-black/10 bg-black/[0.02] px-3 py-2 text-sm text-foreground/40"
+            />
+            <p className="mt-1 text-[11px] text-foreground/40">Jobs have no last-updated field yet</p>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/40">Max team size</label>
+            <select
+              disabled
+              className="w-full cursor-not-allowed rounded-md border border-black/10 bg-black/[0.02] px-3 py-2 text-sm text-foreground/40"
+            >
+              <option>All sizes</option>
+            </select>
+            <p className="mt-1 text-[11px] text-foreground/40">Company size isn&apos;t tracked yet</p>
+          </div>
+          <div className="flex items-end">
+            <label className="flex items-center gap-2 pb-2 text-sm text-foreground/70">
+              <input type="checkbox" name="missing" value="1" defaultChecked={params.missing === "1"} />
+              Missing description only
+            </label>
+          </div>
         </div>
-        <label className="flex items-center gap-2 pb-2 text-sm text-foreground/70">
-          <input type="checkbox" name="missing" value="1" defaultChecked={params.missing === "1"} />
-          Missing description only
-        </label>
+
         <button
           type="submit"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+          className="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
         >
-          Filter
+          Apply filters
         </button>
       </form>
 
