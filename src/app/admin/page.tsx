@@ -27,6 +27,45 @@ const STATUS_COLOR: Record<string, string> = {
   down: "bg-danger-bg text-danger-foreground",
 };
 
+const PERIODS = [
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
+  { value: "12m", label: "Last 12 months" },
+  { value: "all", label: "All time" },
+] as const;
+type Period = (typeof PERIODS)[number]["value"];
+
+const REPORT_STATUSES = [
+  { value: "open", label: "Open" },
+  { value: "resolved", label: "Resolved" },
+  { value: "dismissed", label: "Dismissed" },
+  { value: "all", label: "All statuses" },
+] as const;
+
+const REPORT_STATUS_STYLE: Record<string, { bg: string; text: string }> = {
+  open: { bg: "bg-danger-bg", text: "text-danger-foreground" },
+  resolved: { bg: "bg-success-bg", text: "text-success-foreground" },
+  dismissed: { bg: "bg-slate-100", text: "text-slate-600" },
+};
+
+function getPeriodStart(period: Period): Date | null {
+  if (period === "all") return null;
+  const d = new Date();
+  if (period === "7d") d.setDate(d.getDate() - 7);
+  else if (period === "90d") d.setDate(d.getDate() - 90);
+  else if (period === "12m") d.setMonth(d.getMonth() - 12);
+  else d.setDate(d.getDate() - 30);
+  return d;
+}
+
+function bucketLabel(date: Date, period: Period) {
+  if (period === "7d" || period === "30d") {
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  return date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+}
+
 function formatCents(cents: number) {
   return `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 }
@@ -35,13 +74,38 @@ function initials(name: string) {
   return name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 }
 
-export default async function AdminOverviewPage() {
+export default async function AdminOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ period?: string; reportStatus?: string }>;
+}) {
+  const params = await searchParams;
+  const period: Period = PERIODS.some((p) => p.value === params.period) ? (params.period as Period) : "30d";
+  const reportStatus = REPORT_STATUSES.some((s) => s.value === params.reportStatus) ? params.reportStatus! : "open";
+  const periodStart = getPeriodStart(period);
+  const periodLabel = PERIODS.find((p) => p.value === period)!.label.toLowerCase();
+
   const supabase = createAdminClient();
   const { user } = await getCurrentUser();
 
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
+
+  let jobsActiveInPeriodQuery = supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "active");
+  let jobsFlaggedInPeriodQuery = supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "flagged");
+  if (periodStart) {
+    jobsActiveInPeriodQuery = jobsActiveInPeriodQuery.gte("created_at", periodStart.toISOString());
+    jobsFlaggedInPeriodQuery = jobsFlaggedInPeriodQuery.gte("created_at", periodStart.toISOString());
+  }
+
+  let reportsQuery = supabase
+    .from("reports")
+    .select("id, entity_type, entity_id, reason, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(5);
+  if (reportStatus !== "all") reportsQuery = reportsQuery.eq("status", reportStatus);
+  if (periodStart) reportsQuery = reportsQuery.gte("created_at", periodStart.toISOString());
 
   const [
     jobSeekers,
@@ -50,11 +114,12 @@ export default async function AdminOverviewPage() {
     bloggers,
     superAdmins,
     jobsActive,
-    jobsFlagged,
+    jobsActiveInPeriod,
+    jobsFlaggedInPeriod,
     activeSubs,
     revenueEntries,
     duplicateCandidates,
-    { data: openReportRows },
+    { data: reportRows },
     { data: needsAttention },
     { data: adminProfile },
   ] = await Promise.all([
@@ -64,7 +129,8 @@ export default async function AdminOverviewPage() {
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "blogger"),
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "super_admin"),
     supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "active"),
-    supabase.from("jobs").select("*", { count: "exact", head: true }).eq("status", "flagged"),
+    jobsActiveInPeriodQuery,
+    jobsFlaggedInPeriodQuery,
     supabase.from("subscriptions").select("id, plan:plans(price_cents)").eq("status", "active"),
     supabase
       .from("ad_revenue_entries")
@@ -72,12 +138,7 @@ export default async function AdminOverviewPage() {
       .order("period_end", { ascending: false })
       .limit(200),
     supabase.rpc("find_duplicate_candidates"),
-    supabase
-      .from("reports")
-      .select("id, entity_type, entity_id, reason, created_at")
-      .eq("status", "open")
-      .order("created_at", { ascending: false })
-      .limit(3),
+    reportsQuery,
     supabase
       .from("profiles")
       .select("id, full_name, company:companies!inner(id, name, verification_status)")
@@ -102,18 +163,25 @@ export default async function AdminOverviewPage() {
     .filter((e) => new Date(e.period_end) >= monthStart)
     .reduce((sum, e) => sum + e.amount_cents, 0);
 
-  const monthlyAdRevenue = new Map<string, number>();
-  for (const e of revenueEntries.data ?? []) {
-    const key = new Date(e.period_end).toLocaleDateString(undefined, { month: "short" });
-    monthlyAdRevenue.set(key, (monthlyAdRevenue.get(key) ?? 0) + e.amount_cents);
+  const periodEntries = periodStart
+    ? (revenueEntries.data ?? []).filter((e) => new Date(e.period_end) >= periodStart)
+    : (revenueEntries.data ?? []);
+  const sortedEntries = [...periodEntries].sort(
+    (a, b) => new Date(a.period_end).getTime() - new Date(b.period_end).getTime(),
+  );
+  const bucketMap = new Map<string, number>();
+  for (const e of sortedEntries) {
+    const key = bucketLabel(new Date(e.period_end), period);
+    bucketMap.set(key, (bucketMap.get(key) ?? 0) + e.amount_cents);
   }
-  const months = [...monthlyAdRevenue.entries()].slice(-6);
-  const chartData = months.length > 0
-    ? months.map(([label, adCents]) => ({ label, values: [mrrCents / 100, adCents / 100] }))
-    : [{ label: "This month", values: [mrrCents / 100, adRevenueThisMonth / 100] }];
+  const maxBuckets = period === "7d" ? 7 : period === "90d" ? 13 : 12;
+  const buckets = [...bucketMap.entries()].slice(-maxBuckets);
+  const chartData = buckets.length > 0
+    ? buckets.map(([label, adCents]) => ({ label, values: [mrrCents / 100, adCents / 100] }))
+    : [{ label: "No data", values: [mrrCents / 100, 0] }];
 
-  const jobIds = (openReportRows ?? []).filter((r) => r.entity_type === "job").map((r) => r.entity_id);
-  const companyIds = (openReportRows ?? []).filter((r) => r.entity_type === "company").map((r) => r.entity_id);
+  const jobIds = (reportRows ?? []).filter((r) => r.entity_type === "job").map((r) => r.entity_id);
+  const companyIds = (reportRows ?? []).filter((r) => r.entity_type === "company").map((r) => r.entity_id);
   const [{ data: reportedJobs }, { data: reportedCompanies }] = await Promise.all([
     jobIds.length ? supabase.from("jobs").select("id, title, company_name").in("id", jobIds) : Promise.resolve({ data: [] as { id: string; title: string; company_name: string }[] }),
     companyIds.length ? supabase.from("companies").select("id, name").in("id", companyIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
@@ -137,13 +205,15 @@ export default async function AdminOverviewPage() {
     }),
   );
 
-  const scamRate = jobsActive.count ? ((jobsFlagged.count ?? 0) / jobsActive.count) * 100 : 0;
+  const scamRate = jobsActiveInPeriod.count
+    ? ((jobsFlaggedInPeriod.count ?? 0) / jobsActiveInPeriod.count) * 100
+    : 0;
 
   const cards = [
     { label: "Revenue this month", value: formatCents(mrrCents + adRevenueThisMonth), icon: ICONS.dollar, filled: true },
     { label: "Paying job seekers", value: String(activeSubs.data?.length ?? 0), icon: ICONS.users },
     { label: "Live jobs", value: String(jobsActive.count ?? 0), icon: ICONS.check },
-    { label: "Scam rate, new posts", value: `${scamRate.toFixed(1)}%`, icon: ICONS.alert },
+    { label: `Scam rate, new posts (${periodLabel})`, value: `${scamRate.toFixed(1)}%`, icon: ICONS.alert },
   ];
 
   const staffCount = (jobsManagers.count ?? 0) + (bloggers.count ?? 0) + (superAdmins.count ?? 0);
@@ -154,21 +224,46 @@ export default async function AdminOverviewPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Platform overview</h1>
           <p className="text-sm text-foreground/60">
-            {new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" })} · all figures update on
-            each page load
+            Scam rate and revenue trend below reflect {periodLabel} · all figures update on each page load
           </p>
         </div>
-        {user && (
-          <div className="flex items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
-              {initials(adminProfile?.full_name ?? user.email ?? "A")}
-            </span>
-            <div className="text-sm">
-              <p className="font-medium leading-tight">{adminProfile?.full_name ?? user.email}</p>
-              <p className="text-foreground/50">Super admin</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <form method="get" className="flex items-center gap-2">
+            <input type="hidden" name="reportStatus" value={reportStatus} />
+            <label className="text-xs font-medium text-foreground/50" htmlFor="overview-period">
+              Period
+            </label>
+            <select
+              id="overview-period"
+              name="period"
+              defaultValue={period}
+              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm transition-colors focus:border-accent focus:outline-none"
+            >
+              {PERIODS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[0.03]"
+            >
+              Apply
+            </button>
+          </form>
+          {user && (
+            <div className="flex items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
+                {initials(adminProfile?.full_name ?? user.email ?? "A")}
+              </span>
+              <div className="text-sm">
+                <p className="font-medium leading-tight">{adminProfile?.full_name ?? user.email}</p>
+                <p className="text-foreground/50">Super admin</p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -196,6 +291,7 @@ export default async function AdminOverviewPage() {
               Details →
             </Link>
           </div>
+          <p className="mt-1 text-xs text-foreground/50">Ad revenue bucketed over {periodLabel}; subscriptions shown flat at the current MRR</p>
           <div className="mt-4">
             <StackedBarChart data={chartData} series={["Seeker subscriptions", "Ads"]} formatValue={(v) => `$${v.toLocaleString()}`} />
           </div>
@@ -267,26 +363,55 @@ export default async function AdminOverviewPage() {
         </div>
 
         <div className="animate-fade-in-up rounded-xl border border-black/[0.06] bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-foreground/80">Fraud &amp; spam alerts</h2>
-            <Link href="/admin/moderation" className="text-xs font-medium text-accent hover:underline">
-              All reports →
-            </Link>
+            <div className="flex items-center gap-2">
+              <form method="get" className="flex items-center gap-1.5">
+                <input type="hidden" name="period" value={period} />
+                <select
+                  name="reportStatus"
+                  defaultValue={reportStatus}
+                  className="rounded-md border border-black/10 bg-white px-2 py-1 text-xs transition-colors focus:border-accent focus:outline-none"
+                >
+                  {REPORT_STATUSES.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  className="rounded-md border border-black/10 bg-white px-2 py-1 text-xs font-medium transition-colors hover:bg-black/[0.03]"
+                >
+                  Go
+                </button>
+              </form>
+              <Link href="/admin/moderation" className="text-xs font-medium text-accent hover:underline">
+                All reports →
+              </Link>
+            </div>
           </div>
           <div className="mt-4 space-y-3">
-            {(openReportRows ?? []).map((r) => (
-              <div key={r.id} className="rounded-lg bg-danger-bg p-3 text-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium text-danger-foreground">
-                    {r.entity_type === "job" ? jobTitleById.get(r.entity_id) ?? "Unknown job" : companyNameById.get(r.entity_id) ?? "Unknown company"}
-                  </p>
-                  <span className="shrink-0 text-xs text-foreground/50">{new Date(r.created_at).toLocaleDateString()}</span>
+            {(reportRows ?? []).map((r) => {
+              const style = REPORT_STATUS_STYLE[r.status] ?? { bg: "bg-slate-50", text: "text-foreground" };
+              return (
+                <div key={r.id} className={`rounded-lg p-3 text-sm ${style.bg}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className={`font-medium ${style.text}`}>
+                      {r.entity_type === "job" ? jobTitleById.get(r.entity_id) ?? "Unknown job" : companyNameById.get(r.entity_id) ?? "Unknown company"}
+                    </p>
+                    <span className="shrink-0 text-xs text-foreground/50">{new Date(r.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <p className="mt-0.5 text-foreground/70">{r.reason}</p>
+                  {r.status === "open" && <FraudAlertActions entityType={r.entity_type} entityId={r.entity_id} />}
                 </div>
-                <p className="mt-0.5 text-foreground/70">{r.reason}</p>
-                <FraudAlertActions entityType={r.entity_type} entityId={r.entity_id} />
-              </div>
-            ))}
-            {(openReportRows ?? []).length === 0 && <p className="text-sm text-foreground/60">No open reports.</p>}
+              );
+            })}
+            {(reportRows ?? []).length === 0 && (
+              <p className="text-sm text-foreground/60">
+                No {reportStatus === "all" ? "" : `${reportStatus} `}reports for {periodLabel}.
+              </p>
+            )}
           </div>
         </div>
       </div>
