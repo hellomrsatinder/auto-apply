@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-export async function createClient() {
+export async function createClient({ rememberMe = true }: { rememberMe?: boolean } = {}) {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -14,9 +14,13 @@ export async function createClient() {
         },
         setAll(cookiesToSet) {
           try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            );
+            cookiesToSet.forEach(({ name, value, options }) => {
+              // "Remember me" unchecked - drop the expiry so the auth
+              // cookies become session cookies (cleared when the browser
+              // closes) instead of Supabase's normal long-lived default.
+              const finalOptions = rememberMe ? options : { ...options, maxAge: undefined, expires: undefined };
+              cookieStore.set(name, value, finalOptions);
+            });
           } catch {
             // setAll called from a Server Component - safe to ignore
             // because middleware refreshes the session on every request.

@@ -7,8 +7,9 @@ export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const next = String(formData.get("next") ?? "/dashboard");
+  const rememberMe = formData.get("remember") === "on";
 
-  const supabase = await createClient();
+  const supabase = await createClient({ rememberMe });
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {

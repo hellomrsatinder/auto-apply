@@ -41,6 +41,10 @@ export default async function LoginPage({
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
           </div>
+          <label className="flex items-center gap-2 text-sm text-foreground/70">
+            <input type="checkbox" name="remember" className="h-4 w-4 rounded border-black/20 accent-accent" />
+            Remember me
+          </label>
           <button
             type="submit"
             className="mt-1 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
