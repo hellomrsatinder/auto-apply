@@ -237,72 +237,76 @@ export default async function AdminOverviewPage({
     { label: "Revenue this month", value: formatCents(mrrCents + adRevenueThisMonth), icon: ICONS.dollar, filled: true },
     { label: "Paying job seekers", value: String(activeSubs.data?.length ?? 0), icon: ICONS.users },
     { label: "Live jobs", value: String(jobsActive.count ?? 0), icon: ICONS.check },
-    { label: `Scam rate, new posts (${periodLabel})`, value: `${scamRate.toFixed(1)}%`, icon: ICONS.alert },
+    { label: "Scam rate, new posts", value: `${scamRate.toFixed(1)}%`, icon: ICONS.alert },
   ];
 
   const staffCount = (jobsManagers.count ?? 0) + (bloggers.count ?? 0) + (superAdmins.count ?? 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Platform overview</h1>
-          <p className="text-sm text-foreground/60">
-            Scam rate and revenue trend below reflect {periodLabel} · all figures update on each page load
-          </p>
-        </div>
-        <form method="get" className="flex flex-wrap items-end gap-2">
-          <input type="hidden" name="reportStatus" value={reportStatus} />
-          <div>
-            <label className="block text-xs font-medium text-foreground/50" htmlFor="overview-period">
-              Period
-            </label>
-            <select
-              id="overview-period"
-              name="period"
-              defaultValue={period}
-              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm transition-colors focus:border-accent focus:outline-none"
-            >
-              {PERIODS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground/50" htmlFor="overview-from">
-              From
-            </label>
-            <input
-              id="overview-from"
-              type="date"
-              name="from"
-              defaultValue={params.from ?? ""}
-              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-foreground/50" htmlFor="overview-to">
-              To
-            </label>
-            <input
-              id="overview-to"
-              type="date"
-              name="to"
-              defaultValue={params.to ?? ""}
-              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[0.03]"
-          >
-            Apply
-          </button>
-          <p className="basis-full text-xs text-foreground/40">From/To only apply when Period is set to Custom range.</p>
-        </form>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Platform overview</h1>
+        <p className="text-sm text-foreground/60">
+          Scam rate and revenue trend below reflect {periodLabel} · all figures update on each page load
+        </p>
       </div>
+
+      <form
+        method="get"
+        className="animate-fade-in-up flex flex-col gap-3 rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-end"
+      >
+        <input type="hidden" name="reportStatus" value={reportStatus} />
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50" htmlFor="overview-period">
+            Period
+          </label>
+          <select
+            id="overview-period"
+            name="period"
+            defaultValue={period}
+            className="w-44 rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50" htmlFor="overview-from">
+            From
+          </label>
+          <input
+            id="overview-from"
+            type="date"
+            name="from"
+            defaultValue={params.from ?? ""}
+            className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50" htmlFor="overview-to">
+            To
+          </label>
+          <input
+            id="overview-to"
+            type="date"
+            name="to"
+            defaultValue={params.to ?? ""}
+            className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+        >
+          Apply filters
+        </button>
+        <p className="w-full text-xs text-foreground/40 sm:w-auto sm:flex-1 sm:self-center">
+          From/To only apply when Period is set to Custom range.
+        </p>
+      </form>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {cards.map((card) => (
