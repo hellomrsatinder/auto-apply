@@ -19,6 +19,7 @@ const ICONS = {
 
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", d: ICONS.grid },
+  { href: "/manage", label: "All jobs", d: ICONS.briefcase },
   { href: "/admin/users", label: "Users & roles", d: ICONS.users },
   { href: "/admin/revenue", label: "Revenue", d: ICONS.dollar },
   { href: "/admin/sources", label: "Job sources", d: ICONS.rss },
@@ -30,7 +31,6 @@ export const ADMIN_NAV: NavItem[] = [
 ];
 
 export const ADMIN_OTHER_VIEWS: NavItem[] = [
-  { href: "/manage", label: "Jobs manager", d: ICONS.briefcase },
   { href: "/admin/blog", label: "Blog editor", d: ICONS.pencil },
   { href: "/", label: "Public site", d: ICONS.globe },
 ];
