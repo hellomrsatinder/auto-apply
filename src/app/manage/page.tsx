@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ManageTable, { type ManageJobRow } from "./ManageTable";
+import AdvancedFilters from "./AdvancedFilters";
 
 const STATUSES = ["pending_review", "active", "expired", "flagged", "duplicate"];
 
@@ -150,6 +151,8 @@ export default async function ManageJobsPage({
     flagged: flaggedCount ?? 0,
   };
 
+  const hasAdvancedFilters = !!(params.region || params.source || params.scrapedAfter || params.missing === "1");
+
   const qs = (overrides: Record<string, string | undefined>) => {
     const merged = { ...params, ...overrides };
     const sp = new URLSearchParams();
@@ -209,18 +212,17 @@ export default async function ManageJobsPage({
         <input type="hidden" name="tab" value={params.tab ?? ""} />
         <p className="text-xs font-semibold uppercase tracking-wide text-foreground/40">Filter jobs</p>
 
-        <div className="mt-3">
-          <label className="mb-1 block text-xs font-medium text-foreground/50">Search</label>
-          <input
-            type="text"
-            name="q"
-            defaultValue={params.q}
-            placeholder="Title, company or job ID"
-            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-          />
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex-1">
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Search</label>
+            <input
+              type="text"
+              name="q"
+              defaultValue={params.q}
+              placeholder="Title, company or job ID"
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+            />
+          </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/50">Status</label>
             <select
@@ -236,6 +238,15 @@ export default async function ManageJobsPage({
               ))}
             </select>
           </div>
+          <button
+            type="submit"
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+          >
+            Apply filters
+          </button>
+        </div>
+
+        <AdvancedFilters defaultOpen={hasAdvancedFilters}>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/50">Region</label>
             <select
@@ -310,14 +321,7 @@ export default async function ManageJobsPage({
               Missing description only
             </label>
           </div>
-        </div>
-
-        <button
-          type="submit"
-          className="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
-        >
-          Apply filters
-        </button>
+        </AdvancedFilters>
       </form>
 
       <div className="mt-6">
