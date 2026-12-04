@@ -140,12 +140,6 @@ export default function DashboardShell({
             </button>
             <h1 className="text-base font-semibold tracking-tight sm:text-lg">{current?.label ?? "Dashboard"}</h1>
           </div>
-          <Link
-            href="/"
-            className="rounded-md border border-black/10 px-3 py-1.5 text-sm text-foreground/70 transition-colors hover:bg-black/[0.03]"
-          >
-            Back to site
-          </Link>
         </header>
         <main className="animate-fade-in mx-auto max-w-6xl p-4 sm:p-8">{children}</main>
       </div>

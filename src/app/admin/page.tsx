@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentUser } from "@/lib/supabase/currentUser";
 import { getAdsReadiness } from "@/lib/admin/adsReadiness";
 import StackedBarChart from "@/components/dashboard/StackedBarChart";
 import QuickUserRow from "./QuickUserRow";
@@ -33,6 +32,7 @@ const PERIODS = [
   { value: "90d", label: "Last 90 days" },
   { value: "12m", label: "Last 12 months" },
   { value: "all", label: "All time" },
+  { value: "custom", label: "Custom range" },
 ] as const;
 type Period = (typeof PERIODS)[number]["value"];
 
@@ -49,44 +49,61 @@ const REPORT_STATUS_STYLE: Record<string, { bg: string; text: string }> = {
   dismissed: { bg: "bg-slate-100", text: "text-slate-600" },
 };
 
-function getPeriodStart(period: Period): Date | null {
-  if (period === "all") return null;
+function getPeriodRange(period: Period, from?: string, to?: string): { start: Date | null; end: Date | null } {
+  if (period === "custom") {
+    const start = from ? new Date(from) : null;
+    const end = to ? new Date(`${to}T23:59:59`) : null;
+    return {
+      start: start && !isNaN(start.getTime()) ? start : null,
+      end: end && !isNaN(end.getTime()) ? end : null,
+    };
+  }
+  if (period === "all") return { start: null, end: null };
   const d = new Date();
   if (period === "7d") d.setDate(d.getDate() - 7);
   else if (period === "90d") d.setDate(d.getDate() - 90);
   else if (period === "12m") d.setMonth(d.getMonth() - 12);
   else d.setDate(d.getDate() - 30);
-  return d;
+  return { start: d, end: null };
 }
 
-function bucketLabel(date: Date, period: Period) {
-  if (period === "7d" || period === "30d") {
+function daySpan(start: Date | null, end: Date | null) {
+  if (!start) return Infinity;
+  return ((end ?? new Date()).getTime() - start.getTime()) / 86_400_000;
+}
+
+function bucketLabel(date: Date, spanDays: number) {
+  if (spanDays <= 31) {
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
   return date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+}
+
+function formatPeriodLabel(period: Period, start: Date | null, end: Date | null) {
+  if (period !== "custom") return PERIODS.find((p) => p.value === period)!.label.toLowerCase();
+  if (!start && !end) return "a custom range";
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  if (start && end) return `${fmt(start)} – ${fmt(end)}`;
+  if (start) return `since ${fmt(start)}`;
+  return `through ${fmt(end!)}`;
 }
 
 function formatCents(cents: number) {
   return `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 }
 
-function initials(name: string) {
-  return name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-}
-
 export default async function AdminOverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; reportStatus?: string }>;
+  searchParams: Promise<{ period?: string; reportStatus?: string; from?: string; to?: string }>;
 }) {
   const params = await searchParams;
   const period: Period = PERIODS.some((p) => p.value === params.period) ? (params.period as Period) : "30d";
   const reportStatus = REPORT_STATUSES.some((s) => s.value === params.reportStatus) ? params.reportStatus! : "open";
-  const periodStart = getPeriodStart(period);
-  const periodLabel = PERIODS.find((p) => p.value === period)!.label.toLowerCase();
+  const { start: periodStart, end: periodEnd } = getPeriodRange(period, params.from, params.to);
+  const periodLabel = formatPeriodLabel(period, periodStart, periodEnd);
 
   const supabase = createAdminClient();
-  const { user } = await getCurrentUser();
 
   const monthStart = new Date();
   monthStart.setDate(1);
@@ -98,6 +115,10 @@ export default async function AdminOverviewPage({
     jobsActiveInPeriodQuery = jobsActiveInPeriodQuery.gte("created_at", periodStart.toISOString());
     jobsFlaggedInPeriodQuery = jobsFlaggedInPeriodQuery.gte("created_at", periodStart.toISOString());
   }
+  if (periodEnd) {
+    jobsActiveInPeriodQuery = jobsActiveInPeriodQuery.lte("created_at", periodEnd.toISOString());
+    jobsFlaggedInPeriodQuery = jobsFlaggedInPeriodQuery.lte("created_at", periodEnd.toISOString());
+  }
 
   let reportsQuery = supabase
     .from("reports")
@@ -106,6 +127,7 @@ export default async function AdminOverviewPage({
     .limit(5);
   if (reportStatus !== "all") reportsQuery = reportsQuery.eq("status", reportStatus);
   if (periodStart) reportsQuery = reportsQuery.gte("created_at", periodStart.toISOString());
+  if (periodEnd) reportsQuery = reportsQuery.lte("created_at", periodEnd.toISOString());
 
   const [
     jobSeekers,
@@ -121,7 +143,6 @@ export default async function AdminOverviewPage({
     duplicateCandidates,
     { data: reportRows },
     { data: needsAttention },
-    { data: adminProfile },
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "job_seeker"),
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "hiring_person"),
@@ -145,7 +166,6 @@ export default async function AdminOverviewPage({
       .eq("role", "hiring_person")
       .eq("company.verification_status", "pending")
       .limit(3),
-    user ? supabase.from("profiles").select("full_name").eq("id", user.id).single() : Promise.resolve({ data: null }),
   ]);
 
   const { data: sourceRows } = await supabase
@@ -163,18 +183,22 @@ export default async function AdminOverviewPage({
     .filter((e) => new Date(e.period_end) >= monthStart)
     .reduce((sum, e) => sum + e.amount_cents, 0);
 
-  const periodEntries = periodStart
-    ? (revenueEntries.data ?? []).filter((e) => new Date(e.period_end) >= periodStart)
-    : (revenueEntries.data ?? []);
+  const periodEntries = (revenueEntries.data ?? []).filter((e) => {
+    const d = new Date(e.period_end);
+    if (periodStart && d < periodStart) return false;
+    if (periodEnd && d > periodEnd) return false;
+    return true;
+  });
   const sortedEntries = [...periodEntries].sort(
     (a, b) => new Date(a.period_end).getTime() - new Date(b.period_end).getTime(),
   );
+  const spanDays = daySpan(periodStart, periodEnd);
   const bucketMap = new Map<string, number>();
   for (const e of sortedEntries) {
-    const key = bucketLabel(new Date(e.period_end), period);
+    const key = bucketLabel(new Date(e.period_end), spanDays);
     bucketMap.set(key, (bucketMap.get(key) ?? 0) + e.amount_cents);
   }
-  const maxBuckets = period === "7d" ? 7 : period === "90d" ? 13 : 12;
+  const maxBuckets = spanDays <= 7 ? 7 : spanDays <= 31 ? 12 : spanDays <= 120 ? 13 : 12;
   const buckets = [...bucketMap.entries()].slice(-maxBuckets);
   const chartData = buckets.length > 0
     ? buckets.map(([label, adCents]) => ({ label, values: [mrrCents / 100, adCents / 100] }))
@@ -227,10 +251,10 @@ export default async function AdminOverviewPage({
             Scam rate and revenue trend below reflect {periodLabel} · all figures update on each page load
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <form method="get" className="flex items-center gap-2">
-            <input type="hidden" name="reportStatus" value={reportStatus} />
-            <label className="text-xs font-medium text-foreground/50" htmlFor="overview-period">
+        <form method="get" className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="reportStatus" value={reportStatus} />
+          <div>
+            <label className="block text-xs font-medium text-foreground/50" htmlFor="overview-period">
               Period
             </label>
             <select
@@ -245,25 +269,39 @@ export default async function AdminOverviewPage({
                 </option>
               ))}
             </select>
-            <button
-              type="submit"
-              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[0.03]"
-            >
-              Apply
-            </button>
-          </form>
-          {user && (
-            <div className="flex items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
-                {initials(adminProfile?.full_name ?? user.email ?? "A")}
-              </span>
-              <div className="text-sm">
-                <p className="font-medium leading-tight">{adminProfile?.full_name ?? user.email}</p>
-                <p className="text-foreground/50">Super admin</p>
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-foreground/50" htmlFor="overview-from">
+              From
+            </label>
+            <input
+              id="overview-from"
+              type="date"
+              name="from"
+              defaultValue={params.from ?? ""}
+              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm transition-colors focus:border-accent focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-foreground/50" htmlFor="overview-to">
+              To
+            </label>
+            <input
+              id="overview-to"
+              type="date"
+              name="to"
+              defaultValue={params.to ?? ""}
+              className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm transition-colors focus:border-accent focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[0.03]"
+          >
+            Apply
+          </button>
+          <p className="basis-full text-xs text-foreground/40">From/To only apply when Period is set to Custom range.</p>
+        </form>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -368,6 +406,8 @@ export default async function AdminOverviewPage({
             <div className="flex items-center gap-2">
               <form method="get" className="flex items-center gap-1.5">
                 <input type="hidden" name="period" value={period} />
+                <input type="hidden" name="from" value={params.from ?? ""} />
+                <input type="hidden" name="to" value={params.to ?? ""} />
                 <select
                   name="reportStatus"
                   defaultValue={reportStatus}
