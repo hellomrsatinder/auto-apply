@@ -61,6 +61,29 @@ function extractSalaryRange(text: string) {
   return match ? match[0].trim() : null;
 }
 
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+
+// A real email mentioned in the posting (e.g. "send your resume to
+// jobs@company.com") - never a guessed address.
+function extractEmail(text: string) {
+  const match = text.match(EMAIL_REGEX);
+  return match ? match[0] : null;
+}
+
+const URL_REGEX = /https?:\/\/[^\s)\]}<>"']+/g;
+
+// A distinct apply link actually mentioned in the posting text, other
+// than the feed item's own URL - e.g. "Apply here: https://...". Falls
+// back to the feed link itself when the posting doesn't mention one.
+function extractApplyUrl(text: string, excludeUrl: string) {
+  const matches = text.match(URL_REGEX) ?? [];
+  for (const raw of matches) {
+    const url = raw.replace(/[.,;:]+$/, "");
+    if (url !== excludeUrl) return url;
+  }
+  return null;
+}
+
 // Case-insensitive exact match on company name - find the existing
 // `companies` row for this employer, or create a bare one. Enrichment
 // fills in the rest the first time this company is seen.
@@ -79,6 +102,24 @@ async function findOrCreateCompany(supabase: ReturnType<typeof createAdminClient
     .single();
   if (error) return null;
   return created;
+}
+
+// Avoid inserting the same email again every time the same job is
+// re-scraped (recruiter_contacts has no unique constraint to upsert on).
+async function addContactEmailIfNew(
+  supabase: ReturnType<typeof createAdminClient>,
+  companyId: string,
+  email: string,
+) {
+  const { data: existing } = await supabase
+    .from("recruiter_contacts")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("email", email)
+    .maybeSingle();
+  if (existing) return;
+
+  await supabase.from("recruiter_contacts").insert({ company_id: companyId, email, source: "job_description" });
 }
 
 const SUMMARY_MAX_LENGTH = 200;
@@ -162,6 +203,8 @@ export async function runScraper(sourceId?: string) {
 
       const companyRow = await findOrCreateCompany(supabase, company);
       const combinedText = `${title} ${description}`;
+      const descriptionEmail = extractEmail(description);
+      const descriptionApplyUrl = extractApplyUrl(description, link);
 
       const { data: job, error } = await supabase
         .from("jobs")
@@ -176,8 +219,8 @@ export async function runScraper(sourceId?: string) {
             salary_range: extractSalaryRange(combinedText),
             source_id: source.id,
             external_url: link,
-            apply_url: link,
-            apply_method: "external_link",
+            apply_url: descriptionApplyUrl ?? link,
+            apply_method: descriptionApplyUrl ? "external_link" : descriptionEmail ? "email" : "external_link",
             location_type: "remote",
             status: "active",
             source_hash: hash,
@@ -197,6 +240,10 @@ export async function runScraper(sourceId?: string) {
         stats.updated += 1;
       } else {
         stats.inserted += 1;
+      }
+
+      if (descriptionEmail && companyRow) {
+        await addContactEmailIfNew(supabase, companyRow.id, descriptionEmail);
       }
 
       if (enrichmentAvailable && companyRow && !companyRow.enriched_at && stats.enriched < ENRICHMENT_MAX_PER_RUN) {
