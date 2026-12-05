@@ -6,20 +6,32 @@ import ContactsPanel from "../ContactsPanel";
 
 const VERIFICATION_STATUSES = ["unverified", "pending", "verified"];
 
-export const metadata = { title: "Edit company" };
+const STATUS_STYLE: Record<string, string> = {
+  active: "bg-success-bg text-success-foreground",
+  pending_review: "bg-warning-bg text-warning-foreground",
+  expired: "bg-slate-100 text-slate-600",
+  flagged: "bg-danger-bg text-danger-foreground",
+  duplicate: "bg-slate-100 text-slate-600",
+};
 
-export default async function EditCompanyPage({ params }: { params: Promise<{ id: string }> }) {
+export const metadata = { title: "Company" };
+
+export default async function CompanyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = createAdminClient();
 
-  const [{ data: company }, { data: contacts }, { count: jobCount }] = await Promise.all([
+  const [{ data: company }, { data: contacts }, { data: jobs }] = await Promise.all([
     supabase.from("companies").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("recruiter_contacts")
       .select("id, name, title, email, phone, linkedin_url, source")
       .eq("company_id", id)
       .order("fetched_at", { ascending: false }),
-    supabase.from("jobs").select("*", { count: "exact", head: true }).eq("company_id", id),
+    supabase
+      .from("jobs")
+      .select("id, title, status, posted_at, external_url")
+      .eq("company_id", id)
+      .order("posted_at", { ascending: false }),
   ]);
 
   if (!company) notFound();
@@ -31,13 +43,62 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ id
       </Link>
       <h2 className="mt-2 text-xl font-semibold tracking-tight">{company.name}</h2>
       <p className="mt-1 text-sm text-foreground/60">
-        {jobCount ?? 0} job{jobCount === 1 ? "" : "s"} linked to this company ·{" "}
+        {(jobs ?? []).length} job{(jobs ?? []).length === 1 ? "" : "s"} linked to this company ·{" "}
         {company.enriched_at ? `Enriched ${new Date(company.enriched_at).toLocaleDateString()}` : "Not enriched yet"}
       </p>
 
+      <div className="mt-6 overflow-x-auto rounded-xl border border-black/[0.06] bg-white shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-black/[0.06] text-xs uppercase tracking-wide text-foreground/40">
+              <th className="px-4 py-3 font-medium">Job</th>
+              <th className="py-3 pr-4 font-medium">Posted</th>
+              <th className="py-3 pr-4 font-medium">Status</th>
+              <th className="py-3 pr-4 font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(jobs ?? []).map((j) => (
+              <tr key={j.id} className="border-b border-black/[0.04] last:border-b-0 hover:bg-surface">
+                <td className="px-4 py-3 font-medium">{j.title}</td>
+                <td className="py-3 pr-4 text-foreground/70">{new Date(j.posted_at).toLocaleDateString()}</td>
+                <td className="py-3 pr-4">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_STYLE[j.status] ?? "bg-slate-100 text-slate-600"}`}>
+                    {j.status.replace(/_/g, " ")}
+                  </span>
+                </td>
+                <td className="py-3 pr-4">
+                  <div className="flex items-center gap-1.5">
+                    <Link href={`/manage/${j.id}`} className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]">
+                      Edit
+                    </Link>
+                    <a
+                      href={j.external_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                    >
+                      View ↗
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {(jobs ?? []).length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-6 text-center text-sm text-foreground/60">
+                  No jobs from this company yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 className="mt-6 text-base font-semibold tracking-tight">Company details</h3>
       <form
         action={updateCompany.bind(null, company.id)}
-        className="mt-6 flex flex-col gap-4 rounded-xl border border-black/[0.06] bg-white p-6 shadow-sm"
+        className="mt-2 flex flex-col gap-4 rounded-xl border border-black/[0.06] bg-white p-6 shadow-sm"
       >
         <div>
           <label className="mb-1 block text-xs font-medium text-foreground/50">Company name</label>

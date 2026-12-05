@@ -128,7 +128,14 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                     {job.title}
                   </a>
                   <p className="text-foreground/60">
-                    {job.company_name} · Posted {new Date(job.posted_at).toLocaleDateString()}
+                    {job.companyId ? (
+                      <Link href={`/admin/companies/${job.companyId}`} className="hover:text-accent hover:underline">
+                        {job.company_name}
+                      </Link>
+                    ) : (
+                      job.company_name
+                    )}{" "}
+                    · Posted {new Date(job.posted_at).toLocaleDateString()}
                     {job.scrapedAt && <> · Scraped {new Date(job.scrapedAt).toLocaleDateString()}</>}
                   </p>
                   {job.summary && <p className="mt-1 line-clamp-2 max-w-sm text-xs text-foreground/50">{job.summary}</p>}
@@ -152,30 +159,28 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                   )}
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">
-                  {job.industry || job.teamSize || job.website || job.companyLinkedin ? (
-                    <>
-                      {job.industry && <p>{job.industry}</p>}
-                      {job.teamSize && <p className="text-foreground/50">{job.teamSize} people</p>}
-                      <div className="mt-0.5 flex gap-2 text-xs">
-                        {job.website && (
-                          <a href={job.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-                            Website ↗
-                          </a>
-                        )}
-                        {job.companyLinkedin && (
-                          <a href={job.companyLinkedin} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-                            LinkedIn ↗
-                          </a>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <span title="Not scraped for this job" className="text-foreground/40">—</span>
-                  )}
-                  {job.companyId && (
-                    <Link href={`/admin/companies/${job.companyId}`} className="mt-0.5 block text-xs text-accent hover:underline">
-                      Edit company
+                  {job.companyId ? (
+                    <Link href={`/admin/companies/${job.companyId}`} className="font-medium text-accent hover:underline">
+                      {job.company_name}
                     </Link>
+                  ) : (
+                    <p className="font-medium">{job.company_name}</p>
+                  )}
+                  {job.industry && <p className="mt-0.5">{job.industry}</p>}
+                  {job.teamSize && <p className="text-foreground/50">{job.teamSize} people</p>}
+                  {(job.website || job.companyLinkedin) && (
+                    <div className="mt-0.5 flex gap-2 text-xs">
+                      {job.website && (
+                        <a href={job.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                          Website ↗
+                        </a>
+                      )}
+                      {job.companyLinkedin && (
+                        <a href={job.companyLinkedin} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                          LinkedIn ↗
+                        </a>
+                      )}
+                    </div>
                   )}
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">

@@ -74,7 +74,7 @@ export default async function CompaniesPage({
                     href={`/admin/companies/${c.id}`}
                     className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
                   >
-                    Edit
+                    View
                   </Link>
                 </td>
               </tr>
