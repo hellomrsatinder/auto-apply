@@ -1,6 +1,47 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { NavItem } from "@/components/dashboard/nav";
 
+export type SystemAlert = { id: string; message: string; href: string; severity: "amber" | "red" };
+
+const ENRICHMENT_PROVIDERS = ["clearbit", "apollo", "hunter"] as const;
+
+// System-health alerts (scraping failures, missing enrichment keys) -
+// separate from the workflow-queue badges below, and shown in their own
+// notifications panel rather than decorating a nav link.
+export async function getSystemAlerts(): Promise<SystemAlert[]> {
+  const supabase = createAdminClient();
+
+  const [{ data: badSources }, { data: keys }] = await Promise.all([
+    supabase.from("sources").select("id, name, status, last_error").in("status", ["down", "degraded"]),
+    supabase.from("provider_credentials").select("provider").eq("is_active", true),
+  ]);
+
+  const alerts: SystemAlert[] = [];
+
+  for (const s of badSources ?? []) {
+    alerts.push({
+      id: `source-${s.id}`,
+      message: `"${s.name}" scrape is ${s.status}${s.last_error ? ` - ${s.last_error}` : ""}`,
+      href: "/admin/sources",
+      severity: s.status === "down" ? "red" : "amber",
+    });
+  }
+
+  const configured = new Set((keys ?? []).map((k) => k.provider));
+  const missing = ENRICHMENT_PROVIDERS.filter((p) => !configured.has(p));
+  if (missing.length > 0) {
+    const allMissing = configured.size === 0;
+    alerts.push({
+      id: "missing-provider-keys",
+      message: `No active ${missing.join(", ")} key${missing.length > 1 ? "s" : ""} - company/contact enrichment ${allMissing ? "is fully disabled" : "is incomplete"}`,
+      href: "/admin/settings?tab=api-keys",
+      severity: allMissing ? "red" : "amber",
+    });
+  }
+
+  return alerts;
+}
+
 export type AdminNavBadges = {
   pendingReviewJobs: number;
   pendingVerifications: number;

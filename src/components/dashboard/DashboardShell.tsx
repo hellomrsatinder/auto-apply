@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "./nav";
+import type { SystemAlert } from "@/lib/admin/navBadges";
 
 function Icon({ d, className = "h-4 w-4" }: { d: string; className?: string }) {
   return (
@@ -22,16 +23,19 @@ const BADGE_COLOR: Record<string, string> = {
 export default function DashboardShell({
   nav,
   otherViews = [],
+  systemAlerts = [],
   user,
   children,
 }: {
   nav: NavItem[];
   otherViews?: NavItem[];
+  systemAlerts?: SystemAlert[];
   user: { email: string; role: string };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
 
   const current =
     nav.find((n) => pathname === n.href) ??
@@ -52,17 +56,63 @@ export default function DashboardShell({
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <Link href="/" className="flex items-center gap-2.5 px-2">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
-            </svg>
-          </span>
-          <span className="flex flex-col">
-            <span className="text-lg font-bold leading-tight">Remotely Jobs</span>
-            <span className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</span>
-          </span>
-        </Link>
+        <div className="flex items-center gap-2 px-2">
+          <Link href="/" className="flex flex-1 items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
+              </svg>
+            </span>
+            <span className="flex flex-col">
+              <span className="text-lg font-bold leading-tight">Remotely Jobs</span>
+              <span className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</span>
+            </span>
+          </Link>
+
+          {systemAlerts.length > 0 && (
+            <div className="relative shrink-0">
+              <button
+                onClick={() => setAlertsOpen((v) => !v)}
+                aria-label="System alerts"
+                className="relative rounded-lg p-2 text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 8a5 5 0 0 1 10 0c0 2.5 1 3.5 1 4.5H4c0-1 1-2 1-4.5ZM8 15a2 2 0 0 0 4 0" />
+                </svg>
+                <span
+                  className={`absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white ${
+                    systemAlerts.some((a) => a.severity === "red") ? "bg-red-500" : "bg-amber-500"
+                  }`}
+                >
+                  {systemAlerts.length}
+                </span>
+              </button>
+
+              {alertsOpen && (
+                <>
+                  <div aria-hidden onClick={() => setAlertsOpen(false)} className="fixed inset-0 z-40" />
+                  <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl bg-white p-2 text-foreground shadow-lg">
+                    <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-foreground/40">System alerts</p>
+                    {systemAlerts.map((a) => (
+                      <Link
+                        key={a.id}
+                        href={a.href}
+                        onClick={() => {
+                          setAlertsOpen(false);
+                          setOpen(false);
+                        }}
+                        className="flex items-start gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-black/[0.03]"
+                      >
+                        <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${a.severity === "red" ? "bg-red-500" : "bg-amber-500"}`} />
+                        {a.message}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto text-sm font-medium">
           {nav.map((item) => {

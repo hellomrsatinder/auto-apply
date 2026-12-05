@@ -1,7 +1,7 @@
-import { getAdminNavBadges } from "../src/lib/admin/navBadges";
+import { getAdminNavBadges, getSystemAlerts } from "../src/lib/admin/navBadges";
 
-getAdminNavBadges()
-  .then((badges) => console.log(JSON.stringify(badges, null, 2)))
+Promise.all([getAdminNavBadges(), getSystemAlerts()])
+  .then(([badges, systemAlerts]) => console.log(JSON.stringify({ badges, systemAlerts }, null, 2)))
   .catch((err) => {
     console.error(err);
     process.exit(1);
