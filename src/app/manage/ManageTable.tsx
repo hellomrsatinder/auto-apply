@@ -66,6 +66,16 @@ export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[];
     });
   }
 
+  function handleDeleteOne(job: ManageJobRow) {
+    if (!window.confirm(`Permanently delete "${job.title}"? This can't be undone.`)) return;
+    startTransition(() => bulkReject([job.id]));
+  }
+
+  function handleDeleteSelected() {
+    if (!window.confirm(`Permanently delete ${selected.size} job${selected.size === 1 ? "" : "s"}? This can't be undone.`)) return;
+    runBulk((ids) => bulkReject(ids));
+  }
+
   return (
     <div className="overflow-x-auto rounded-xl border border-black/[0.06] bg-white shadow-sm">
       {selected.size > 0 && (
@@ -87,10 +97,10 @@ export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[];
           </button>
           <button
             disabled={pending}
-            onClick={() => runBulk((ids) => bulkReject(ids))}
+            onClick={handleDeleteSelected}
             className="rounded-md border border-red-600/30 bg-white px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-600/5 disabled:opacity-50"
           >
-            Reject
+            Delete
           </button>
         </div>
       )}
@@ -271,6 +281,13 @@ export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[];
                       className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
                     >
                       Quick edit
+                    </button>
+                    <button
+                      disabled={pending}
+                      onClick={() => handleDeleteOne(job)}
+                      className="rounded-md border border-red-600/30 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-600/5 disabled:opacity-50"
+                    >
+                      Delete
                     </button>
                   </div>
                 </td>

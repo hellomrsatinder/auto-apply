@@ -168,7 +168,7 @@ export default async function ManageJobsPage({
     { value: String(scrapedTodayCount ?? 0), label: "Scraped today" },
     { value: String(appliedJobsCount ?? 0), label: "Applied jobs" },
     { value: "—", label: "Email sent", caption: "Not tracked yet - no outreach emails are sent" },
-    { value: "—", label: "Deleted jobs", caption: "Jobs aren't deleted here, only expired or flagged" },
+    { value: "—", label: "Deleted jobs", caption: "Deletions aren't logged, so no running count yet" },
   ];
 
   const tabCounts: Record<string, number> = {
