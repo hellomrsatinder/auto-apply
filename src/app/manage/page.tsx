@@ -34,7 +34,7 @@ export default async function ManageJobsPage({
   let query = supabase
     .from("jobs")
     .select(
-      "id, title, company_name, status, description, summary, apply_url, applicant_count, salary_range, location_type, region_restriction, category_id, posted_at, created_by, source_id, sources(name), job_categories(name), job_skills(skills(name))",
+      "id, title, company_name, status, description, summary, external_url, apply_url, applicant_count, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, sources(name), job_categories(name), job_skills(skills(name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(name, email, linkedin_url)",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -97,6 +97,7 @@ export default async function ManageJobsPage({
     status: string;
     description: string;
     summary: string | null;
+    external_url: string;
     apply_url: string | null;
     applicant_count: number | null;
     salary_range: string | null;
@@ -104,16 +105,24 @@ export default async function ManageJobsPage({
     region_restriction: string | null;
     category_id: string | null;
     posted_at: string;
+    created_at: string;
     created_by: string | null;
     source_id: string | null;
     sources: { name: string } | { name: string }[] | null;
     job_categories: { name: string } | { name: string }[] | null;
     job_skills: ({ skills: { name: string } | { name: string }[] | null } | null)[] | null;
+    companies:
+      | { industry: string | null; team_size: string | null; website: string | null; linkedin_url: string | null }
+      | { industry: string | null; team_size: string | null; website: string | null; linkedin_url: string | null }[]
+      | null;
+    recruiter_contacts: { name: string | null; email: string | null; linkedin_url: string | null }[] | null;
   };
 
   const rows: ManageJobRow[] = ((jobs ?? []) as unknown as JoinedManageJob[]).map((j) => {
     const source = Array.isArray(j.sources) ? j.sources[0] : j.sources;
     const category = Array.isArray(j.job_categories) ? j.job_categories[0] : j.job_categories;
+    const company = Array.isArray(j.companies) ? j.companies[0] : j.companies;
+    const contact = (j.recruiter_contacts ?? [])[0] ?? null;
     const skillNames = (j.job_skills ?? [])
       .map((js) => {
         if (!js?.skills) return null;
@@ -127,6 +136,7 @@ export default async function ManageJobsPage({
       status: j.status,
       description: j.description,
       summary: j.summary,
+      externalUrl: j.external_url,
       applyUrl: j.apply_url,
       applicantCount: j.applicant_count,
       salary_range: j.salary_range,
@@ -134,11 +144,19 @@ export default async function ManageJobsPage({
       region_restriction: j.region_restriction,
       category_id: j.category_id,
       posted_at: j.posted_at,
+      scrapedAt: j.source_id ? j.created_at : null,
       sourceName: source?.name ?? null,
       postedByEmployer: !!j.created_by,
       categoryName: category?.name ?? null,
       skills: skillNames,
       duplicateOf: duplicateMap.get(j.id) ?? null,
+      industry: company?.industry ?? null,
+      teamSize: company?.team_size ?? null,
+      website: company?.website ?? null,
+      companyLinkedin: company?.linkedin_url ?? null,
+      hiringPersonName: contact?.name ?? null,
+      hiringPersonEmail: contact?.email ?? null,
+      hiringPersonLinkedin: contact?.linkedin_url ?? null,
     };
   });
 

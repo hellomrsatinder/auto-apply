@@ -11,6 +11,7 @@ export type ManageJobRow = {
   status: string;
   description: string;
   summary: string | null;
+  externalUrl: string;
   applyUrl: string | null;
   applicantCount: number | null;
   salary_range: string | null;
@@ -18,11 +19,19 @@ export type ManageJobRow = {
   region_restriction: string | null;
   category_id: string | null;
   posted_at: string;
+  scrapedAt: string | null;
   sourceName: string | null;
   postedByEmployer: boolean;
   categoryName: string | null;
   skills: string[];
   duplicateOf: { id: string; title: string; score: number } | null;
+  industry: string | null;
+  teamSize: string | null;
+  website: string | null;
+  companyLinkedin: string | null;
+  hiringPersonName: string | null;
+  hiringPersonEmail: string | null;
+  hiringPersonLinkedin: string | null;
 };
 
 export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
@@ -88,8 +97,10 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
               <input type="checkbox" checked={allSelected} onChange={toggleAll} className="accent-accent" />
             </th>
             <th className="py-3 pr-4 font-medium">Job</th>
-            <th className="py-3 pr-4 font-medium">Source</th>
-            <th className="py-3 pr-4 font-medium">Remote scope</th>
+            <th className="py-3 pr-4 font-medium">Platform</th>
+            <th className="py-3 pr-4 font-medium">Location</th>
+            <th className="py-3 pr-4 font-medium">Company</th>
+            <th className="py-3 pr-4 font-medium">Contact</th>
             <th className="py-3 pr-4 font-medium">Category &amp; skills</th>
             <th className="py-3 pr-4 font-medium">Applicants</th>
             <th className="py-3 pr-4 font-medium">Flags</th>
@@ -112,9 +123,12 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                   />
                 </td>
                 <td className="py-3 pr-4">
-                  <p className="font-medium">{job.title}</p>
+                  <a href={job.externalUrl} target="_blank" rel="noreferrer" className="font-medium hover:text-accent hover:underline">
+                    {job.title}
+                  </a>
                   <p className="text-foreground/60">
-                    {job.company_name} · {new Date(job.posted_at).toLocaleDateString()}
+                    {job.company_name} · Posted {new Date(job.posted_at).toLocaleDateString()}
+                    {job.scrapedAt && <> · Scraped {new Date(job.scrapedAt).toLocaleDateString()}</>}
                   </p>
                   {job.summary && <p className="mt-1 line-clamp-2 max-w-sm text-xs text-foreground/50">{job.summary}</p>}
                 </td>
@@ -134,6 +148,49 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                     <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 capitalize">
                       {job.location_type}
                     </span>
+                  )}
+                </td>
+                <td className="py-3 pr-4 text-foreground/70">
+                  {job.industry || job.teamSize || job.website || job.companyLinkedin ? (
+                    <>
+                      {job.industry && <p>{job.industry}</p>}
+                      {job.teamSize && <p className="text-foreground/50">{job.teamSize} people</p>}
+                      <div className="mt-0.5 flex gap-2 text-xs">
+                        {job.website && (
+                          <a href={job.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                            Website ↗
+                          </a>
+                        )}
+                        {job.companyLinkedin && (
+                          <a href={job.companyLinkedin} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                            LinkedIn ↗
+                          </a>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <span title="Not scraped for this job" className="text-foreground/40">—</span>
+                  )}
+                </td>
+                <td className="py-3 pr-4 text-foreground/70">
+                  {job.hiringPersonName || job.hiringPersonEmail || job.hiringPersonLinkedin ? (
+                    <>
+                      {job.hiringPersonName && <p>{job.hiringPersonName}</p>}
+                      <div className="mt-0.5 flex gap-2 text-xs">
+                        {job.hiringPersonEmail && (
+                          <a href={`mailto:${job.hiringPersonEmail}`} className="text-accent hover:underline">
+                            {job.hiringPersonEmail}
+                          </a>
+                        )}
+                        {job.hiringPersonLinkedin && (
+                          <a href={job.hiringPersonLinkedin} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                            LinkedIn ↗
+                          </a>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <span title="Not scraped for this job" className="text-foreground/40">—</span>
                   )}
                 </td>
                 <td className="py-3 pr-4">
@@ -205,7 +262,7 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
           })}
           {jobs.length === 0 && (
             <tr>
-              <td colSpan={8} className="px-4 py-8 text-center text-sm text-foreground/60">
+              <td colSpan={10} className="px-4 py-8 text-center text-sm text-foreground/60">
                 No jobs match those filters.
               </td>
             </tr>
