@@ -6,6 +6,7 @@ type JobDefaults = {
   title?: string;
   company_name?: string;
   description?: string;
+  summary?: string | null;
   external_url?: string;
   apply_method?: string;
   location_type?: string;
@@ -50,6 +51,17 @@ export default function JobFields({
           name="description"
           rows={8}
           defaultValue={job.description}
+          className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-foreground/50">Summary</label>
+        <textarea
+          name="summary"
+          rows={2}
+          maxLength={200}
+          defaultValue={job.summary ?? ""}
+          placeholder="Short one- or two-line summary shown in the jobs list"
           className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
         />
       </div>

@@ -15,6 +15,7 @@ function jobFields(formData: FormData) {
     title: String(formData.get("title") ?? "").trim(),
     company_name: String(formData.get("company_name") ?? "").trim(),
     description: String(formData.get("description") ?? "").trim(),
+    summary: textOrNull(formData.get("summary")),
     external_url: String(formData.get("external_url") ?? "").trim(),
     apply_method: String(formData.get("apply_method") ?? "external_link"),
     location_type: String(formData.get("location_type") ?? "remote"),

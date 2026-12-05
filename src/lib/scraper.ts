@@ -24,6 +24,17 @@ function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+const SUMMARY_MAX_LENGTH = 200;
+
+// A short summary derived from the real description, not a separate
+// scraped field - RSS feeds don't give us one.
+function summarize(description: string) {
+  if (description.length <= SUMMARY_MAX_LENGTH) return description;
+  const truncated = description.slice(0, SUMMARY_MAX_LENGTH);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return `${truncated.slice(0, lastSpace > 0 ? lastSpace : SUMMARY_MAX_LENGTH)}…`;
+}
+
 export async function runScraper(sourceId?: string) {
   const supabase = createAdminClient();
   const parser = new Parser();
@@ -96,9 +107,11 @@ export async function runScraper(sourceId?: string) {
           {
             title,
             description,
+            summary: summarize(description),
             company_name: company,
             source_id: source.id,
             external_url: link,
+            apply_url: link,
             apply_method: "external_link",
             location_type: "remote",
             status: "active",

@@ -10,6 +10,9 @@ export type ManageJobRow = {
   company_name: string;
   status: string;
   description: string;
+  summary: string | null;
+  applyUrl: string | null;
+  applicantCount: number | null;
   salary_range: string | null;
   location_type: string;
   region_restriction: string | null;
@@ -88,6 +91,7 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
             <th className="py-3 pr-4 font-medium">Source</th>
             <th className="py-3 pr-4 font-medium">Remote scope</th>
             <th className="py-3 pr-4 font-medium">Category &amp; skills</th>
+            <th className="py-3 pr-4 font-medium">Applicants</th>
             <th className="py-3 pr-4 font-medium">Flags</th>
             <th className="py-3 pr-4 font-medium">Actions</th>
           </tr>
@@ -112,6 +116,7 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                   <p className="text-foreground/60">
                     {job.company_name} · {new Date(job.posted_at).toLocaleDateString()}
                   </p>
+                  {job.summary && <p className="mt-1 line-clamp-2 max-w-sm text-xs text-foreground/50">{job.summary}</p>}
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">
                   {job.postedByEmployer ? "Employer" : (job.sourceName ?? "—")}
@@ -143,6 +148,9 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                     </div>
                   )}
                 </td>
+                <td className="py-3 pr-4 text-foreground/70">
+                  {job.applicantCount ?? <span title="Not tracked for this job" className="text-foreground/40">—</span>}
+                </td>
                 <td className="py-3 pr-4">
                   <div className="flex flex-col items-start gap-1">
                     {missingDescription && (
@@ -173,19 +181,31 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                   </div>
                 </td>
                 <td className="py-3 pr-4">
-                  <Link
-                    href={`/manage/${job.id}`}
-                    className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
-                  >
-                    Edit
-                  </Link>
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href={`/manage/${job.id}`}
+                      className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                    >
+                      Edit
+                    </Link>
+                    {job.applyUrl && (
+                      <a
+                        href={job.applyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                      >
+                        Apply ↗
+                      </a>
+                    )}
+                  </div>
                 </td>
               </tr>
             );
           })}
           {jobs.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-sm text-foreground/60">
+              <td colSpan={8} className="px-4 py-8 text-center text-sm text-foreground/60">
                 No jobs match those filters.
               </td>
             </tr>
