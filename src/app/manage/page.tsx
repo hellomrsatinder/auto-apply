@@ -23,6 +23,7 @@ export default async function ManageJobsPage({
     region?: string;
     source?: string;
     scrapedAfter?: string;
+    postedAfter?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -48,6 +49,7 @@ export default async function ManageJobsPage({
   if (params.region) query = query.eq("region_restriction", params.region);
   if (params.source) query = query.eq("source_id", params.source);
   if (params.scrapedAfter) query = query.not("source_id", "is", null).gte("created_at", params.scrapedAfter);
+  if (params.postedAfter) query = query.gte("posted_at", params.postedAfter);
 
   const [
     { data: jobs },
@@ -175,7 +177,13 @@ export default async function ManageJobsPage({
     flagged: flaggedCount ?? 0,
   };
 
-  const hasAdvancedFilters = !!(params.region || params.source || params.scrapedAfter || params.missing === "1");
+  const hasAdvancedFilters = !!(
+    params.region ||
+    params.source ||
+    params.scrapedAfter ||
+    params.postedAfter ||
+    params.missing === "1"
+  );
 
   const qs = (overrides: Record<string, string | undefined>) => {
     const merged = { ...params, ...overrides };
@@ -312,22 +320,14 @@ export default async function ManageJobsPage({
             <p className="mt-1 text-[11px] text-foreground/40">On or after - feed/scraper jobs only</p>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/40">Date applied</label>
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Posted date</label>
             <input
               type="date"
-              disabled
-              className="w-full cursor-not-allowed rounded-md border border-black/10 bg-black/[0.02] px-3 py-2 text-sm text-foreground/40"
+              name="postedAfter"
+              defaultValue={params.postedAfter ?? ""}
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
-            <p className="mt-1 text-[11px] text-foreground/40">Not tracked per job yet</p>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/40">Activity date</label>
-            <input
-              type="date"
-              disabled
-              className="w-full cursor-not-allowed rounded-md border border-black/10 bg-black/[0.02] px-3 py-2 text-sm text-foreground/40"
-            />
-            <p className="mt-1 text-[11px] text-foreground/40">Jobs have no last-updated field yet</p>
+            <p className="mt-1 text-[11px] text-foreground/40">On or after</p>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/40">Max team size</label>
