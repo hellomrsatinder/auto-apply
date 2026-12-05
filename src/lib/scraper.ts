@@ -143,35 +143,6 @@ function isDue(lastRunAt: string | null, syncIntervalMinutes: number | null) {
   return Date.now() - new Date(lastRunAt).getTime() >= syncIntervalMinutes * 60_000;
 }
 
-// Fetch one feed URL, rotating through active API keys (if the source
-// has any configured) when a response looks like an auth/quota
-// rejection. Keys that fail that way are marked exhausted so the admin
-// can see which one needs replacing; a source with no keys fetches
-// unauthenticated, same as before.
-async function fetchFeedWithKeyRotation(
-  supabase: ReturnType<typeof createAdminClient>,
-  url: string,
-  keys: { id: string; api_key: string }[],
-) {
-  const attempts = keys.length > 0 ? keys : [null];
-  let lastError: Error | null = null;
-
-  for (const key of attempts) {
-    const parser = new Parser(key ? { headers: { Authorization: `Bearer ${key.api_key}` } } : {});
-    try {
-      return await parser.parseURL(url);
-    } catch (err) {
-      lastError = err instanceof Error ? err : new Error("Failed to fetch feed");
-      if (key && /Status code (401|403|429)/.test(lastError.message)) {
-        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
-        continue; // try the next key
-      }
-      throw lastError; // not a key problem - no point trying other keys
-    }
-  }
-  throw lastError ?? new Error("Failed to fetch feed");
-}
-
 type NormalizedItem = {
   link?: string;
   title?: string;
@@ -182,11 +153,55 @@ type NormalizedItem = {
   _region?: string | null;
 };
 
-// Remote OK's feed is a JSON array, not RSS (their RSS feed was
-// discontinued) - the first element is a legal notice, not a job, and
-// real postings have real salary figures and a location string we can
-// use directly instead of guessing from text.
-async function fetchRemoteOkItems(
+// Looks at the actual response instead of trusting the source's `type`
+// field - a feed URL can start returning JSON instead of XML (Remote
+// OK discontinued their RSS feed and only publish JSON now) regardless
+// of what an admin picked when the source was added.
+function sniffFormat(text: string): "xml" | "json" | "unknown" {
+  const trimmed = text.trimStart();
+  if (trimmed.startsWith("<")) return "xml";
+  if (trimmed.startsWith("[") || trimmed.startsWith("{")) return "json";
+  return "unknown";
+}
+
+// Recognizes the Remote OK job-list shape (position/company/url, plus
+// real salary_min/max and a location string) - the one real JSON API
+// this project has seen. A JSON response that doesn't look like this
+// throws a clear error instead of silently returning nothing, since
+// there's no generic way to guess an arbitrary API's field names.
+function normalizeJsonItems(data: unknown): NormalizedItem[] {
+  if (!Array.isArray(data)) throw new Error("JSON response wasn't a list of jobs");
+
+  const rows = data.filter(
+    (row): row is Record<string, unknown> => !!row && typeof row === "object" && "position" in row && "company" in row,
+  );
+  if (rows.length === 0 && data.length > 0) {
+    throw new Error("JSON response didn't match a recognized job-list format (expected position/company fields)");
+  }
+
+  return rows.map((row) => {
+    const salaryMin = Number(row.salary_min) || 0;
+    const salaryMax = Number(row.salary_max) || 0;
+    return {
+      // Reuses splitTitle()'s "Company: Title" convention instead of
+      // threading a separate company field through the rest of the
+      // pipeline.
+      title: `${row.company}: ${row.position}`,
+      link: String(row.url ?? row.apply_url ?? ""),
+      pubDate: typeof row.date === "string" ? row.date : undefined,
+      contentSnippet: stripHtml(String(row.description ?? "")),
+      _salaryRange: salaryMin > 0 && salaryMax > 0 ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}` : null,
+      _region: typeof row.location === "string" && row.location ? row.location : null,
+    };
+  });
+}
+
+// Fetch one source URL, auto-detecting XML vs JSON, and rotating
+// through active API keys (if the source has any configured) when a
+// response looks like an auth/quota rejection. Keys that fail that way
+// are marked exhausted so the admin can see which one needs replacing;
+// a source with no keys fetches unauthenticated, same as before.
+async function fetchSourceItems(
   supabase: ReturnType<typeof createAdminClient>,
   url: string,
   keys: { id: string; api_key: string }[],
@@ -203,31 +218,20 @@ async function fetchRemoteOkItems(
         },
       });
       if (!res.ok) throw new Error(`Status code ${res.status}`);
-      const rows = (await res.json()) as Record<string, unknown>[];
+      const text = await res.text();
 
-      return rows
-        .filter((row) => row.id && row.position && row.company)
-        .map((row) => {
-          const salaryMin = Number(row.salary_min) || 0;
-          const salaryMax = Number(row.salary_max) || 0;
-          return {
-            // Reuses splitTitle()'s "Company: Title" convention instead
-            // of threading a separate company field through the pipeline.
-            title: `${row.company}: ${row.position}`,
-            link: String(row.url ?? row.apply_url ?? ""),
-            pubDate: typeof row.date === "string" ? row.date : undefined,
-            contentSnippet: stripHtml(String(row.description ?? "")),
-            _salaryRange: salaryMin > 0 && salaryMax > 0 ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}` : null,
-            _region: typeof row.location === "string" && row.location ? row.location : null,
-          };
-        });
+      if (sniffFormat(text) === "json") {
+        return normalizeJsonItems(JSON.parse(text));
+      }
+      const feed = await new Parser().parseString(text);
+      return feed.items;
     } catch (err) {
       lastError = err instanceof Error ? err : new Error("Failed to fetch feed");
       if (key && /Status code (401|403|429)/.test(lastError.message)) {
         await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
         continue; // try the next key
       }
-      throw lastError;
+      throw lastError; // not a key problem - no point trying other keys
     }
   }
   throw lastError ?? new Error("Failed to fetch feed");
@@ -269,12 +273,7 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     let fetchError: string | null = null;
     for (const url of feedUrls) {
       try {
-        if (source.type === "api") {
-          fetchedUrls.push(await fetchRemoteOkItems(supabase, url, activeKeys ?? []));
-        } else {
-          const feed = await fetchFeedWithKeyRotation(supabase, url, activeKeys ?? []);
-          fetchedUrls.push(feed.items);
-        }
+        fetchedUrls.push(await fetchSourceItems(supabase, url, activeKeys ?? []));
       } catch (err) {
         fetchError = err instanceof Error ? err.message : "Failed to fetch feed";
       }
