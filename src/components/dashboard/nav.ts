@@ -15,12 +15,14 @@ const ICONS = {
   pencil: "M12.5 2.5a2.1 2.1 0 0 1 3 3L6 15l-4 1 1-4Z",
   sliders: "M4 4h12M4 10h12M4 16h12M6 2v4M11 8v4M8 14v4",
   globe: "M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM2 10h16M10 2c2 2.2 3 5 3 8s-1 5.8-3 8c-2-2.2-3-5-3-8s1-5.8 3-8Z",
+  building: "M4 17V4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v13M4 17h11M4 17H2.5M15 17H17M7 6h1M11 6h1M7 9.5h1M11 9.5h1M7 13h1M11 13h1",
 };
 
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", d: ICONS.grid },
   { href: "/manage", label: "All jobs", d: ICONS.briefcase },
   { href: "/admin/users", label: "Users & roles", d: ICONS.users },
+  { href: "/admin/companies", label: "Companies", d: ICONS.building },
   { href: "/admin/revenue", label: "Revenue", d: ICONS.dollar },
   { href: "/admin/sources", label: "Job sources", d: ICONS.rss },
   { href: "/admin/moderation", label: "Fraud & spam", d: ICONS.shield },

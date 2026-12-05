@@ -35,7 +35,7 @@ export default async function ManageJobsPage({
   let query = supabase
     .from("jobs")
     .select(
-      "id, title, company_name, status, description, summary, external_url, apply_url, applicant_count, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, sources(name), job_categories(name), job_skills(skills(name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(name, email, linkedin_url)",
+      "id, title, company_name, status, description, summary, external_url, apply_url, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, company_id, sources(name), job_categories(name), job_skills(skills(name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(name, email, linkedin_url), applications(count)",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -101,7 +101,6 @@ export default async function ManageJobsPage({
     summary: string | null;
     external_url: string;
     apply_url: string | null;
-    applicant_count: number | null;
     salary_range: string | null;
     location_type: string;
     region_restriction: string | null;
@@ -110,6 +109,7 @@ export default async function ManageJobsPage({
     created_at: string;
     created_by: string | null;
     source_id: string | null;
+    company_id: string | null;
     sources: { name: string } | { name: string }[] | null;
     job_categories: { name: string } | { name: string }[] | null;
     job_skills: ({ skills: { name: string } | { name: string }[] | null } | null)[] | null;
@@ -118,6 +118,7 @@ export default async function ManageJobsPage({
       | { industry: string | null; team_size: string | null; website: string | null; linkedin_url: string | null }[]
       | null;
     recruiter_contacts: { name: string | null; email: string | null; linkedin_url: string | null }[] | null;
+    applications: { count: number }[] | null;
   };
 
   const rows: ManageJobRow[] = ((jobs ?? []) as unknown as JoinedManageJob[]).map((j) => {
@@ -140,7 +141,8 @@ export default async function ManageJobsPage({
       summary: j.summary,
       externalUrl: j.external_url,
       applyUrl: j.apply_url,
-      applicantCount: j.applicant_count,
+      applicationsCount: j.applications?.[0]?.count ?? 0,
+      companyId: j.company_id,
       salary_range: j.salary_range,
       location_type: j.location_type,
       region_restriction: j.region_restriction,

@@ -13,7 +13,8 @@ export type ManageJobRow = {
   summary: string | null;
   externalUrl: string;
   applyUrl: string | null;
-  applicantCount: number | null;
+  applicationsCount: number;
+  companyId: string | null;
   salary_range: string | null;
   location_type: string;
   region_restriction: string | null;
@@ -171,6 +172,11 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                   ) : (
                     <span title="Not scraped for this job" className="text-foreground/40">—</span>
                   )}
+                  {job.companyId && (
+                    <Link href={`/admin/companies/${job.companyId}`} className="mt-0.5 block text-xs text-accent hover:underline">
+                      Edit company
+                    </Link>
+                  )}
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">
                   {job.hiringPersonName || job.hiringPersonEmail || job.hiringPersonLinkedin ? (
@@ -206,7 +212,13 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                   )}
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">
-                  {job.applicantCount ?? <span title="Not tracked for this job" className="text-foreground/40">—</span>}
+                  {job.applicationsCount > 0 ? (
+                    <Link href={`/manage/${job.id}/applicants`} className="text-accent hover:underline">
+                      {job.applicationsCount}
+                    </Link>
+                  ) : (
+                    0
+                  )}
                 </td>
                 <td className="py-3 pr-4">
                   <div className="flex flex-col items-start gap-1">
