@@ -62,8 +62,13 @@ const SALARY_REGEX =
   /[$€£]\s?\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?\s?[kK]?(?:\s?[-–—]\s?[$€£]?\s?\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?\s?[kK]?)?(?:\s?\/?\s?(?:year|yr|annum|hour|hr|month))?/;
 
 function extractSalaryRange(text: string) {
-  const match = text.match(SALARY_REGEX);
-  return match ? match[0].trim() : null;
+  // Skip matches like "$0" - a figure of zero isn't a real salary
+  // mention, it's just a $ sign coinciding with some unrelated number.
+  for (const match of text.matchAll(new RegExp(SALARY_REGEX, "g"))) {
+    const firstNumber = match[0].match(/\d[\d,.]*/)?.[0].replace(/,/g, "");
+    if (firstNumber && Number(firstNumber) > 0) return match[0].trim();
+  }
+  return null;
 }
 
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
