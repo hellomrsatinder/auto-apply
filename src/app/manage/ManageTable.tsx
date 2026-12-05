@@ -12,7 +12,6 @@ export type ManageJobRow = {
   description: string;
   summary: string | null;
   externalUrl: string;
-  applyUrl: string | null;
   applicationsCount: number;
   companyId: string | null;
   salary_range: string | null;
@@ -218,7 +217,7 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">
                   {job.applicationsCount > 0 ? (
-                    <Link href={`/manage/${job.id}/applicants`} className="text-accent hover:underline">
+                    <Link href={`/manage/${job.id}?tab=applicants`} className="text-accent hover:underline">
                       {job.applicationsCount}
                     </Link>
                   ) : (
@@ -260,24 +259,8 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                       href={`/manage/${job.id}`}
                       className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
                     >
-                      Edit
+                      View
                     </Link>
-                    <Link
-                      href={`/manage/${job.id}/applicants`}
-                      className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
-                    >
-                      Applicants
-                    </Link>
-                    {job.applyUrl && (
-                      <a
-                        href={job.applyUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
-                      >
-                        View posting ↗
-                      </a>
-                    )}
                   </div>
                 </td>
               </tr>

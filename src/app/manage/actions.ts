@@ -45,7 +45,8 @@ export async function updateJob(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/manage");
-  redirect("/manage");
+  revalidatePath(`/manage/${id}`);
+  redirect(`/manage/${id}`);
 }
 
 export async function quickSetStatus(id: string, status: string) {

@@ -35,7 +35,7 @@ export default async function ManageJobsPage({
   let query = supabase
     .from("jobs")
     .select(
-      "id, title, company_name, status, description, summary, external_url, apply_url, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, company_id, sources(name), job_categories(name), job_skills(skills(name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(name, email, linkedin_url), applications(count)",
+      "id, title, company_name, status, description, summary, external_url, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, company_id, sources(name), job_categories(name), job_skills(skills(name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(name, email, linkedin_url), applications(count)",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -100,7 +100,6 @@ export default async function ManageJobsPage({
     description: string;
     summary: string | null;
     external_url: string;
-    apply_url: string | null;
     salary_range: string | null;
     location_type: string;
     region_restriction: string | null;
@@ -140,7 +139,6 @@ export default async function ManageJobsPage({
       description: j.description,
       summary: j.summary,
       externalUrl: j.external_url,
-      applyUrl: j.apply_url,
       applicationsCount: j.applications?.[0]?.count ?? 0,
       companyId: j.company_id,
       salary_range: j.salary_range,
