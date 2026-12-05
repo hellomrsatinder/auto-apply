@@ -172,14 +172,75 @@ async function fetchFeedWithKeyRotation(
   throw lastError ?? new Error("Failed to fetch feed");
 }
 
+type NormalizedItem = {
+  link?: string;
+  title?: string;
+  pubDate?: string;
+  content?: string;
+  contentSnippet?: string;
+  _salaryRange?: string | null;
+  _region?: string | null;
+};
+
+// Remote OK's feed is a JSON array, not RSS (their RSS feed was
+// discontinued) - the first element is a legal notice, not a job, and
+// real postings have real salary figures and a location string we can
+// use directly instead of guessing from text.
+async function fetchRemoteOkItems(
+  supabase: ReturnType<typeof createAdminClient>,
+  url: string,
+  keys: { id: string; api_key: string }[],
+): Promise<NormalizedItem[]> {
+  const attempts = keys.length > 0 ? keys : [null];
+  let lastError: Error | null = null;
+
+  for (const key of attempts) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; RemotelyJobsBot/1.0)",
+          ...(key ? { Authorization: `Bearer ${key.api_key}` } : {}),
+        },
+      });
+      if (!res.ok) throw new Error(`Status code ${res.status}`);
+      const rows = (await res.json()) as Record<string, unknown>[];
+
+      return rows
+        .filter((row) => row.id && row.position && row.company)
+        .map((row) => {
+          const salaryMin = Number(row.salary_min) || 0;
+          const salaryMax = Number(row.salary_max) || 0;
+          return {
+            // Reuses splitTitle()'s "Company: Title" convention instead
+            // of threading a separate company field through the pipeline.
+            title: `${row.company}: ${row.position}`,
+            link: String(row.url ?? row.apply_url ?? ""),
+            pubDate: typeof row.date === "string" ? row.date : undefined,
+            contentSnippet: stripHtml(String(row.description ?? "")),
+            _salaryRange: salaryMin > 0 && salaryMax > 0 ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}` : null,
+            _region: typeof row.location === "string" && row.location ? row.location : null,
+          };
+        });
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Failed to fetch feed");
+      if (key && /Status code (401|403|429)/.test(lastError.message)) {
+        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
+        continue; // try the next key
+      }
+      throw lastError;
+    }
+  }
+  throw lastError ?? new Error("Failed to fetch feed");
+}
+
 export async function runScraper(sourceId?: string, opts: { force?: boolean } = {}) {
   const supabase = createAdminClient();
 
   let query = supabase
     .from("sources")
-    .select("id, name, base_url, keywords, sync_interval_minutes, last_run_at")
+    .select("id, name, type, base_url, keywords, sync_interval_minutes, last_run_at")
     .eq("is_active", true)
-    .eq("type", "rss");
+    .in("type", ["rss", "api"]);
   if (sourceId) query = query.eq("id", sourceId);
 
   const { data: allSources, error: sourcesError } = await query;
@@ -204,17 +265,22 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     ]);
     const feedUrls = [source.base_url, ...(extraUrls ?? []).map((u) => u.url)];
 
-    const feeds: Awaited<ReturnType<typeof fetchFeedWithKeyRotation>>[] = [];
+    const fetchedUrls: NormalizedItem[][] = [];
     let fetchError: string | null = null;
     for (const url of feedUrls) {
       try {
-        feeds.push(await fetchFeedWithKeyRotation(supabase, url, activeKeys ?? []));
+        if (source.type === "api") {
+          fetchedUrls.push(await fetchRemoteOkItems(supabase, url, activeKeys ?? []));
+        } else {
+          const feed = await fetchFeedWithKeyRotation(supabase, url, activeKeys ?? []);
+          fetchedUrls.push(feed.items);
+        }
       } catch (err) {
         fetchError = err instanceof Error ? err.message : "Failed to fetch feed";
       }
     }
 
-    if (feeds.length === 0) {
+    if (fetchedUrls.length === 0) {
       const message = fetchError ?? "Failed to fetch feed";
       await supabase
         .from("sources")
@@ -229,7 +295,7 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
       continue;
     }
 
-    const items = feeds.flatMap((feed) => feed.items);
+    const items = fetchedUrls.flat();
     const keywords: string[] = (source.keywords ?? []).map((k: string) => k.toLowerCase());
     // Every URL literally present in the feed this run, regardless of
     // whether we skip it for a missing description or a keyword
@@ -287,7 +353,11 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
             company_name: company,
             company_id: companyRow?.id ?? null,
             category_id: pickCategory(categories ?? [], combinedText),
-            salary_range: extractSalaryRange(combinedText),
+            salary_range: item._salaryRange ?? extractSalaryRange(combinedText),
+            // Only set when the source actually gives a region (Remote
+            // OK does) - omitting the key on RSS sources leaves whatever
+            // an admin already set alone, instead of wiping it to null.
+            ...(item._region ? { region_restriction: item._region } : {}),
             source_id: source.id,
             external_url: link,
             apply_url: descriptionApplyUrl ?? link,
