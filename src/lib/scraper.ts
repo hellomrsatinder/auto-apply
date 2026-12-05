@@ -9,6 +9,11 @@ type SourceStats = { fetched: number; inserted: number; updated: number; skipped
 // get looked up per scraper run, even if a feed brings in far more.
 const ENRICHMENT_MAX_PER_RUN = 25;
 
+// A job has to be missing from its source's feed this many consecutive
+// runs before we mark it expired - avoids expiring everything over one
+// flaky/empty fetch.
+const EXPIRE_AFTER_MISSED_RUNS = 3;
+
 function sourceHash(externalUrl: string) {
   return createHash("sha256").update(externalUrl.trim().toLowerCase()).digest("hex");
 }
@@ -226,6 +231,10 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
 
     const items = feeds.flatMap((feed) => feed.items);
     const keywords: string[] = (source.keywords ?? []).map((k: string) => k.toLowerCase());
+    // Every URL literally present in the feed this run, regardless of
+    // whether we skip it for a missing description or a keyword
+    // mismatch - "seen" means "still listed", not "ingested".
+    const seenHashes = new Set<string>();
 
     for (const item of items) {
       stats.fetched += 1;
@@ -236,6 +245,9 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         stats.skipped += 1;
         continue;
       }
+
+      const hash = sourceHash(link);
+      seenHashes.add(hash);
 
       const { company, title } = splitTitle(rawTitle);
       const description = stripHtml(item.contentSnippet || item.content || "");
@@ -253,8 +265,6 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
           continue;
         }
       }
-
-      const hash = sourceHash(link);
 
       const { data: existing } = await supabase
         .from("jobs")
@@ -285,6 +295,8 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
             location_type: "remote",
             status: "active",
             source_hash: hash,
+            last_seen_at: new Date().toISOString(),
+            missed_scrapes: 0,
             posted_at: item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
           },
           { onConflict: "source_hash" },
@@ -344,6 +356,19 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
             { onConflict: "job_id,skill_id" },
           );
       }
+    }
+
+    // Anything this source previously scraped but didn't see this run
+    // gets a strike; three strikes and it's marked expired instead of
+    // sitting there "active" forever after it's actually gone.
+    try {
+      await supabase.rpc("mark_missed_scrapes", {
+        p_source_id: source.id,
+        p_seen_hashes: Array.from(seenHashes),
+        p_expire_after: EXPIRE_AFTER_MISSED_RUNS,
+      });
+    } catch {
+      // best-effort - never let expiry bookkeeping break the scrape
     }
 
     const status = stats.fetched === 0 ? "degraded" : "healthy";
