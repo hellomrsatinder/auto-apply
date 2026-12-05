@@ -17,6 +17,20 @@ export function RunAllButton() {
   );
 }
 
+export function RunSourceButton({ sourceId }: { sourceId: string }) {
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <button
+      disabled={pending}
+      onClick={() => startTransition(async () => { await runSourceNow(sourceId); })}
+      className="rounded-md border border-black/10 bg-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[0.03] disabled:opacity-50"
+    >
+      {pending ? "Running…" : "Run now"}
+    </button>
+  );
+}
+
 export function SourceRowActions({
   sourceId,
   isActive,

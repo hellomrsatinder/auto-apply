@@ -1,6 +1,6 @@
 import { runScraper } from "../src/lib/scraper";
 
-runScraper()
+runScraper(undefined, { force: true })
   .then((summary) => {
     console.log(JSON.stringify(summary, null, 2));
   })

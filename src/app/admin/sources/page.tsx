@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AddSourceForm, RunAllButton, SourceRowActions } from "./SourceControls";
 
@@ -27,6 +28,12 @@ export default async function SourcesPage() {
     .select("id, source_id, fetched, inserted, updated, skipped, error, duration_ms, created_at, sources(name)")
     .order("created_at", { ascending: false })
     .limit(10);
+
+  const { data: jobCounts } = await supabase.from("jobs").select("source_id").not("source_id", "is", null);
+  const scrapedCountBySource = new Map<string, number>();
+  for (const j of jobCounts ?? []) {
+    scrapedCountBySource.set(j.source_id!, (scrapedCountBySource.get(j.source_id!) ?? 0) + 1);
+  }
 
   const rows = sources ?? [];
   const totalFetched = rows.reduce((sum, s) => sum + (s.last_run_stats?.fetched ?? 0), 0);
@@ -81,12 +88,15 @@ export default async function SourcesPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 break-words">
                 <p className="font-medium">
-                  {s.name}
+                  <Link href={`/admin/sources/${s.id}`} className="hover:text-accent hover:underline">
+                    {s.name}
+                  </Link>
                   {!s.is_active && <span className="ml-2 text-xs text-foreground/40">(inactive)</span>}
                 </p>
                 <p className="text-foreground/60">
                   {s.type === "rss" ? "Official RSS feed" : s.type === "api" ? "Official API" : "Scraper"} · {s.base_url}
                 </p>
+                <p className="mt-0.5 text-xs text-foreground/50">{scrapedCountBySource.get(s.id) ?? 0} jobs scraped total</p>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_COLOR[s.status] ?? "bg-slate-100 text-slate-600"}`}>
                 {s.status}
@@ -118,7 +128,15 @@ export default async function SourcesPage() {
               <p className="text-xs text-foreground/50">
                 Last run {s.last_run_at ? new Date(s.last_run_at).toLocaleString() : "never"}
               </p>
-              <SourceRowActions sourceId={s.id} isActive={s.is_active} />
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/admin/sources/${s.id}`}
+                  className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                >
+                  Manage
+                </Link>
+                <SourceRowActions sourceId={s.id} isActive={s.is_active} />
+              </div>
             </div>
           </div>
         ))}

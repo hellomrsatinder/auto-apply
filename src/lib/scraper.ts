@@ -133,19 +133,54 @@ function summarize(description: string) {
   return `${truncated.slice(0, lastSpace > 0 ? lastSpace : SUMMARY_MAX_LENGTH)}…`;
 }
 
-export async function runScraper(sourceId?: string) {
+function isDue(lastRunAt: string | null, syncIntervalMinutes: number | null) {
+  if (!syncIntervalMinutes || !lastRunAt) return true;
+  return Date.now() - new Date(lastRunAt).getTime() >= syncIntervalMinutes * 60_000;
+}
+
+// Fetch one feed URL, rotating through active API keys (if the source
+// has any configured) when a response looks like an auth/quota
+// rejection. Keys that fail that way are marked exhausted so the admin
+// can see which one needs replacing; a source with no keys fetches
+// unauthenticated, same as before.
+async function fetchFeedWithKeyRotation(
+  supabase: ReturnType<typeof createAdminClient>,
+  url: string,
+  keys: { id: string; api_key: string }[],
+) {
+  const attempts = keys.length > 0 ? keys : [null];
+  let lastError: Error | null = null;
+
+  for (const key of attempts) {
+    const parser = new Parser(key ? { headers: { Authorization: `Bearer ${key.api_key}` } } : {});
+    try {
+      return await parser.parseURL(url);
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Failed to fetch feed");
+      if (key && /Status code (401|403|429)/.test(lastError.message)) {
+        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
+        continue; // try the next key
+      }
+      throw lastError; // not a key problem - no point trying other keys
+    }
+  }
+  throw lastError ?? new Error("Failed to fetch feed");
+}
+
+export async function runScraper(sourceId?: string, opts: { force?: boolean } = {}) {
   const supabase = createAdminClient();
-  const parser = new Parser();
 
   let query = supabase
     .from("sources")
-    .select("id, name, base_url")
+    .select("id, name, base_url, keywords, sync_interval_minutes, last_run_at")
     .eq("is_active", true)
     .eq("type", "rss");
   if (sourceId) query = query.eq("id", sourceId);
 
-  const { data: sources, error: sourcesError } = await query;
+  const { data: allSources, error: sourcesError } = await query;
   if (sourcesError) throw new Error(sourcesError.message);
+
+  const sources = opts.force ? (allSources ?? []) : (allSources ?? []).filter((s) => isDue(s.last_run_at, s.sync_interval_minutes));
 
   const { data: skills } = await supabase.from("skills").select("id, name");
   const { data: categories } = await supabase.from("job_categories").select("id, name");
@@ -153,16 +188,29 @@ export async function runScraper(sourceId?: string) {
 
   const summary: Record<string, SourceStats> = {};
 
-  for (const source of sources ?? []) {
+  for (const source of sources) {
     const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0, enriched: 0 };
     summary[source.name] = stats;
     const startedAt = Date.now();
 
-    let feed;
-    try {
-      feed = await parser.parseURL(source.base_url);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to fetch feed";
+    const [{ data: extraUrls }, { data: activeKeys }] = await Promise.all([
+      supabase.from("source_urls").select("url").eq("source_id", source.id),
+      supabase.from("source_api_keys").select("id, api_key").eq("source_id", source.id).eq("status", "active").order("created_at"),
+    ]);
+    const feedUrls = [source.base_url, ...(extraUrls ?? []).map((u) => u.url)];
+
+    const feeds: Awaited<ReturnType<typeof fetchFeedWithKeyRotation>>[] = [];
+    let fetchError: string | null = null;
+    for (const url of feedUrls) {
+      try {
+        feeds.push(await fetchFeedWithKeyRotation(supabase, url, activeKeys ?? []));
+      } catch (err) {
+        fetchError = err instanceof Error ? err.message : "Failed to fetch feed";
+      }
+    }
+
+    if (feeds.length === 0) {
+      const message = fetchError ?? "Failed to fetch feed";
       await supabase
         .from("sources")
         .update({
@@ -176,7 +224,10 @@ export async function runScraper(sourceId?: string) {
       continue;
     }
 
-    for (const item of feed.items) {
+    const items = feeds.flatMap((feed) => feed.items);
+    const keywords: string[] = (source.keywords ?? []).map((k: string) => k.toLowerCase());
+
+    for (const item of items) {
       stats.fetched += 1;
 
       const link = item.link?.trim();
@@ -191,6 +242,16 @@ export async function runScraper(sourceId?: string) {
       if (!description) {
         stats.skipped += 1;
         continue;
+      }
+
+      // Empty keyword list (the default) means "ingest everything" -
+      // otherwise the title or description must mention at least one.
+      if (keywords.length > 0) {
+        const haystack = `${title} ${description}`.toLowerCase();
+        if (!keywords.some((k) => haystack.includes(k))) {
+          stats.skipped += 1;
+          continue;
+        }
       }
 
       const hash = sourceHash(link);
