@@ -81,6 +81,46 @@ export async function bulkReject(ids: string[]) {
   revalidatePath("/manage");
 }
 
+export async function quickEditJob(
+  jobId: string,
+  companyId: string | null,
+  contactId: string | null,
+  formData: FormData,
+) {
+  await requireJobsManager();
+  const supabase = createAdminClient();
+
+  const hiringName = textOrNull(formData.get("hiringPersonName"));
+  const hiringEmail = textOrNull(formData.get("hiringPersonEmail"));
+  const skillIds = formData.getAll("skillIds").map(String);
+
+  if (companyId) {
+    if (contactId) {
+      const { error } = await supabase
+        .from("recruiter_contacts")
+        .update({ name: hiringName, email: hiringEmail })
+        .eq("id", contactId);
+      if (error) throw new Error(error.message);
+    } else if (hiringName || hiringEmail) {
+      const { error } = await supabase
+        .from("recruiter_contacts")
+        .insert({ company_id: companyId, name: hiringName, email: hiringEmail, source: "manual" });
+      if (error) throw new Error(error.message);
+    }
+  }
+
+  const { error: deleteError } = await supabase.from("job_skills").delete().eq("job_id", jobId);
+  if (deleteError) throw new Error(deleteError.message);
+  if (skillIds.length > 0) {
+    const { error: insertError } = await supabase
+      .from("job_skills")
+      .insert(skillIds.map((skillId) => ({ job_id: jobId, skill_id: skillId })));
+    if (insertError) throw new Error(insertError.message);
+  }
+
+  revalidatePath("/manage");
+}
+
 export async function markAsDuplicate(keepId: string, duplicateId: string) {
   await requireJobsManager();
   const supabase = createAdminClient();

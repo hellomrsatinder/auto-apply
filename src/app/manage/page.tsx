@@ -35,7 +35,7 @@ export default async function ManageJobsPage({
   let query = supabase
     .from("jobs")
     .select(
-      "id, title, company_name, status, description, summary, external_url, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, company_id, sources(name), job_categories(name), job_skills(skills(name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(name, email, linkedin_url), applications(count)",
+      "id, title, company_name, status, description, summary, external_url, salary_range, location_type, region_restriction, category_id, posted_at, created_at, created_by, source_id, company_id, sources(name), job_categories(name), job_skills(skills(id, name)), companies(industry, team_size, website, linkedin_url), recruiter_contacts(id, name, email, linkedin_url), applications(count)",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -62,6 +62,7 @@ export default async function ManageJobsPage({
     { data: duplicateCandidates },
     { data: regionRows },
     { data: sources },
+    { data: allSkills },
   ] = await Promise.all([
     query,
     supabase.from("jobs").select("*", { count: "exact", head: true }),
@@ -77,6 +78,7 @@ export default async function ManageJobsPage({
     supabase.rpc("find_duplicate_candidates"),
     supabase.from("jobs").select("region_restriction").not("region_restriction", "is", null).limit(1000),
     supabase.from("sources").select("id, name").order("name"),
+    supabase.from("skills").select("id, name").order("name"),
   ]);
 
   const regions = [...new Set((regionRows ?? []).map((r) => r.region_restriction).filter((r): r is string => !!r))].sort();
@@ -111,12 +113,12 @@ export default async function ManageJobsPage({
     company_id: string | null;
     sources: { name: string } | { name: string }[] | null;
     job_categories: { name: string } | { name: string }[] | null;
-    job_skills: ({ skills: { name: string } | { name: string }[] | null } | null)[] | null;
+    job_skills: ({ skills: { id: string; name: string } | { id: string; name: string }[] | null } | null)[] | null;
     companies:
       | { industry: string | null; team_size: string | null; website: string | null; linkedin_url: string | null }
       | { industry: string | null; team_size: string | null; website: string | null; linkedin_url: string | null }[]
       | null;
-    recruiter_contacts: { name: string | null; email: string | null; linkedin_url: string | null }[] | null;
+    recruiter_contacts: { id: string; name: string | null; email: string | null; linkedin_url: string | null }[] | null;
     applications: { count: number }[] | null;
   };
 
@@ -125,12 +127,9 @@ export default async function ManageJobsPage({
     const category = Array.isArray(j.job_categories) ? j.job_categories[0] : j.job_categories;
     const company = Array.isArray(j.companies) ? j.companies[0] : j.companies;
     const contact = (j.recruiter_contacts ?? [])[0] ?? null;
-    const skillNames = (j.job_skills ?? [])
-      .map((js) => {
-        if (!js?.skills) return null;
-        return Array.isArray(js.skills) ? (js.skills[0]?.name ?? null) : js.skills.name;
-      })
-      .filter((n): n is string => !!n);
+    const jobSkills = (j.job_skills ?? [])
+      .map((js) => (js?.skills ? (Array.isArray(js.skills) ? js.skills[0] : js.skills) : null))
+      .filter((s): s is { id: string; name: string } => !!s);
     return {
       id: j.id,
       title: j.title,
@@ -150,12 +149,14 @@ export default async function ManageJobsPage({
       sourceName: source?.name ?? null,
       postedByEmployer: !!j.created_by,
       categoryName: category?.name ?? null,
-      skills: skillNames,
+      skills: jobSkills.map((s) => s.name),
+      skillIds: jobSkills.map((s) => s.id),
       duplicateOf: duplicateMap.get(j.id) ?? null,
       industry: company?.industry ?? null,
       teamSize: company?.team_size ?? null,
       website: company?.website ?? null,
       companyLinkedin: company?.linkedin_url ?? null,
+      contactId: contact?.id ?? null,
       hiringPersonName: contact?.name ?? null,
       hiringPersonEmail: contact?.email ?? null,
       hiringPersonLinkedin: contact?.linkedin_url ?? null,
@@ -349,7 +350,7 @@ export default async function ManageJobsPage({
       </form>
 
       <div className="mt-6">
-        <ManageTable jobs={rows} />
+        <ManageTable jobs={rows} allSkills={allSkills ?? []} />
       </div>
     </div>
   );

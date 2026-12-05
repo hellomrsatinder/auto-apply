@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { bulkReject, bulkSetStatus, markAsDuplicate } from "./actions";
+import QuickEditModal from "./QuickEditModal";
 
 export type ManageJobRow = {
   id: string;
@@ -24,19 +25,23 @@ export type ManageJobRow = {
   postedByEmployer: boolean;
   categoryName: string | null;
   skills: string[];
+  skillIds: string[];
   duplicateOf: { id: string; title: string; score: number } | null;
   industry: string | null;
   teamSize: string | null;
   website: string | null;
   companyLinkedin: string | null;
+  contactId: string | null;
   hiringPersonName: string | null;
   hiringPersonEmail: string | null;
   hiringPersonLinkedin: string | null;
 };
 
-export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
+export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[]; allSkills: { id: string; name: string }[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
+  const [quickEditId, setQuickEditId] = useState<string | null>(null);
+  const quickEditJob = jobs.find((j) => j.id === quickEditId) ?? null;
 
   const allSelected = jobs.length > 0 && selected.size === jobs.length;
 
@@ -261,6 +266,12 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                     >
                       View
                     </Link>
+                    <button
+                      onClick={() => setQuickEditId(job.id)}
+                      className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                    >
+                      Quick edit
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -275,6 +286,22 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
           )}
         </tbody>
       </table>
+
+      {quickEditJob && (
+        <QuickEditModal
+          job={{
+            id: quickEditJob.id,
+            title: quickEditJob.title,
+            companyId: quickEditJob.companyId,
+            contactId: quickEditJob.contactId,
+            hiringPersonName: quickEditJob.hiringPersonName,
+            hiringPersonEmail: quickEditJob.hiringPersonEmail,
+            skillIds: quickEditJob.skillIds,
+          }}
+          allSkills={allSkills}
+          onClose={() => setQuickEditId(null)}
+        />
+      )}
     </div>
   );
 }
