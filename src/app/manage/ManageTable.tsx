@@ -262,6 +262,12 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                     >
                       Edit
                     </Link>
+                    <Link
+                      href={`/manage/${job.id}/applicants`}
+                      className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                    >
+                      Applicants
+                    </Link>
                     {job.applyUrl && (
                       <a
                         href={job.applyUrl}
@@ -269,7 +275,7 @@ export default function ManageTable({ jobs }: { jobs: ManageJobRow[] }) {
                         rel="noreferrer"
                         className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
                       >
-                        Apply ↗
+                        View posting ↗
                       </a>
                     )}
                   </div>
