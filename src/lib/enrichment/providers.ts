@@ -34,6 +34,18 @@ function normalize(name: string) {
   return name.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+// No provider keys configured yet - skip enrichment entirely rather
+// than marking companies as "enriched" with nothing actually looked up
+// (which would wrongly block a real lookup once keys are added later).
+export async function hasAnyActiveProviderKey(): Promise<boolean> {
+  const supabase = createAdminClient();
+  const { count } = await supabase
+    .from("provider_credentials")
+    .select("id", { count: "exact", head: true })
+    .eq("is_active", true);
+  return (count ?? 0) > 0;
+}
+
 // Multiple keys per provider are allowed (for rotation/redundancy) -
 // we just use the most recently added active one.
 async function getActiveApiKey(provider: EnrichmentProvider): Promise<string | null> {

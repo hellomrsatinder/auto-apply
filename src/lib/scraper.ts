@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import Parser from "rss-parser";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { enrichCompany } from "@/lib/enrichment/providers";
+import { enrichCompany, hasAnyActiveProviderKey } from "@/lib/enrichment/providers";
 
 type SourceStats = { fetched: number; inserted: number; updated: number; skipped: number; enriched: number };
 
@@ -27,6 +27,38 @@ function splitTitle(raw: string) {
 
 function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// Extra keywords per seeded category name, since a job title rarely
+// contains the category name itself (e.g. "Senior Backend Engineer"
+// never says "Engineering"). A category name not in this map still
+// matches if it literally appears in the title/description.
+const CATEGORY_KEYWORDS: Record<string, string[]> = {
+  engineering: ["engineer", "developer", "programmer", "software", "backend", "frontend", "full stack", "devops", "sre", "qa"],
+  design: ["designer", "ux", "ui/ux", "product design"],
+  marketing: ["marketing", "growth", "seo", "social media", "content marketing"],
+  "customer support": ["support", "customer success", "customer service", "help desk"],
+  writing: ["writer", "copywriter", "content writer", "technical writer"],
+};
+
+function pickCategory(categories: { id: string; name: string }[], text: string) {
+  const lower = text.toLowerCase();
+  for (const category of categories) {
+    const nameLower = category.name.toLowerCase();
+    const keywords = CATEGORY_KEYWORDS[nameLower] ?? [];
+    if (lower.includes(nameLower) || keywords.some((k) => lower.includes(k))) return category.id;
+  }
+  return null;
+}
+
+// Matches an actual salary figure mentioned in the posting (e.g.
+// "$80,000 - $120,000", "$70k/year") - never a guessed/estimated range.
+const SALARY_REGEX =
+  /[$€£]\s?\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?\s?[kK]?(?:\s?[-–—]\s?[$€£]?\s?\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?\s?[kK]?)?(?:\s?\/?\s?(?:year|yr|annum|hour|hr|month))?/;
+
+function extractSalaryRange(text: string) {
+  const match = text.match(SALARY_REGEX);
+  return match ? match[0].trim() : null;
 }
 
 // Case-insensitive exact match on company name - find the existing
@@ -75,6 +107,8 @@ export async function runScraper(sourceId?: string) {
   if (sourcesError) throw new Error(sourcesError.message);
 
   const { data: skills } = await supabase.from("skills").select("id, name");
+  const { data: categories } = await supabase.from("job_categories").select("id, name");
+  const enrichmentAvailable = await hasAnyActiveProviderKey();
 
   const summary: Record<string, SourceStats> = {};
 
@@ -127,6 +161,7 @@ export async function runScraper(sourceId?: string) {
         .maybeSingle();
 
       const companyRow = await findOrCreateCompany(supabase, company);
+      const combinedText = `${title} ${description}`;
 
       const { data: job, error } = await supabase
         .from("jobs")
@@ -137,6 +172,8 @@ export async function runScraper(sourceId?: string) {
             summary: summarize(description),
             company_name: company,
             company_id: companyRow?.id ?? null,
+            category_id: pickCategory(categories ?? [], combinedText),
+            salary_range: extractSalaryRange(combinedText),
             source_id: source.id,
             external_url: link,
             apply_url: link,
@@ -162,7 +199,7 @@ export async function runScraper(sourceId?: string) {
         stats.inserted += 1;
       }
 
-      if (companyRow && !companyRow.enriched_at && stats.enriched < ENRICHMENT_MAX_PER_RUN) {
+      if (enrichmentAvailable && companyRow && !companyRow.enriched_at && stats.enriched < ENRICHMENT_MAX_PER_RUN) {
         stats.enriched += 1;
         const { company: info, contacts } = await enrichCompany(company);
         await supabase
@@ -190,9 +227,7 @@ export async function runScraper(sourceId?: string) {
       }
 
       // Light keyword tagging against the known skill list.
-      const matched = (skills ?? []).filter((skill) =>
-        `${title} ${description}`.toLowerCase().includes(skill.name.toLowerCase()),
-      );
+      const matched = (skills ?? []).filter((skill) => combinedText.toLowerCase().includes(skill.name.toLowerCase()));
       if (matched.length > 0) {
         await supabase
           .from("job_skills")
