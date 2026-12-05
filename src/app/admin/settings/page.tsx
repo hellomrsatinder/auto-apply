@@ -1,3 +1,6 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import ApiKeysPanel, { type ProviderKeyRow } from "./ApiKeysPanel";
+
 const SETTINGS_SECTIONS = [
   { key: "general", label: "General" },
   { key: "jobs", label: "Jobs & remote policy" },
@@ -5,11 +8,17 @@ const SETTINGS_SECTIONS = [
   { key: "plans", label: "Plans & prices" },
   { key: "notifications", label: "Notifications" },
   { key: "recruiter-contacts", label: "Recruiter contact data" },
+  { key: "api-keys", label: "Enrichment API keys" },
   { key: "privacy", label: "Privacy & data requests" },
   { key: "advertising", label: "Advertising our site" },
   { key: "search", label: "Search & Google Jobs" },
   { key: "security", label: "Security" },
 ];
+
+function maskKey(apiKey: string) {
+  const tail = apiKey.slice(-4);
+  return `••••••••${tail}`;
+}
 
 export const metadata = { title: "Admin · Settings" };
 
@@ -21,6 +30,23 @@ export default async function SettingsPage({
   const { tab = "general" } = await searchParams;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+
+  let apiKeys: ProviderKeyRow[] = [];
+  if (tab === "api-keys") {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("provider_credentials")
+      .select("id, provider, label, api_key, is_active, created_at")
+      .order("created_at", { ascending: false });
+    apiKeys = (data ?? []).map((k) => ({
+      id: k.id,
+      provider: k.provider,
+      label: k.label,
+      maskedKey: maskKey(k.api_key),
+      isActive: k.is_active,
+      createdAt: k.created_at,
+    }));
+  }
 
   return (
     <div>
@@ -60,6 +86,8 @@ export default async function SettingsPage({
                 </div>
               </dl>
             </div>
+          ) : tab === "api-keys" ? (
+            <ApiKeysPanel keys={apiKeys} />
           ) : (
             <div className="flex flex-col items-start gap-2">
               <h2 className="text-base font-semibold tracking-tight">

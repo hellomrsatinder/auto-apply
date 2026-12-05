@@ -1,8 +1,13 @@
 import { createHash } from "crypto";
 import Parser from "rss-parser";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { enrichCompany } from "@/lib/enrichment/providers";
 
-type SourceStats = { fetched: number; inserted: number; updated: number; skipped: number };
+type SourceStats = { fetched: number; inserted: number; updated: number; skipped: number; enriched: number };
+
+// Enrichment providers are paid/metered - cap how many *new* companies
+// get looked up per scraper run, even if a feed brings in far more.
+const ENRICHMENT_MAX_PER_RUN = 25;
 
 function sourceHash(externalUrl: string) {
   return createHash("sha256").update(externalUrl.trim().toLowerCase()).digest("hex");
@@ -22,6 +27,26 @@ function splitTitle(raw: string) {
 
 function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// Case-insensitive exact match on company name - find the existing
+// `companies` row for this employer, or create a bare one. Enrichment
+// fills in the rest the first time this company is seen.
+async function findOrCreateCompany(supabase: ReturnType<typeof createAdminClient>, name: string) {
+  const { data: existing } = await supabase
+    .from("companies")
+    .select("id, enriched_at")
+    .ilike("name", name)
+    .maybeSingle();
+  if (existing) return existing;
+
+  const { data: created, error } = await supabase
+    .from("companies")
+    .insert({ name })
+    .select("id, enriched_at")
+    .single();
+  if (error) return null;
+  return created;
 }
 
 const SUMMARY_MAX_LENGTH = 200;
@@ -54,7 +79,7 @@ export async function runScraper(sourceId?: string) {
   const summary: Record<string, SourceStats> = {};
 
   for (const source of sources ?? []) {
-    const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0 };
+    const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0, enriched: 0 };
     summary[source.name] = stats;
     const startedAt = Date.now();
 
@@ -101,6 +126,8 @@ export async function runScraper(sourceId?: string) {
         .eq("source_hash", hash)
         .maybeSingle();
 
+      const companyRow = await findOrCreateCompany(supabase, company);
+
       const { data: job, error } = await supabase
         .from("jobs")
         .upsert(
@@ -109,6 +136,7 @@ export async function runScraper(sourceId?: string) {
             description,
             summary: summarize(description),
             company_name: company,
+            company_id: companyRow?.id ?? null,
             source_id: source.id,
             external_url: link,
             apply_url: link,
@@ -132,6 +160,33 @@ export async function runScraper(sourceId?: string) {
         stats.updated += 1;
       } else {
         stats.inserted += 1;
+      }
+
+      if (companyRow && !companyRow.enriched_at && stats.enriched < ENRICHMENT_MAX_PER_RUN) {
+        stats.enriched += 1;
+        const { company: info, contacts } = await enrichCompany(company);
+        await supabase
+          .from("companies")
+          .update({
+            industry: info.industry,
+            team_size: info.teamSize,
+            website: info.website,
+            linkedin_url: info.linkedinUrl,
+            domain: info.domain,
+            enriched_at: new Date().toISOString(),
+          })
+          .eq("id", companyRow.id);
+        if (contacts.length > 0) {
+          await supabase.from("recruiter_contacts").insert(
+            contacts.map((c) => ({
+              company_id: companyRow.id,
+              name: c.name,
+              email: c.email,
+              linkedin_url: c.linkedinUrl,
+              source: c.source,
+            })),
+          );
+        }
       }
 
       // Light keyword tagging against the known skill list.
