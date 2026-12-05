@@ -1,35 +1,71 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
+import DeleteCompanyButton from "./DeleteCompanyButton";
 
 export const metadata = { title: "Admin · Companies" };
 
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; country?: string; industry?: string; enriched?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, country, industry, enriched } = await searchParams;
   const supabase = createAdminClient();
 
   let query = supabase
     .from("companies")
-    .select("id, name, industry, team_size, verification_status, enriched_at, recruiter_contacts(id)")
+    .select(
+      "id, name, website, career_page_url, linkedin_url, country, industry, team_size, enriched_at, recruiter_contacts(name, email)",
+    )
     .order("name");
   if (q) query = query.ilike("name", `%${q}%`);
+  if (country) query = query.eq("country", country);
+  if (industry) query = query.eq("industry", industry);
+  if (enriched === "1") query = query.not("enriched_at", "is", null);
+  if (enriched === "0") query = query.is("enriched_at", null);
 
-  const { data: companies } = await query;
+  const [{ data: companies }, { data: countryRows }, { data: industryRows }] = await Promise.all([
+    query,
+    supabase.from("companies").select("country").not("country", "is", null).limit(1000),
+    supabase.from("companies").select("industry").not("industry", "is", null).limit(1000),
+  ]);
+
+  const countries = [...new Set((countryRows ?? []).map((r) => r.country).filter((c): c is string => !!c))].sort();
+  const industries = [...new Set((industryRows ?? []).map((r) => r.industry).filter((i): i is string => !!i))].sort();
+
+  type CompanyRow = {
+    id: string;
+    name: string;
+    website: string | null;
+    career_page_url: string | null;
+    linkedin_url: string | null;
+    country: string | null;
+    industry: string | null;
+    team_size: string | null;
+    enriched_at: string | null;
+    recruiter_contacts: { name: string | null; email: string | null }[] | null;
+  };
 
   return (
     <div>
-      <p className="text-sm text-foreground/50">Overview / Companies</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Companies</h1>
-      <p className="mt-1 text-sm text-foreground/60">
-        One row per employer seen across scraped and manually-posted jobs. Add industry, team size, a career page
-        link or a hiring contact here when a provider couldn&apos;t find it - it applies to every job from that
-        company.
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-foreground/50">Overview / Companies</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Companies</h1>
+          <p className="mt-1 text-sm text-foreground/60">
+            One row per employer seen across scraped and manually-posted jobs. Add a hiring contact, career page or
+            other details here when a provider couldn&apos;t find them - it applies to every job from that company.
+          </p>
+        </div>
+        <Link
+          href="/admin/companies/new"
+          className="shrink-0 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+        >
+          + Add company
+        </Link>
+      </div>
 
-      <form method="get" className="mt-4 flex gap-2">
+      <form method="get" className="mt-4 flex flex-wrap items-end gap-2">
         <input
           type="text"
           name="q"
@@ -37,12 +73,50 @@ export default async function CompaniesPage({
           placeholder="Search companies"
           className="w-full max-w-xs rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
         />
+        <select
+          name="country"
+          defaultValue={country ?? ""}
+          className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+        >
+          <option value="">All countries</option>
+          {countries.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
+          name="industry"
+          defaultValue={industry ?? ""}
+          className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+        >
+          <option value="">All industries</option>
+          {industries.map((i) => (
+            <option key={i} value={i}>
+              {i}
+            </option>
+          ))}
+        </select>
+        <select
+          name="enriched"
+          defaultValue={enriched ?? ""}
+          className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+        >
+          <option value="">Enriched - any</option>
+          <option value="1">Enriched</option>
+          <option value="0">Not enriched</option>
+        </select>
         <button
           type="submit"
           className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
         >
-          Search
+          Apply filters
         </button>
+        {(q || country || industry || enriched) && (
+          <Link href="/admin/companies" className="text-sm text-foreground/60 hover:text-accent">
+            Clear
+          </Link>
+        )}
       </form>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-black/[0.06] bg-white shadow-sm">
@@ -50,39 +124,89 @@ export default async function CompaniesPage({
           <thead>
             <tr className="border-b border-black/[0.06] text-xs uppercase tracking-wide text-foreground/40">
               <th className="px-4 py-3 font-medium">Company</th>
+              <th className="py-3 pr-4 font-medium">Website</th>
+              <th className="py-3 pr-4 font-medium">Career page</th>
+              <th className="py-3 pr-4 font-medium">LinkedIn</th>
+              <th className="py-3 pr-4 font-medium">Hiring person</th>
+              <th className="py-3 pr-4 font-medium">Email</th>
+              <th className="py-3 pr-4 font-medium">Country</th>
               <th className="py-3 pr-4 font-medium">Industry</th>
               <th className="py-3 pr-4 font-medium">Team size</th>
-              <th className="py-3 pr-4 font-medium">Contacts</th>
-              <th className="py-3 pr-4 font-medium">Verification</th>
               <th className="py-3 pr-4 font-medium">Enrichment</th>
               <th className="py-3 pr-4 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {(companies ?? []).map((c) => (
-              <tr key={c.id} className="border-b border-black/[0.04] last:border-b-0 hover:bg-surface">
-                <td className="px-4 py-3 font-medium">{c.name}</td>
-                <td className="py-3 pr-4 text-foreground/70">{c.industry ?? <span className="text-foreground/40">—</span>}</td>
-                <td className="py-3 pr-4 text-foreground/70">{c.team_size ?? <span className="text-foreground/40">—</span>}</td>
-                <td className="py-3 pr-4 text-foreground/70">{c.recruiter_contacts?.length ?? 0}</td>
-                <td className="py-3 pr-4 capitalize text-foreground/70">{c.verification_status}</td>
-                <td className="py-3 pr-4 text-foreground/70">
-                  {c.enriched_at ? new Date(c.enriched_at).toLocaleDateString() : <span className="text-foreground/40">Not run yet</span>}
-                </td>
-                <td className="py-3 pr-4">
-                  <Link
-                    href={`/admin/companies/${c.id}`}
-                    className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
-                  >
-                    View
-                  </Link>
-                </td>
-              </tr>
-            ))}
+            {((companies ?? []) as CompanyRow[]).map((c) => {
+              const contact = (c.recruiter_contacts ?? [])[0] ?? null;
+              return (
+                <tr key={c.id} className="border-b border-black/[0.04] last:border-b-0 hover:bg-surface">
+                  <td className="px-4 py-3 font-medium">
+                    <Link href={`/admin/companies/${c.id}`} className="hover:text-accent hover:underline">
+                      {c.name}
+                    </Link>
+                  </td>
+                  <td className="py-3 pr-4">
+                    {c.website ? (
+                      <a href={c.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                        View ↗
+                      </a>
+                    ) : (
+                      <span className="text-foreground/40">—</span>
+                    )}
+                  </td>
+                  <td className="py-3 pr-4">
+                    {c.career_page_url ? (
+                      <a href={c.career_page_url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                        View ↗
+                      </a>
+                    ) : (
+                      <span className="text-foreground/40">—</span>
+                    )}
+                  </td>
+                  <td className="py-3 pr-4">
+                    {c.linkedin_url ? (
+                      <a href={c.linkedin_url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                        View ↗
+                      </a>
+                    ) : (
+                      <span className="text-foreground/40">—</span>
+                    )}
+                  </td>
+                  <td className="py-3 pr-4 text-foreground/70">{contact?.name ?? <span className="text-foreground/40">—</span>}</td>
+                  <td className="py-3 pr-4">
+                    {contact?.email ? (
+                      <a href={`mailto:${contact.email}`} className="text-accent hover:underline">
+                        {contact.email}
+                      </a>
+                    ) : (
+                      <span className="text-foreground/40">—</span>
+                    )}
+                  </td>
+                  <td className="py-3 pr-4 text-foreground/70">{c.country ?? <span className="text-foreground/40">—</span>}</td>
+                  <td className="py-3 pr-4 text-foreground/70">{c.industry ?? <span className="text-foreground/40">—</span>}</td>
+                  <td className="py-3 pr-4 text-foreground/70">{c.team_size ?? <span className="text-foreground/40">—</span>}</td>
+                  <td className="py-3 pr-4 text-foreground/70">
+                    {c.enriched_at ? new Date(c.enriched_at).toLocaleDateString() : <span className="text-foreground/40">Not run yet</span>}
+                  </td>
+                  <td className="py-3 pr-4">
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/admin/companies/${c.id}`}
+                        className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                      >
+                        View
+                      </Link>
+                      <DeleteCompanyButton id={c.id} name={c.name} />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
             {(companies ?? []).length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-foreground/60">
-                  No companies yet - they&apos;re created automatically as jobs are scraped or posted.
+                <td colSpan={11} className="px-4 py-8 text-center text-sm text-foreground/60">
+                  No companies match those filters.
                 </td>
               </tr>
             )}

@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { updateCompany } from "../actions";
 import ContactsPanel from "../ContactsPanel";
-
-const VERIFICATION_STATUSES = ["unverified", "pending", "verified"];
+import CompanyFields from "../CompanyFields";
+import DeleteCompanyButton from "../DeleteCompanyButton";
 
 const STATUS_STYLE: Record<string, string> = {
   active: "bg-success-bg text-success-foreground",
@@ -41,11 +41,16 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
       <Link href="/admin/companies" className="text-sm text-foreground/60 hover:text-accent">
         ← Back to companies
       </Link>
-      <h2 className="mt-2 text-xl font-semibold tracking-tight">{company.name}</h2>
-      <p className="mt-1 text-sm text-foreground/60">
-        {(jobs ?? []).length} job{(jobs ?? []).length === 1 ? "" : "s"} linked to this company ·{" "}
-        {company.enriched_at ? `Enriched ${new Date(company.enriched_at).toLocaleDateString()}` : "Not enriched yet"}
-      </p>
+      <div className="mt-2 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">{company.name}</h2>
+          <p className="mt-1 text-sm text-foreground/60">
+            {(jobs ?? []).length} job{(jobs ?? []).length === 1 ? "" : "s"} linked to this company ·{" "}
+            {company.enriched_at ? `Enriched ${new Date(company.enriched_at).toLocaleDateString()}` : "Not enriched yet"}
+          </p>
+        </div>
+        <DeleteCompanyButton id={company.id} name={company.name} redirectTo="/admin/companies" />
+      </div>
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-black/[0.06] bg-white shadow-sm">
         <table className="w-full text-left text-sm">
@@ -100,85 +105,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         action={updateCompany.bind(null, company.id)}
         className="mt-2 flex flex-col gap-4 rounded-xl border border-black/[0.06] bg-white p-6 shadow-sm"
       >
-        <div>
-          <label className="mb-1 block text-xs font-medium text-foreground/50">Company name</label>
-          <input
-            type="text"
-            name="name"
-            required
-            defaultValue={company.name}
-            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/50">Industry</label>
-            <input
-              type="text"
-              name="industry"
-              defaultValue={company.industry ?? ""}
-              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/50">Team size</label>
-            <input
-              type="text"
-              name="team_size"
-              defaultValue={company.team_size ?? ""}
-              placeholder="e.g. 11-50"
-              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/50">Website</label>
-            <input
-              type="url"
-              name="website"
-              defaultValue={company.website ?? ""}
-              placeholder="https://"
-              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/50">Company LinkedIn</label>
-            <input
-              type="url"
-              name="linkedin_url"
-              defaultValue={company.linkedin_url ?? ""}
-              placeholder="https://linkedin.com/company/..."
-              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/50">Career page</label>
-            <input
-              type="url"
-              name="career_page_url"
-              defaultValue={company.career_page_url ?? ""}
-              placeholder="https://..."
-              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/50">Verification</label>
-            <select
-              name="verification_status"
-              defaultValue={company.verification_status}
-              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
-            >
-              {VERIFICATION_STATUSES.map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <CompanyFields company={company} />
         <button
           type="submit"
           className="mt-1 self-start rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"

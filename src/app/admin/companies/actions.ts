@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
@@ -10,19 +11,39 @@ function textOrNull(value: FormDataEntryValue | null) {
   return s ? s : null;
 }
 
-export async function updateCompany(id: string, formData: FormData) {
-  const { adminId } = await requireSuperAdmin();
-  const supabase = createAdminClient();
-
-  const fields = {
+function companyFields(formData: FormData) {
+  return {
     name: String(formData.get("name") ?? "").trim(),
     industry: textOrNull(formData.get("industry")),
     team_size: textOrNull(formData.get("team_size")),
     website: textOrNull(formData.get("website")),
     linkedin_url: textOrNull(formData.get("linkedin_url")),
     career_page_url: textOrNull(formData.get("career_page_url")),
+    country: textOrNull(formData.get("country")),
     verification_status: String(formData.get("verification_status") ?? "unverified"),
   };
+}
+
+export async function createCompany(formData: FormData) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  const fields = companyFields(formData);
+  if (!fields.name) throw new Error("Company name is required.");
+
+  const { data, error } = await supabase.from("companies").insert(fields).select("id").single();
+  if (error) throw new Error(error.message);
+
+  await logAdminAction(adminId, "create_company", "company", data.id, fields);
+  revalidatePath("/admin/companies");
+  redirect(`/admin/companies/${data.id}`);
+}
+
+export async function updateCompany(id: string, formData: FormData) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  const fields = companyFields(formData);
   if (!fields.name) throw new Error("Company name is required.");
 
   const { error } = await supabase.from("companies").update(fields).eq("id", id);
@@ -30,6 +51,20 @@ export async function updateCompany(id: string, formData: FormData) {
 
   await logAdminAction(adminId, "update_company", "company", id, fields);
   revalidatePath(`/admin/companies/${id}`);
+  revalidatePath("/admin/companies");
+  revalidatePath("/manage");
+}
+
+export async function deleteCompany(id: string) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  // recruiter_contacts cascade-delete with the company; jobs.company_id is
+  // set null (jobs themselves aren't touched).
+  const { error } = await supabase.from("companies").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+
+  await logAdminAction(adminId, "delete_company", "company", id, {});
   revalidatePath("/admin/companies");
   revalidatePath("/manage");
 }
