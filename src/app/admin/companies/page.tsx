@@ -24,14 +24,39 @@ export default async function CompaniesPage({
   if (enriched === "1") query = query.not("enriched_at", "is", null);
   if (enriched === "0") query = query.is("enriched_at", null);
 
-  const [{ data: companies }, { data: countryRows }, { data: industryRows }] = await Promise.all([
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+
+  const [
+    { data: companies },
+    { data: countryRows },
+    { data: industryRows },
+    { count: totalCount },
+    { count: newThisWeekCount },
+    { count: enrichedCount },
+    { data: contactRows },
+  ] = await Promise.all([
     query,
     supabase.from("companies").select("country").not("country", "is", null).limit(1000),
     supabase.from("companies").select("industry").not("industry", "is", null).limit(1000),
+    supabase.from("companies").select("*", { count: "exact", head: true }),
+    supabase.from("companies").select("*", { count: "exact", head: true }).gte("created_at", weekAgo.toISOString()),
+    supabase.from("companies").select("*", { count: "exact", head: true }).not("enriched_at", "is", null),
+    supabase.from("recruiter_contacts").select("company_id").limit(5000),
   ]);
 
   const countries = [...new Set((countryRows ?? []).map((r) => r.country).filter((c): c is string => !!c))].sort();
   const industries = [...new Set((industryRows ?? []).map((r) => r.industry).filter((i): i is string => !!i))].sort();
+
+  const companiesWithContact = new Set((contactRows ?? []).map((r) => r.company_id));
+  const missingContactCount = Math.max((totalCount ?? 0) - companiesWithContact.size, 0);
+
+  const stats = [
+    { value: String(totalCount ?? 0), label: "Total companies", filled: true },
+    { value: String(newThisWeekCount ?? 0), label: "New this week" },
+    { value: String(enrichedCount ?? 0), label: "Enriched" },
+    { value: String(missingContactCount), label: "Missing hiring contact" },
+  ];
 
   type CompanyRow = {
     id: string;
@@ -63,6 +88,18 @@ export default async function CompaniesPage({
         >
           + Add company
         </Link>
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className={`rounded-xl p-4 shadow-sm ${s.filled ? "bg-accent text-white" : "border border-black/[0.06] bg-white"}`}
+          >
+            <p className="text-2xl font-semibold tracking-tight">{s.value}</p>
+            <p className={`text-sm ${s.filled ? "text-white/80" : "text-foreground/60"}`}>{s.label}</p>
+          </div>
+        ))}
       </div>
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-2">
