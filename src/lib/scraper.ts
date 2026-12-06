@@ -156,6 +156,8 @@ type NormalizedItem = {
   contentSnippet?: string;
   _salaryRange?: string | null;
   _region?: string | null;
+  _applicantCount?: number | null;
+  _applyUrl?: string | null;
 };
 
 // Looks at the actual response instead of trusting the source's `type`
@@ -315,6 +317,72 @@ async function fetchWellfoundItems(
   throw lastError ?? new Error("Failed to fetch feed");
 }
 
+// LinkedIn has no public feed/API, so this runs the real, well-reviewed
+// "curious_coder/linkedin-jobs-scraper" Apify actor, synchronously,
+// against LinkedIn's own public remote-jobs search (f_WT=2 is
+// LinkedIn's own "Remote" workplace-type filter - verified against a
+// live run, not guessed). Returns the actor's dataset items directly;
+// Apify also gives us a real, structured salary/applicant count/apply
+// URL per job, no regex-guessing needed.
+const LINKEDIN_APIFY_ACTOR_ID = "curious_coder~linkedin-jobs-scraper";
+const LINKEDIN_REMOTE_SEARCH_URL = "https://www.linkedin.com/jobs/search/?f_WT=2&geoId=92000000";
+
+async function fetchLinkedInItems(
+  supabase: ReturnType<typeof createAdminClient>,
+  keys: { id: string; api_key: string }[],
+): Promise<NormalizedItem[]> {
+  if (keys.length === 0) throw new Error("LinkedIn jobs need an Apify API key to fetch");
+  let lastError: Error | null = null;
+
+  for (const key of keys) {
+    try {
+      const res = await fetch(
+        `https://api.apify.com/v2/acts/${LINKEDIN_APIFY_ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(key.api_key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            urls: [LINKEDIN_REMOTE_SEARCH_URL],
+            limitPerSource: 100,
+            scrapeCompany: false,
+            datePosted: "pastWeek",
+          }),
+          // Apify's LinkedIn actor can take a while; this needs to stay
+          // under Vercel's function duration limit on whichever plan
+          // this is deployed on - a slow run fails the whole fetch
+          // rather than hanging indefinitely.
+          signal: AbortSignal.timeout(55_000),
+        },
+      );
+      if (!res.ok) throw new Error(`Status code ${res.status}`);
+      const rows = (await res.json()) as Record<string, unknown>[];
+
+      return rows
+        .filter((row) => row.title && row.companyName && row.link)
+        .map((row) => ({
+          title: `${row.companyName}: ${row.title}`,
+          link: String(row.link),
+          pubDate: typeof row.postedAt === "string" ? row.postedAt : undefined,
+          contentSnippet: stripHtml(String(row.descriptionText ?? row.descriptionHtml ?? "")),
+          _salaryRange: typeof row.salary === "string" && row.salary.trim() ? row.salary.trim() : null,
+          _region: typeof row.location === "string" && row.location ? row.location : null,
+          _applicantCount: row.applicantsCount != null ? Number(row.applicantsCount) || null : null,
+          _applyUrl: typeof row.applyUrl === "string" && row.applyUrl ? row.applyUrl : null,
+        }));
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Failed to fetch LinkedIn jobs");
+      // Apify returns 401 for a bad/revoked token and 403 once a free
+      // account's monthly credits run out - both mean "try the next key".
+      if (/Status code (401|403|429)/.test(lastError.message)) {
+        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
+        continue;
+      }
+      throw lastError;
+    }
+  }
+  throw lastError ?? new Error("Failed to fetch feed");
+}
+
 // Fetch one source URL, auto-detecting XML vs JSON, and rotating
 // through active API keys (if the source has any configured) when a
 // response looks like an auth/quota rejection. Keys that fail that way
@@ -325,8 +393,12 @@ async function fetchSourceItems(
   url: string,
   keys: { id: string; api_key: string }[],
 ): Promise<NormalizedItem[]> {
-  if (new URL(url).hostname.endsWith("wellfound.com")) {
+  const hostname = new URL(url).hostname;
+  if (hostname.endsWith("wellfound.com")) {
     return fetchWellfoundItems(supabase, url, keys);
+  }
+  if (hostname.endsWith("linkedin.com")) {
+    return fetchLinkedInItems(supabase, keys);
   }
 
   const attempts = keys.length > 0 ? keys : [null];
@@ -477,12 +549,14 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
             category_id: pickCategory(categories ?? [], combinedText),
             salary_range: item._salaryRange ?? extractSalaryRange(combinedText),
             // Only set when the source actually gives a region (Remote
-            // OK does) - omitting the key on RSS sources leaves whatever
-            // an admin already set alone, instead of wiping it to null.
+            // OK/Wellfound/LinkedIn do) - omitting the key on RSS sources
+            // leaves whatever an admin already set alone, instead of
+            // wiping it to null. Same reasoning for applicant count.
             ...(item._region ? { region_restriction: item._region } : {}),
+            ...(item._applicantCount != null ? { applicant_count: item._applicantCount } : {}),
             source_id: source.id,
             external_url: link,
-            apply_url: descriptionApplyUrl ?? link,
+            apply_url: item._applyUrl ?? descriptionApplyUrl ?? link,
             apply_method: descriptionApplyUrl ? "external_link" : descriptionEmail ? "email" : "external_link",
             location_type: "remote",
             status: "active",

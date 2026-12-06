@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
 import { runScraper } from "@/lib/scraper";
+import { applyKeyCheckResult, checkApiKey } from "@/lib/sources/keyHealth";
 
 function textOrNull(value: FormDataEntryValue | null) {
   const s = String(value ?? "").trim();
@@ -165,9 +166,11 @@ export async function setSourceApiKeyStatus(id: string, sourceId: string, status
   revalidatePath(`/admin/sources/${sourceId}`);
 }
 
-// A generic connectivity check (Bearer-auth GET against the source's
-// base URL) - not every provider's quota/auth scheme works this way,
-// so this confirms the key is accepted right now, not real-time quota.
+// Apify keys get a real usage-based check (see keyHealth.ts); anything
+// else gets a generic Bearer-auth connectivity check against the
+// source's own URL - not every provider's quota/auth scheme works that
+// way, so that one confirms the key is accepted right now, not a
+// guaranteed live quota reading.
 export async function checkSourceApiKey(id: string, sourceId: string) {
   const { adminId } = await requireSuperAdmin();
   const supabase = createAdminClient();
@@ -178,35 +181,10 @@ export async function checkSourceApiKey(id: string, sourceId: string) {
   ]);
   if (!key || !source) throw new Error("Key or source not found.");
 
-  let ok = false;
-  let isAuthOrQuotaFailure = false;
-  let message = "";
-  try {
-    const res = await fetch(source.base_url, {
-      headers: { Authorization: `Bearer ${key.api_key}` },
-      signal: AbortSignal.timeout(10000),
-    });
-    ok = res.ok;
-    isAuthOrQuotaFailure = [401, 403, 429].includes(res.status);
-    message = ok
-      ? `Accepted (HTTP ${res.status})`
-      : isAuthOrQuotaFailure
-        ? `Rejected or exhausted (HTTP ${res.status})`
-        : `Unexpected response (HTTP ${res.status})`;
-  } catch (err) {
-    message = err instanceof Error ? `Request failed: ${err.message}` : "Request failed";
-  }
+  const result = await checkApiKey(key.api_key, source.base_url);
+  await applyKeyCheckResult(supabase, id, result);
 
-  // Only flip status on a clear auth/quota rejection or a clear
-  // success - a network hiccup or unrelated server error shouldn't
-  // mark a key exhausted.
-  const statusUpdate = ok ? { status: "active" as const } : isAuthOrQuotaFailure ? { status: "exhausted" as const } : {};
-  await supabase
-    .from("source_api_keys")
-    .update({ last_checked_at: new Date().toISOString(), last_check_ok: ok, ...statusUpdate })
-    .eq("id", id);
-
-  await logAdminAction(adminId, "check_source_api_key", "source", sourceId, { id, ok });
+  await logAdminAction(adminId, "check_source_api_key", "source", sourceId, { id, ok: result.ok });
   revalidatePath(`/admin/sources/${sourceId}`);
-  return { ok, message };
+  return { ok: result.ok, message: result.message };
 }
