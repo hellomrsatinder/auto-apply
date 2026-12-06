@@ -84,6 +84,7 @@ export interface Job {
   company_id: string | null;
   source_id: string | null;
   external_url: string;
+  apply_url: string | null;
   apply_method: "platform_form" | "email" | "external_link";
   location_type: LocationType;
   region_restriction: string | null;

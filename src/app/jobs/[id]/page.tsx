@@ -107,7 +107,7 @@ export default async function JobDetailPage({
         ) : (
           <>
             <a
-              href={job.external_url}
+              href={job.apply_url || job.external_url}
               target="_blank"
               rel="noopener noreferrer nofollow"
               className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
