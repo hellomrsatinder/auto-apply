@@ -201,6 +201,80 @@ function normalizeJsonItems(data: unknown): NormalizedItem[] {
   });
 }
 
+// Wellfound sits behind Cloudflare, so it's fetched through scrape.do
+// (a proxy/anti-bot-bypass service) using an API key configured on the
+// source, rather than fetched directly like every other source. The
+// page itself is server-rendered Next.js - no JS execution needed, the
+// job data is already embedded as a JSON blob (Apollo's normalized
+// GraphQL cache) in the HTML, so a plain (non-JS-rendered, cheaper)
+// scrape.do request is enough.
+//
+// Only the "featured jobs" shown on the public, logged-out landing
+// page are available this way - Wellfound's full search results
+// appear to require a logged-in session, which this does not attempt.
+async function fetchWellfoundItems(
+  supabase: ReturnType<typeof createAdminClient>,
+  url: string,
+  keys: { id: string; api_key: string }[],
+): Promise<NormalizedItem[]> {
+  if (keys.length === 0) throw new Error("Wellfound is behind Cloudflare and needs a scrape.do API key to fetch");
+  let lastError: Error | null = null;
+
+  for (const key of keys) {
+    try {
+      const proxyUrl = `https://api.scrape.do/?token=${encodeURIComponent(key.api_key)}&url=${encodeURIComponent(url)}`;
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error(`Status code ${res.status}`);
+      const html = await res.text();
+
+      const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+      if (!match) throw new Error("Wellfound page didn't contain the expected job data - the page layout may have changed");
+      const cache = JSON.parse(match[1])?.props?.pageProps?.apolloState?.data ?? {};
+
+      const items: NormalizedItem[] = [];
+      for (const [key2, value] of Object.entries(cache as Record<string, Record<string, unknown>>)) {
+        if (!key2.startsWith("JobListing:")) continue;
+        const job = value;
+        const id = job.id as string | undefined;
+        const slug = job.slug as string | undefined;
+        const title = job.title as string | undefined;
+        if (!id || !slug || !title) continue;
+
+        const startupRef = (job.startup as { __ref?: string } | undefined)?.__ref;
+        const startup = startupRef ? cache[startupRef] : undefined;
+        const companyName = (startup?.name as string | undefined) ?? "Unknown";
+        const remoteLocations = Array.isArray(job.acceptedRemoteLocationNames)
+          ? (job.acceptedRemoteLocationNames as string[])
+          : [];
+
+        const details = [
+          job.remote ? `Remote (${remoteLocations.join(", ") || "location unspecified"})` : "On-site",
+          typeof job.compensation === "string" ? job.compensation : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
+        items.push({
+          title: `${companyName}: ${title}`,
+          link: `https://wellfound.com/jobs/${id}-${slug}`,
+          pubDate: typeof job.liveStartAt === "number" ? new Date(job.liveStartAt * 1000).toISOString() : undefined,
+          contentSnippet: details,
+          _region: job.remote && remoteLocations.length > 0 ? remoteLocations.join(", ") : null,
+        });
+      }
+      return items;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Failed to fetch Wellfound");
+      if (/Status code (401|403|429)/.test(lastError.message)) {
+        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
+        continue;
+      }
+      throw lastError;
+    }
+  }
+  throw lastError ?? new Error("Failed to fetch feed");
+}
+
 // Fetch one source URL, auto-detecting XML vs JSON, and rotating
 // through active API keys (if the source has any configured) when a
 // response looks like an auth/quota rejection. Keys that fail that way
@@ -211,6 +285,10 @@ async function fetchSourceItems(
   url: string,
   keys: { id: string; api_key: string }[],
 ): Promise<NormalizedItem[]> {
+  if (new URL(url).hostname.endsWith("wellfound.com")) {
+    return fetchWellfoundItems(supabase, url, keys);
+  }
+
   const attempts = keys.length > 0 ? keys : [null];
   let lastError: Error | null = null;
 
@@ -249,7 +327,7 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     .from("sources")
     .select("id, name, type, base_url, keywords, sync_interval_minutes, last_run_at")
     .eq("is_active", true)
-    .in("type", ["rss", "api"]);
+    .in("type", ["rss", "api", "scrape"]);
   if (sourceId) query = query.eq("id", sourceId);
 
   const { data: allSources, error: sourcesError } = await query;
