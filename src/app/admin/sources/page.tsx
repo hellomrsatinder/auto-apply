@@ -3,6 +3,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AddSourceForm, RunAllButton, SourceRowActions } from "./SourceControls";
 
 export const metadata = { title: "Admin · Job sources" };
+// "Run now"/"Run all now" on this page call the scraper directly via a
+// Server Action, which has its own function duration limit separate
+// from the cron route's - needs the same ceiling for a slow source
+// (e.g. LinkedIn via Apify) to have a chance of finishing.
+export const maxDuration = 60;
 
 const STATUS_COLOR: Record<string, string> = {
   healthy: "bg-success-bg text-success-foreground",

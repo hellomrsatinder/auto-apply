@@ -20,6 +20,8 @@ function maskKey(apiKey: string) {
 }
 
 export const metadata = { title: "Source" };
+// See src/app/admin/sources/page.tsx - same reason.
+export const maxDuration = 60;
 
 export default async function SourceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

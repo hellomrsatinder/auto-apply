@@ -343,7 +343,11 @@ async function fetchLinkedInItems(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             urls: [LINKEDIN_REMOTE_SEARCH_URL],
-            limitPerSource: 100,
+            // Measured against a real run: ~30 jobs took ~46s. Kept
+            // modest so this reliably finishes inside typical serverless
+            // function duration limits - raise cautiously, with the
+            // timeout below, if a bigger pull turns out to be needed.
+            limitPerSource: 25,
             scrapeCompany: false,
             datePosted: "pastWeek",
           }),
@@ -351,7 +355,7 @@ async function fetchLinkedInItems(
           // under Vercel's function duration limit on whichever plan
           // this is deployed on - a slow run fails the whole fetch
           // rather than hanging indefinitely.
-          signal: AbortSignal.timeout(55_000),
+          signal: AbortSignal.timeout(58_000),
         },
       );
       if (!res.ok) throw new Error(`Status code ${res.status}`);
