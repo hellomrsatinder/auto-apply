@@ -5,7 +5,6 @@ import { addSourceApiKey, checkSourceApiKey, deleteSourceApiKey, setSourceApiKey
 
 export type SourceApiKeyRow = {
   id: string;
-  label: string | null;
   maskedKey: string;
   email: string | null;
   expiresAt: string | null;
@@ -14,7 +13,15 @@ export type SourceApiKeyRow = {
   lastCheckOk: boolean | null;
 };
 
-export default function SourceApiKeysPanel({ sourceId, keys }: { sourceId: string; keys: SourceApiKeyRow[] }) {
+export default function SourceApiKeysPanel({
+  sourceId,
+  keys,
+  apiKeyLabel,
+}: {
+  sourceId: string;
+  keys: SourceApiKeyRow[];
+  apiKeyLabel: string | null;
+}) {
   const [pending, startTransition] = useTransition();
   const [checkResults, setCheckResults] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
@@ -35,20 +42,21 @@ export default function SourceApiKeysPanel({ sourceId, keys }: { sourceId: strin
 
   return (
     <div>
-      <h2 className="text-base font-semibold tracking-tight">API keys</h2>
+      <h2 className="text-base font-semibold tracking-tight">
+        API keys{apiKeyLabel && <span className="font-normal text-foreground/50"> · {apiKeyLabel}</span>}
+      </h2>
       <p className="mt-1 text-sm text-foreground/60">
         Only needed if this source requires a key to fetch. Multiple keys can be added for rotation - the scraper
-        automatically moves to the next active key when one comes back exhausted (HTTP 401/403/429).
+        automatically moves to the next active key when one comes back exhausted (HTTP 401/403/429). Set what kind of
+        key this source needs (e.g. &quot;scrape.do token&quot;) once, under Source details below - it applies to
+        every key added here.
       </p>
 
       <div className="mt-3 space-y-2">
         {keys.map((k) => (
           <div key={k.id} className="rounded-lg border border-black/[0.06] p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {k.label && <span className="mr-2 font-medium">{k.label}</span>}
-                <span className="font-mono text-foreground/70">{k.maskedKey}</span>
-              </span>
+              <span className="font-mono">{k.maskedKey}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   k.status === "active" ? "bg-success-bg text-success-foreground" : "bg-danger-bg text-danger-foreground"
@@ -98,14 +106,8 @@ export default function SourceApiKeysPanel({ sourceId, keys }: { sourceId: strin
       <form
         ref={formRef}
         action={handleAdd}
-        className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-dashed border-black/15 p-3 sm:grid-cols-[1fr_1.5fr_1fr_1fr_auto]"
+        className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-dashed border-black/15 p-3 sm:grid-cols-[1.5fr_1fr_1fr_auto]"
       >
-        <input
-          type="text"
-          name="label"
-          placeholder="Label, e.g. scrape.do token"
-          className="rounded-md border border-black/10 bg-white px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none"
-        />
         <input
           type="password"
           name="apiKey"

@@ -73,6 +73,7 @@ export async function updateSource(id: string, formData: FormData) {
     sync_interval_minutes: textOrNull(formData.get("sync_interval_minutes"))
       ? Number(formData.get("sync_interval_minutes"))
       : null,
+    api_key_label: textOrNull(formData.get("api_key_label")),
   };
   if (!fields.name || !fields.base_url) throw new Error("Name and feed URL are required.");
 
@@ -126,19 +127,18 @@ export async function addSourceApiKey(sourceId: string, formData: FormData) {
   const supabase = createAdminClient();
 
   const apiKey = String(formData.get("apiKey") ?? "").trim();
-  const label = textOrNull(formData.get("label"));
   const email = textOrNull(formData.get("email"));
   const expiresAt = textOrNull(formData.get("expiresAt"));
   if (!apiKey) throw new Error("An API key value is required.");
 
   const { data, error } = await supabase
     .from("source_api_keys")
-    .insert({ source_id: sourceId, api_key: apiKey, label, email, expires_at: expiresAt })
+    .insert({ source_id: sourceId, api_key: apiKey, email, expires_at: expiresAt })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
 
-  await logAdminAction(adminId, "add_source_api_key", "source", sourceId, { label, email });
+  await logAdminAction(adminId, "add_source_api_key", "source", sourceId, { email });
   revalidatePath(`/admin/sources/${sourceId}`);
   return data.id;
 }

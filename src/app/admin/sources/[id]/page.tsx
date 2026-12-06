@@ -30,7 +30,7 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ i
     supabase.from("source_urls").select("id, url").eq("source_id", id).order("created_at"),
     supabase
       .from("source_api_keys")
-      .select("id, label, api_key, email, expires_at, status, last_checked_at, last_check_ok")
+      .select("id, api_key, email, expires_at, status, last_checked_at, last_check_ok")
       .eq("source_id", id)
       .order("created_at"),
     supabase.from("jobs").select("*", { count: "exact", head: true }).eq("source_id", id),
@@ -40,7 +40,6 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ i
 
   const keyRows: SourceApiKeyRow[] = (keys ?? []).map((k) => ({
     id: k.id,
-    label: k.label,
     maskedKey: maskKey(k.api_key),
     email: k.email,
     expiresAt: k.expires_at,
@@ -145,6 +144,19 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ i
             </p>
           </div>
         </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50">API key label</label>
+          <input
+            type="text"
+            name="api_key_label"
+            defaultValue={source.api_key_label ?? ""}
+            placeholder="e.g. scrape.do token"
+            className="w-full max-w-sm rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+          />
+          <p className="mt-1 text-[11px] text-foreground/40">
+            What kind of key this source needs, if any - shown once above the API keys list below, not repeated per key.
+          </p>
+        </div>
         <button
           type="submit"
           className="mt-1 self-start rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
@@ -158,7 +170,7 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ i
       </div>
 
       <div className="mt-6 rounded-xl border border-black/[0.06] bg-white p-6 shadow-sm">
-        <SourceApiKeysPanel sourceId={source.id} keys={keyRows} />
+        <SourceApiKeysPanel sourceId={source.id} keys={keyRows} apiKeyLabel={source.api_key_label} />
       </div>
     </div>
   );
