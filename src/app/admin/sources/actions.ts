@@ -126,18 +126,19 @@ export async function addSourceApiKey(sourceId: string, formData: FormData) {
   const supabase = createAdminClient();
 
   const apiKey = String(formData.get("apiKey") ?? "").trim();
+  const label = textOrNull(formData.get("label"));
   const email = textOrNull(formData.get("email"));
   const expiresAt = textOrNull(formData.get("expiresAt"));
   if (!apiKey) throw new Error("An API key value is required.");
 
   const { data, error } = await supabase
     .from("source_api_keys")
-    .insert({ source_id: sourceId, api_key: apiKey, email, expires_at: expiresAt })
+    .insert({ source_id: sourceId, api_key: apiKey, label, email, expires_at: expiresAt })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
 
-  await logAdminAction(adminId, "add_source_api_key", "source", sourceId, { email });
+  await logAdminAction(adminId, "add_source_api_key", "source", sourceId, { label, email });
   revalidatePath(`/admin/sources/${sourceId}`);
   return data.id;
 }

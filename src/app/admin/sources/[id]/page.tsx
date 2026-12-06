@@ -30,7 +30,7 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ i
     supabase.from("source_urls").select("id, url").eq("source_id", id).order("created_at"),
     supabase
       .from("source_api_keys")
-      .select("id, api_key, email, expires_at, status, last_checked_at, last_check_ok")
+      .select("id, label, api_key, email, expires_at, status, last_checked_at, last_check_ok")
       .eq("source_id", id)
       .order("created_at"),
     supabase.from("jobs").select("*", { count: "exact", head: true }).eq("source_id", id),
@@ -40,6 +40,7 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ i
 
   const keyRows: SourceApiKeyRow[] = (keys ?? []).map((k) => ({
     id: k.id,
+    label: k.label,
     maskedKey: maskKey(k.api_key),
     email: k.email,
     expiresAt: k.expires_at,

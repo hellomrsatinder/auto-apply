@@ -5,6 +5,7 @@ import { addSourceApiKey, checkSourceApiKey, deleteSourceApiKey, setSourceApiKey
 
 export type SourceApiKeyRow = {
   id: string;
+  label: string | null;
   maskedKey: string;
   email: string | null;
   expiresAt: string | null;
@@ -44,7 +45,10 @@ export default function SourceApiKeysPanel({ sourceId, keys }: { sourceId: strin
         {keys.map((k) => (
           <div key={k.id} className="rounded-lg border border-black/[0.06] p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono">{k.maskedKey}</span>
+              <span>
+                {k.label && <span className="mr-2 font-medium">{k.label}</span>}
+                <span className="font-mono text-foreground/70">{k.maskedKey}</span>
+              </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   k.status === "active" ? "bg-success-bg text-success-foreground" : "bg-danger-bg text-danger-foreground"
@@ -94,8 +98,14 @@ export default function SourceApiKeysPanel({ sourceId, keys }: { sourceId: strin
       <form
         ref={formRef}
         action={handleAdd}
-        className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-dashed border-black/15 p-3 sm:grid-cols-[1.5fr_1fr_1fr_auto]"
+        className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-dashed border-black/15 p-3 sm:grid-cols-[1fr_1.5fr_1fr_1fr_auto]"
       >
+        <input
+          type="text"
+          name="label"
+          placeholder="Label, e.g. scrape.do token"
+          className="rounded-md border border-black/10 bg-white px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none"
+        />
         <input
           type="password"
           name="apiKey"
