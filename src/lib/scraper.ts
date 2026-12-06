@@ -169,36 +169,76 @@ function sniffFormat(text: string): "xml" | "json" | "unknown" {
   return "unknown";
 }
 
-// Recognizes the Remote OK job-list shape (position/company/url, plus
-// real salary_min/max and a location string) - the one real JSON API
-// this project has seen. A JSON response that doesn't look like this
-// throws a clear error instead of silently returning nothing, since
-// there's no generic way to guess an arbitrary API's field names.
-function normalizeJsonItems(data: unknown): NormalizedItem[] {
-  if (!Array.isArray(data)) throw new Error("JSON response wasn't a list of jobs");
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object";
+}
 
-  const rows = data.filter(
-    (row): row is Record<string, unknown> => !!row && typeof row === "object" && "position" in row && "company" in row,
-  );
-  if (rows.length === 0 && data.length > 0) {
-    throw new Error("JSON response didn't match a recognized job-list format (expected position/company fields)");
+// Remote OK's shape: a bare array of job objects.
+function mapRemoteOkRow(row: Record<string, unknown>): NormalizedItem {
+  const salaryMin = Number(row.salary_min) || 0;
+  const salaryMax = Number(row.salary_max) || 0;
+  return {
+    // Reuses splitTitle()'s "Company: Title" convention instead of
+    // threading a separate company field through the rest of the
+    // pipeline.
+    title: `${row.company}: ${row.position}`,
+    link: String(row.url ?? row.apply_url ?? ""),
+    pubDate: typeof row.date === "string" ? row.date : undefined,
+    contentSnippet: stripHtml(String(row.description ?? "")),
+    _salaryRange: salaryMin > 0 && salaryMax > 0 ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}` : null,
+    _region: typeof row.location === "string" && row.location ? row.location : null,
+  };
+}
+
+// Remotive's shape: { jobs: [...] }, with a real description and salary
+// string already provided - no regex-guessing needed.
+function mapRemotiveRow(row: Record<string, unknown>): NormalizedItem {
+  return {
+    title: `${row.company_name}: ${row.title}`,
+    link: String(row.url ?? ""),
+    pubDate: typeof row.publication_date === "string" ? row.publication_date : undefined,
+    contentSnippet: stripHtml(String(row.description ?? "")),
+    _salaryRange: typeof row.salary === "string" && row.salary.trim() ? row.salary.trim() : null,
+    _region:
+      typeof row.candidate_required_location === "string" && row.candidate_required_location
+        ? row.candidate_required_location
+        : null,
+  };
+}
+
+const JSON_SHAPES: {
+  isMatch: (row: Record<string, unknown>) => boolean;
+  map: (row: Record<string, unknown>) => NormalizedItem;
+}[] = [
+  { isMatch: (row) => "title" in row && "company_name" in row && "url" in row, map: mapRemotiveRow },
+  { isMatch: (row) => "position" in row && "company" in row, map: mapRemoteOkRow },
+];
+
+// Recognizes the real JSON job-list shapes this project has seen so
+// far - either a bare array (Remote OK) or an object wrapping the
+// array under a common key like "jobs" (Remotive). A JSON response
+// that doesn't match any known shape throws a clear error instead of
+// silently returning nothing, since there's no generic way to guess an
+// arbitrary API's field names.
+function normalizeJsonItems(data: unknown): NormalizedItem[] {
+  const candidateArrays: unknown[][] = [];
+  if (Array.isArray(data)) {
+    candidateArrays.push(data);
+  } else if (isRecord(data)) {
+    for (const key of ["jobs", "data", "results", "items"]) {
+      const value = data[key];
+      if (Array.isArray(value)) candidateArrays.push(value);
+    }
   }
 
-  return rows.map((row) => {
-    const salaryMin = Number(row.salary_min) || 0;
-    const salaryMax = Number(row.salary_max) || 0;
-    return {
-      // Reuses splitTitle()'s "Company: Title" convention instead of
-      // threading a separate company field through the rest of the
-      // pipeline.
-      title: `${row.company}: ${row.position}`,
-      link: String(row.url ?? row.apply_url ?? ""),
-      pubDate: typeof row.date === "string" ? row.date : undefined,
-      contentSnippet: stripHtml(String(row.description ?? "")),
-      _salaryRange: salaryMin > 0 && salaryMax > 0 ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}` : null,
-      _region: typeof row.location === "string" && row.location ? row.location : null,
-    };
-  });
+  for (const rows of candidateArrays) {
+    for (const shape of JSON_SHAPES) {
+      const matched = rows.filter((row): row is Record<string, unknown> => isRecord(row) && shape.isMatch(row));
+      if (matched.length > 0) return matched.map(shape.map);
+    }
+  }
+
+  throw new Error("JSON response didn't match a recognized job-list format");
 }
 
 // Wellfound sits behind Cloudflare, so it's fetched through scrape.do
