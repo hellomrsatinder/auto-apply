@@ -13,8 +13,13 @@ export async function updateSession(request: NextRequest) {
   // refresh for prefetch requests avoids starting that race in the first
   // place; the real navigation's own request still refreshes normally,
   // and every protected page checks auth itself regardless of this.
+  // next-router-prefetch carries several distinct values depending on
+  // prefetch kind (plain "1", runtime "2", app-shell "3") - check for its
+  // presence, not a specific value, so none of them slip through. Segment
+  // prefetches (next-router-segment-prefetch) are a separate header.
   const isPrefetch =
-    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.has("next-router-prefetch") ||
+    request.headers.has("next-router-segment-prefetch") ||
     request.headers.get("purpose") === "prefetch" ||
     request.headers.get("sec-purpose")?.includes("prefetch");
   if (isPrefetch) {
