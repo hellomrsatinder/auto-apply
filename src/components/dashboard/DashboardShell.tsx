@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logout } from "@/app/logout/actions";
 import type { NavItem } from "./nav";
 import type { SystemAlert } from "@/lib/admin/navBadges";
 
@@ -167,12 +168,14 @@ export default function DashboardShell({
               <p className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</p>
             </div>
           </div>
-          <Link
-            href="/logout"
-            className="mt-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
-          >
-            Log out
-          </Link>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
+            >
+              Log out
+            </button>
+          </form>
         </div>
       </aside>
 

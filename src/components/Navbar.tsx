@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/supabase/currentUser";
+import { logout } from "@/app/logout/actions";
 import MobileNav from "./MobileNav";
 
 export default async function Navbar() {
@@ -52,12 +53,14 @@ export default async function Navbar() {
                   Admin
                 </Link>
               )}
-              <Link
-                href="/logout"
-                className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
-              >
-                Log out
-              </Link>
+              <form action={logout}>
+                <button
+                  type="submit"
+                  className="rounded-md px-3 py-2 text-foreground/70 transition-colors hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  Log out
+                </button>
+              </form>
             </>
           ) : (
             <>

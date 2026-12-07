@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { logout } from "@/app/logout/actions";
 
 export default function MobileNav({
   isAuthed,
@@ -70,13 +71,15 @@ export default function MobileNav({
                     Admin
                   </Link>
                 )}
-                <Link
-                  href="/logout"
-                  onClick={() => setOpen(false)}
-                  className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
-                >
-                  Log out
-                </Link>
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    onClick={() => setOpen(false)}
+                    className="w-full rounded-md px-3 py-2 text-left text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                  >
+                    Log out
+                  </button>
+                </form>
               </>
             ) : (
               <>
