@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // can't tell us what the failing request itself observed.
     const cookieStore = await cookies();
     const sbCookies = cookieStore.getAll().filter((c) => c.name.startsWith("sb-"));
+    const mwDebug = cookieStore.get("x-mw-debug")?.value;
     const supabase = await createClient();
     const { error } = await supabase.auth.getUser();
     return (
@@ -30,6 +31,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           null,
           2,
         )}
+        {"\n\nmiddleware: "}
+        {mwDebug ? decodeURIComponent(mwDebug) : "(no x-mw-debug cookie)"}
       </pre>
     );
   }
