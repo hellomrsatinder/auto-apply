@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Dashboard" };
@@ -51,6 +52,7 @@ const METHOD_LABEL: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
+  const mwDebug = (await cookies()).get("x-mw-debug")?.value;
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData?.user) redirect("/login?next=/dashboard");
@@ -116,6 +118,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <pre style={{ background: "#fee", padding: 12, fontSize: 12, whiteSpace: "pre-wrap" }}>
+        middleware: {mwDebug ? decodeURIComponent(mwDebug) : "(no x-mw-debug cookie)"}
+      </pre>
       <div>
         <p className="text-sm text-foreground/60">
           Good {timeOfDay}, {firstName}. You have {applications?.length ?? 0} application

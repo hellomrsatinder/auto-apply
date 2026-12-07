@@ -27,6 +27,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   let supabaseResponse = NextResponse.next({ request });
+  let setAllCalls = 0;
+  const setAllNames: string[] = [];
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,6 +39,8 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
+          setAllCalls += 1;
+          setAllNames.push(...cookiesToSet.map((c) => `${c.name}=${c.value ? "SET" : "CLEAR"}`));
           // Several near-simultaneous requests (a real navigation plus its
           // sibling background/prefetch fetches) can each run this refresh
           // concurrently. Supabase's refresh tokens are one-time-use, so a
@@ -61,7 +65,23 @@ export async function updateSession(request: NextRequest) {
 
   // Refreshes the auth token if needed - required so Server Components
   // always see a valid session.
-  await supabase.auth.getUser();
+  const incomingSbNames = request.cookies.getAll().filter((c) => c.name.startsWith("sb-")).map((c) => c.name);
+  const { data, error } = await supabase.auth.getUser();
+  supabaseResponse.cookies.set(
+    "x-mw-debug",
+    encodeURIComponent(
+      JSON.stringify({
+        path: request.nextUrl.pathname,
+        time: Date.now(),
+        incomingSbNames,
+        setAllCalls,
+        setAllNames,
+        gotUser: !!data.user,
+        errMsg: error?.message ?? null,
+      }),
+    ),
+    { path: "/", httpOnly: false },
+  );
 
   return supabaseResponse;
 }
