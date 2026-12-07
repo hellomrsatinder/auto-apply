@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Dashboard" };
@@ -52,21 +51,9 @@ const METHOD_LABEL: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
-  const cookieStore = await cookies();
-  const sbDebug = cookieStore.getAll().filter((c) => c.name.startsWith("sb-"));
-  const mwDebug = cookieStore.get("x-mw-debug")?.value;
-
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
-  if (!userData?.user) {
-    return (
-      <pre style={{ background: "#fee", padding: 12, fontSize: 12, whiteSpace: "pre-wrap" }}>
-        {JSON.stringify({ sbCookieNames: sbDebug.map((c) => c.name) }, null, 2)}
-        {"\n\nmiddleware: "}
-        {mwDebug ? decodeURIComponent(mwDebug) : "(no x-mw-debug cookie)"}
-      </pre>
-    );
-  }
+  if (!userData?.user) redirect("/login?next=/dashboard");
 
   const [{ data: profile }, { data: applications }] = await Promise.all([
     supabase
@@ -129,11 +116,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <pre style={{ background: "#fee", padding: 12, fontSize: 12, whiteSpace: "pre-wrap" }}>
-        {JSON.stringify({ sbCookieNames: sbDebug.map((c) => c.name) }, null, 2)}
-        {"\n\nmiddleware: "}
-        {mwDebug ? decodeURIComponent(mwDebug) : "(no x-mw-debug cookie)"}
-      </pre>
       <div>
         <p className="text-sm text-foreground/60">
           Good {timeOfDay}, {firstName}. You have {applications?.length ?? 0} application

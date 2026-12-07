@@ -28,11 +28,6 @@ export async function updateSession(request: NextRequest) {
 
   let supabaseResponse = NextResponse.next({ request });
 
-  // Temporary diagnostic: how many times setAll fires, and with what
-  // cookie names, for this middleware pass.
-  let setAllCalls = 0;
-  const setAllNames: string[] = [];
-
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -42,13 +37,21 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          setAllCalls += 1;
-          setAllNames.push(...cookiesToSet.map((c) => c.name));
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value),
+          // Several near-simultaneous requests (a real navigation plus its
+          // sibling background/prefetch fetches) can each run this refresh
+          // concurrently. Supabase's refresh tokens are one-time-use, so a
+          // request that loses that race gets back an auth error and asks
+          // us to clear the session cookie - but a sibling request may have
+          // already won the race and set a valid new one. Clearing it here
+          // would destroy that valid session. Only ever apply genuine SETs
+          // from this automatic background refresh; never apply a clear.
+          // Explicit logout has its own dedicated route unaffected by this.
+          const sets = cookiesToSet.filter(
+            ({ name, value }) => !(name.startsWith("sb-") && !value),
           );
+          sets.forEach(({ name, value }) => request.cookies.set(name, value));
           supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
+          sets.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),
           );
         },
@@ -58,22 +61,7 @@ export async function updateSession(request: NextRequest) {
 
   // Refreshes the auth token if needed - required so Server Components
   // always see a valid session.
-  const incomingSbNames = request.cookies.getAll().filter((c) => c.name.startsWith("sb-")).map((c) => c.name);
-  const { data, error } = await supabase.auth.getUser();
-  supabaseResponse.cookies.set(
-    "x-mw-debug",
-    encodeURIComponent(
-      JSON.stringify({
-        path: request.nextUrl.pathname,
-        incomingSbNames,
-        setAllCalls,
-        setAllNames,
-        gotUser: !!data.user,
-        errMsg: error?.message ?? null,
-      }),
-    ),
-    { path: "/", httpOnly: false },
-  );
+  await supabase.auth.getUser();
 
   return supabaseResponse;
 }
