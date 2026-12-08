@@ -690,6 +690,7 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
             website: info.website,
             linkedin_url: info.linkedinUrl,
             domain: info.domain,
+            country: info.country,
             enriched_at: new Date().toISOString(),
           })
           .eq("id", companyRow.id);

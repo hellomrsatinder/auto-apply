@@ -70,7 +70,7 @@ export async function enrichCompanyNow(id: string) {
 
   const { data: company } = await supabase
     .from("companies")
-    .select("name, website, industry, team_size, linkedin_url, domain, career_page_url")
+    .select("name, website, industry, team_size, linkedin_url, domain, career_page_url, country")
     .eq("id", id)
     .maybeSingle();
   if (!company) throw new Error("Company not found.");
@@ -84,6 +84,7 @@ export async function enrichCompanyNow(id: string) {
   if (!company.team_size && info.teamSize) updates.team_size = info.teamSize;
   if (!company.linkedin_url && info.linkedinUrl) updates.linkedin_url = info.linkedinUrl;
   if (!company.domain && info.domain) updates.domain = info.domain;
+  if (!company.country && info.country) updates.country = info.country;
 
   if (!company.career_page_url && website) {
     const careerPageUrl = await guessCareerPageUrl(website);

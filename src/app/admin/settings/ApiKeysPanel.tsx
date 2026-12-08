@@ -34,9 +34,11 @@ export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
       <div>
         <h2 className="text-base font-semibold tracking-tight">Enrichment API keys</h2>
         <p className="mt-1 text-sm text-foreground/60">
-          Used by the scraper to fill in Industry, Team Size, Website, Company LinkedIn and Hiring Contact once per
+          Used by the scraper to fill in Industry, Team Size, Website, Country, Company LinkedIn and Hiring Contact once per
           company. Lookups only run for companies that haven&apos;t been enriched yet, capped at 25 new companies per
-          scraper run to control cost.
+          scraper run to control cost. Add several keys for the same provider to rotate through them automatically -
+          a key that comes back exhausted (401/403/429) is disabled on its own and the next active one is tried, in
+          the order they were added.
         </p>
       </div>
 
