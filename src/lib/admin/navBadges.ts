@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { NavItem } from "@/components/dashboard/nav";
 
@@ -7,8 +8,13 @@ const ENRICHMENT_PROVIDERS = ["clearbit", "apollo", "hunter"] as const;
 
 // System-health alerts (scraping failures, missing enrichment keys) -
 // separate from the workflow-queue badges below, and shown in their own
-// notifications panel rather than decorating a nav link.
-export async function getSystemAlerts(): Promise<SystemAlert[]> {
+// notifications panel rather than decorating a nav link. These power the
+// admin/manage sidebar and were previously re-fetched on every single
+// navigation (admin/manage layouts run on every page load) - cached for
+// 30s since a brand-new scrape failure showing up a few seconds late is
+// fine, but re-running these queries plus an O(n^2) similarity RPC on
+// every sidebar click was the biggest part of nav latency.
+async function fetchSystemAlerts(): Promise<SystemAlert[]> {
   const supabase = createAdminClient();
 
   const [{ data: badSources }, { data: keys }] = await Promise.all([
@@ -42,6 +48,10 @@ export async function getSystemAlerts(): Promise<SystemAlert[]> {
   return alerts;
 }
 
+export const getSystemAlerts = unstable_cache(fetchSystemAlerts, ["admin-system-alerts"], {
+  revalidate: 30,
+});
+
 export type AdminNavBadges = {
   pendingReviewJobs: number;
   pendingVerifications: number;
@@ -52,8 +62,11 @@ export type AdminNavBadges = {
 };
 
 // Real counts for things that genuinely need someone's attention - no
-// badge is shown for a count that's actually zero.
-export async function getAdminNavBadges(): Promise<AdminNavBadges> {
+// badge is shown for a count that's actually zero. find_duplicate_candidates
+// is an O(n^2) similarity self-join, so running all 6 of these on every
+// admin/manage navigation (see fetchSystemAlerts above) was expensive;
+// cached for the same reason.
+async function fetchAdminNavBadges(): Promise<AdminNavBadges> {
   const supabase = createAdminClient();
 
   const [
@@ -81,6 +94,10 @@ export async function getAdminNavBadges(): Promise<AdminNavBadges> {
     blogInReview: blogInReview ?? 0,
   };
 }
+
+export const getAdminNavBadges = unstable_cache(fetchAdminNavBadges, ["admin-nav-badges"], {
+  revalidate: 30,
+});
 
 // Only touches nav items that are actually present in `nav` - safe to
 // call with either the full admin sidebar or the single jobs-manager item.

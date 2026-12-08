@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { bulkReject, bulkSetStatus, markAsDuplicate } from "./actions";
 import QuickEditModal from "./QuickEditModal";
+import AddCompanyModal from "./AddCompanyModal";
 
 export type ManageJobRow = {
   id: string;
@@ -42,6 +43,8 @@ export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[];
   const [pending, startTransition] = useTransition();
   const [quickEditId, setQuickEditId] = useState<string | null>(null);
   const quickEditJob = jobs.find((j) => j.id === quickEditId) ?? null;
+  const [addCompanyId, setAddCompanyId] = useState<string | null>(null);
+  const addCompanyJob = jobs.find((j) => j.id === addCompanyId) ?? null;
 
   const allSelected = jobs.length > 0 && selected.size === jobs.length;
 
@@ -196,6 +199,14 @@ export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[];
                       )}
                     </div>
                   )}
+                  {!job.companyId && (
+                    <button
+                      onClick={() => setAddCompanyId(job.id)}
+                      className="mt-0.5 text-xs text-accent hover:underline"
+                    >
+                      + Add company details
+                    </button>
+                  )}
                 </td>
                 <td className="py-3 pr-4 text-foreground/70">
                   {job.hiringPersonName || job.hiringPersonEmail || job.hiringPersonLinkedin ? (
@@ -317,6 +328,14 @@ export default function ManageTable({ jobs, allSkills }: { jobs: ManageJobRow[];
           }}
           allSkills={allSkills}
           onClose={() => setQuickEditId(null)}
+        />
+      )}
+
+      {addCompanyJob && (
+        <AddCompanyModal
+          jobId={addCompanyJob.id}
+          companyName={addCompanyJob.company_name}
+          onClose={() => setAddCompanyId(null)}
         />
       )}
     </div>

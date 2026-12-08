@@ -121,6 +121,43 @@ export async function quickEditJob(
   revalidatePath("/manage");
 }
 
+// Many scraped jobs only ever get a free-text company_name - no row in
+// `companies`, so there's nothing to attach a website/career page to.
+// Links to an existing company by name when one already exists (so the
+// same employer doesn't end up with duplicate rows across jobs),
+// otherwise creates one from the submitted fields.
+export async function addCompanyDetails(jobId: string, formData: FormData) {
+  await requireJobsManager();
+  const supabase = createAdminClient();
+
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Company name is required.");
+
+  const { data: existing } = await supabase.from("companies").select("id").ilike("name", name).maybeSingle();
+
+  let companyId = existing?.id;
+  if (!companyId) {
+    const fields = {
+      name,
+      website: textOrNull(formData.get("website")),
+      career_page_url: textOrNull(formData.get("career_page_url")),
+      linkedin_url: textOrNull(formData.get("linkedin_url")),
+      industry: textOrNull(formData.get("industry")),
+      team_size: textOrNull(formData.get("team_size")),
+      country: textOrNull(formData.get("country")),
+    };
+    const { data, error } = await supabase.from("companies").insert(fields).select("id").single();
+    if (error) throw new Error(error.message);
+    companyId = data.id;
+  }
+
+  const { error: linkError } = await supabase.from("jobs").update({ company_id: companyId }).eq("id", jobId);
+  if (linkError) throw new Error(linkError.message);
+
+  revalidatePath("/manage");
+  revalidatePath(`/manage/${jobId}`);
+}
+
 export async function markAsDuplicate(keepId: string, duplicateId: string) {
   await requireJobsManager();
   const supabase = createAdminClient();
