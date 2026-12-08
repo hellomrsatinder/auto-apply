@@ -2,12 +2,25 @@ import { createHash } from "crypto";
 import Parser from "rss-parser";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enrichCompany, hasAnyActiveProviderKey } from "@/lib/enrichment/providers";
+import { guessCareerPageUrl } from "@/lib/enrichment/careerPage";
 
-type SourceStats = { fetched: number; inserted: number; updated: number; skipped: number; enriched: number };
+type SourceStats = {
+  fetched: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  enriched: number;
+  careerPagesGuessed: number;
+};
 
 // Enrichment providers are paid/metered - cap how many *new* companies
 // get looked up per scraper run, even if a feed brings in far more.
 const ENRICHMENT_MAX_PER_RUN = 25;
+
+// Career-page guessing is free but still a handful of outbound requests
+// per company - cap it the same way so one scrape run can't fan out
+// unbounded HTTP calls against other people's sites.
+const CAREER_PAGE_GUESS_MAX_PER_RUN = 25;
 
 // A job has to be missing from its source's feed this many consecutive
 // runs before we mark it expired - avoids expiring everything over one
@@ -100,7 +113,7 @@ function extractApplyUrl(text: string, excludeUrl: string) {
 async function findOrCreateCompany(supabase: ReturnType<typeof createAdminClient>, name: string) {
   const { data: existing } = await supabase
     .from("companies")
-    .select("id, enriched_at")
+    .select("id, enriched_at, website, career_page_url")
     .ilike("name", name)
     .maybeSingle();
   if (existing) return existing;
@@ -108,7 +121,7 @@ async function findOrCreateCompany(supabase: ReturnType<typeof createAdminClient
   const { data: created, error } = await supabase
     .from("companies")
     .insert({ name })
-    .select("id, enriched_at")
+    .select("id, enriched_at, website, career_page_url")
     .single();
   if (error) return null;
   return created;
@@ -458,7 +471,7 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
   const summary: Record<string, SourceStats> = {};
 
   for (const source of sources) {
-    const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0, enriched: 0 };
+    const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0, enriched: 0, careerPagesGuessed: 0 };
     summary[source.name] = stats;
     const startedAt = Date.now();
 
@@ -589,9 +602,12 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         await addContactEmailIfNew(supabase, companyRow.id, descriptionEmail);
       }
 
+      let currentWebsite = companyRow?.website ?? null;
+
       if (enrichmentAvailable && companyRow && !companyRow.enriched_at && stats.enriched < ENRICHMENT_MAX_PER_RUN) {
         stats.enriched += 1;
         const { company: info, contacts } = await enrichCompany(company);
+        currentWebsite = info.website ?? currentWebsite;
         await supabase
           .from("companies")
           .update({
@@ -613,6 +629,22 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
               source: c.source,
             })),
           );
+        }
+      }
+
+      // No API key needed for this one - just checks conventional paths
+      // off a website we already know, so it runs independently of
+      // whether any paid provider is configured.
+      if (
+        companyRow &&
+        currentWebsite &&
+        !companyRow.career_page_url &&
+        stats.careerPagesGuessed < CAREER_PAGE_GUESS_MAX_PER_RUN
+      ) {
+        stats.careerPagesGuessed += 1;
+        const careerPageUrl = await guessCareerPageUrl(currentWebsite);
+        if (careerPageUrl) {
+          await supabase.from("companies").update({ career_page_url: careerPageUrl }).eq("id", companyRow.id);
         }
       }
 
