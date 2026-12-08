@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
 
-const PROVIDERS = ["clearbit", "apollo", "hunter"] as const;
+const PROVIDERS = ["clearbit", "apollo", "hunter", "exa"] as const;
 type Provider = (typeof PROVIDERS)[number];
 
 function isProvider(value: string): value is Provider {
