@@ -7,6 +7,7 @@ const PROVIDERS = [
   { value: "clearbit", label: "Clearbit", hint: "Company industry, team size, LinkedIn" },
   { value: "apollo", label: "Apollo.io", hint: "Company data + hiring contacts (name, email, LinkedIn)" },
   { value: "hunter", label: "Hunter.io", hint: "Email finder, used as a fallback for contacts" },
+  { value: "exa", label: "Exa.ai", hint: "Web-search fallback for career page URL + HQ country" },
 ];
 
 export type ProviderKeyRow = {
@@ -38,7 +39,8 @@ export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
           company. Lookups only run for companies that haven&apos;t been enriched yet, capped at 25 new companies per
           scraper run to control cost. Add several keys for the same provider to rotate through them automatically -
           a key that comes back exhausted (401/403/429) is disabled on its own and the next active one is tried, in
-          the order they were added.
+          the order they were added. Exa.ai only runs as a last-resort fallback when the structured providers and the
+          free career-page guesser can&apos;t find a career page URL or HQ country.
         </p>
       </div>
 

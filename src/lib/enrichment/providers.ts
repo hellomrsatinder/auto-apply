@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type EnrichmentProvider = "clearbit" | "apollo" | "hunter";
+export type EnrichmentProvider = "clearbit" | "apollo" | "hunter" | "exa";
 
 export type CompanyEnrichment = {
   domain: string | null;
@@ -250,6 +250,77 @@ async function hunterContacts(domain: string): Promise<ContactEnrichment[]> {
   return []; // every key exhausted
 }
 
+const EXA_SEARCH_URL = "https://api.exa.ai/search";
+const EXA_ANSWER_URL = "https://api.exa.ai/answer";
+
+// Exa has no per-task endpoint - it's a general web-search/answer API,
+// so every call here rotates through the same active-key list, same as
+// the structured providers above.
+async function exaFetch(
+  url: string,
+  body: Record<string, unknown>,
+): Promise<{ results?: { url?: string }[]; answer?: string } | null> {
+  const keys = await getActiveApiKeys("exa");
+
+  for (const key of keys) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "x-api-key": key.api_key, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        if (EXHAUSTED_STATUSES.includes(res.status)) {
+          await disableApiKey(key.id);
+          continue; // try the next key
+        }
+        return null;
+      }
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+  return null; // every key exhausted, or none configured
+}
+
+function hostnameOf(website: string): string | null {
+  try {
+    return new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+// Last-resort fallback once the free path-guesser (careerPage.ts) comes
+// up empty - runs a web search instead of checking conventional paths,
+// so it also works for companies with no known website at all.
+export async function exaFindCareerPage(companyName: string, website: string | null): Promise<string | null> {
+  const domain = website ? hostnameOf(website) : null;
+  const data = await exaFetch(EXA_SEARCH_URL, {
+    query: domain ? `${companyName} careers page site:${domain}` : `${companyName} official careers page`,
+    numResults: 1,
+    type: "auto",
+  });
+  const url = data?.results?.[0]?.url;
+  return typeof url === "string" ? url : null;
+}
+
+// Last-resort fallback once Clearbit/Apollo can't confirm an HQ country.
+// Exa's /answer is a generated answer rather than a structured field, so
+// anything that isn't a short, confident country name is treated as no
+// answer - never a guess.
+async function exaFindCountry(companyName: string): Promise<string | null> {
+  const data = await exaFetch(EXA_ANSWER_URL, {
+    query: `What country is the company "${companyName}"'s headquarters located in? Reply with only the country name, nothing else.`,
+  });
+  const answer = typeof data?.answer === "string" ? data.answer.trim().replace(/\.$/, "") : null;
+  if (!answer || answer.length > 40 || /don't know|not sure|no information|unable to find|unknown/i.test(answer)) {
+    return null;
+  }
+  return answer;
+}
+
 // Best-effort, once-per-company enrichment. Returns null fields for
 // anything no provider could confirm - never a guess.
 export async function enrichCompany(
@@ -257,6 +328,7 @@ export async function enrichCompany(
 ): Promise<{ company: CompanyEnrichment; contacts: ContactEnrichment[] }> {
   const clearbit = await clearbitLookup(companyName);
   const apolloOrg = await apolloOrganizationLookup(companyName, clearbit?.domain ?? null);
+  const structuredCountry = clearbit?.country ?? apolloOrg?.country ?? null;
 
   const company: CompanyEnrichment = {
     domain: clearbit?.domain ?? apolloOrg?.domain ?? null,
@@ -264,7 +336,7 @@ export async function enrichCompany(
     teamSize: clearbit?.teamSize ?? apolloOrg?.teamSize ?? null,
     linkedinUrl: clearbit?.linkedinUrl ?? apolloOrg?.linkedinUrl ?? null,
     website: clearbit?.website ?? apolloOrg?.website ?? null,
-    country: clearbit?.country ?? apolloOrg?.country ?? null,
+    country: structuredCountry ?? (await exaFindCountry(companyName)),
   };
 
   let contacts: ContactEnrichment[] = [];

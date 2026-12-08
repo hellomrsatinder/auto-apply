@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
-import { enrichCompany } from "@/lib/enrichment/providers";
+import { enrichCompany, exaFindCareerPage } from "@/lib/enrichment/providers";
 import { guessCareerPageUrl } from "@/lib/enrichment/careerPage";
 
 function textOrNull(value: FormDataEntryValue | null) {
@@ -86,8 +86,9 @@ export async function enrichCompanyNow(id: string) {
   if (!company.domain && info.domain) updates.domain = info.domain;
   if (!company.country && info.country) updates.country = info.country;
 
-  if (!company.career_page_url && website) {
-    const careerPageUrl = await guessCareerPageUrl(website);
+  if (!company.career_page_url) {
+    const careerPageUrl =
+      (website ? await guessCareerPageUrl(website) : null) ?? (await exaFindCareerPage(company.name, website));
     if (careerPageUrl) updates.career_page_url = careerPageUrl;
   }
 

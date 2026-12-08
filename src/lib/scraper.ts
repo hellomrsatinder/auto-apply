@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import Parser from "rss-parser";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { enrichCompany, hasAnyActiveProviderKey } from "@/lib/enrichment/providers";
+import { enrichCompany, exaFindCareerPage, hasAnyActiveProviderKey } from "@/lib/enrichment/providers";
 import { guessCareerPageUrl } from "@/lib/enrichment/careerPage";
 
 type SourceStats = {
@@ -707,17 +707,14 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         }
       }
 
-      // No API key needed for this one - just checks conventional paths
-      // off a website we already know, so it runs independently of
-      // whether any paid provider is configured.
-      if (
-        companyRow &&
-        currentWebsite &&
-        !companyRow.career_page_url &&
-        stats.careerPagesGuessed < CAREER_PAGE_GUESS_MAX_PER_RUN
-      ) {
+      // First the free path-guesser (no API key, just checks conventional
+      // paths off a known website); only if that comes up empty - or no
+      // website is known at all - fall through to an Exa web search.
+      if (companyRow && !companyRow.career_page_url && stats.careerPagesGuessed < CAREER_PAGE_GUESS_MAX_PER_RUN) {
         stats.careerPagesGuessed += 1;
-        const careerPageUrl = await guessCareerPageUrl(currentWebsite);
+        const careerPageUrl =
+          (currentWebsite ? await guessCareerPageUrl(currentWebsite) : null) ??
+          (await exaFindCareerPage(company, currentWebsite));
         if (careerPageUrl) {
           await supabase.from("companies").update({ career_page_url: careerPageUrl }).eq("id", companyRow.id);
         }
