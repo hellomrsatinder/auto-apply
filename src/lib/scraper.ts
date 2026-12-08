@@ -400,6 +400,77 @@ async function fetchLinkedInItems(
   throw lastError ?? new Error("Failed to fetch feed");
 }
 
+// Adzuna needs two credentials (app_id and app_key), not the single
+// bearer token the generic path below sends - so, like Wellfound and
+// LinkedIn, it gets its own fetcher. A key here is entered as
+// "app_id:app_key" (source_api_keys only has one text field; split on
+// the first colon). The source's configured URL is the full search
+// endpoint *without* credentials, e.g.
+// https://api.adzuna.com/v1/api/jobs/us/search/1?what=remote&results_per_page=50 -
+// app_id/app_key get appended from the key on each attempt. Adzuna has
+// no "remote" filter of its own, so "what=remote" (or the existing
+// per-source keyword filter) is what actually narrows results - a
+// location.display_name on the result can still be a specific city, not
+// literally "Remote".
+//
+// Adzuna's free tier is for evaluation; their terms require a paid
+// commercial licence for "any use in a product or service that
+// generates revenue or leads" - this site runs ads, so confirm the
+// licensing situation with Adzuna before relying on this in production.
+async function fetchAdzunaItems(
+  supabase: ReturnType<typeof createAdminClient>,
+  url: string,
+  keys: { id: string; api_key: string }[],
+): Promise<NormalizedItem[]> {
+  if (keys.length === 0) throw new Error("Adzuna needs an API key (app_id:app_key) to fetch");
+  let lastError: Error | null = null;
+
+  for (const key of keys) {
+    const [appId, appKey] = key.api_key.split(":");
+    if (!appId || !appKey) {
+      lastError = new Error("Adzuna key must be formatted as app_id:app_key");
+      continue;
+    }
+
+    try {
+      const requestUrl = new URL(url);
+      requestUrl.searchParams.set("app_id", appId);
+      requestUrl.searchParams.set("app_key", appKey);
+      requestUrl.searchParams.set("content-type", "application/json");
+
+      const res = await fetch(requestUrl.toString());
+      if (!res.ok) throw new Error(`Status code ${res.status}`);
+      const data = (await res.json()) as { results?: Record<string, unknown>[] };
+
+      return (data.results ?? []).map((row) => {
+        const company = row.company as { display_name?: string } | undefined;
+        const location = row.location as { display_name?: string } | undefined;
+        const salaryMin = Number(row.salary_min) || 0;
+        const salaryMax = Number(row.salary_max) || 0;
+        return {
+          title: `${company?.display_name ?? "Unknown"}: ${String(row.title ?? "")}`,
+          link: String(row.redirect_url ?? ""),
+          pubDate: typeof row.created === "string" ? row.created : undefined,
+          contentSnippet: stripHtml(String(row.description ?? "")),
+          _salaryRange:
+            salaryMin > 0 && salaryMax > 0
+              ? `$${Math.round(salaryMin).toLocaleString()} - $${Math.round(salaryMax).toLocaleString()}`
+              : null,
+          _region: location?.display_name ?? null,
+        };
+      });
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Failed to fetch Adzuna jobs");
+      if (/Status code (401|403|429)/.test(lastError.message)) {
+        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
+        continue;
+      }
+      throw lastError;
+    }
+  }
+  throw lastError ?? new Error("Failed to fetch feed");
+}
+
 // Fetch one source URL, auto-detecting XML vs JSON, and rotating
 // through active API keys (if the source has any configured) when a
 // response looks like an auth/quota rejection. Keys that fail that way
@@ -416,6 +487,9 @@ async function fetchSourceItems(
   }
   if (hostname.endsWith("linkedin.com")) {
     return fetchLinkedInItems(supabase, keys);
+  }
+  if (hostname.endsWith("adzuna.com")) {
+    return fetchAdzunaItems(supabase, url, keys);
   }
 
   const attempts = keys.length > 0 ? keys : [null];
