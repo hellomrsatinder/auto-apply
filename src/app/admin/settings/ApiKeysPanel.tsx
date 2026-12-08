@@ -20,6 +20,40 @@ export type ProviderKeyRow = {
 };
 
 export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-base font-semibold tracking-tight">Enrichment API keys</h2>
+        <p className="mt-1 text-sm text-foreground/60">
+          Used by the scraper to fill in Industry, Team Size, Website, Country, Company LinkedIn and Hiring Contact
+          once per company. Lookups only run for companies that haven&apos;t been enriched yet, capped at 25 new
+          companies per scraper run to control cost. Add several keys to a connector to rotate through them
+          automatically - a key that comes back exhausted (401/403/429) is disabled on its own and the next active
+          one is tried, in the order they were added. Exa.ai only runs as a last-resort fallback when the other
+          connectors and the free career-page guesser can&apos;t find a career page URL or HQ country.
+        </p>
+      </div>
+
+      <div className="space-y-5">
+        {PROVIDERS.map((provider) => (
+          <ProviderSection
+            key={provider.value}
+            provider={provider}
+            keys={keys.filter((k) => k.provider === provider.value)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProviderSection({
+  provider,
+  keys,
+}: {
+  provider: { value: string; label: string; hint: string };
+  keys: ProviderKeyRow[];
+}) {
   const [pending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -31,38 +65,14 @@ export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-base font-semibold tracking-tight">Enrichment API keys</h2>
-        <p className="mt-1 text-sm text-foreground/60">
-          Used by the scraper to fill in Industry, Team Size, Website, Country, Company LinkedIn and Hiring Contact once per
-          company. Lookups only run for companies that haven&apos;t been enriched yet, capped at 25 new companies per
-          scraper run to control cost. Add several keys for the same provider to rotate through them automatically -
-          a key that comes back exhausted (401/403/429) is disabled on its own and the next active one is tried, in
-          the order they were added. Exa.ai only runs as a last-resort fallback when the structured providers and the
-          free career-page guesser can&apos;t find a career page URL or HQ country.
-        </p>
+    <div className="rounded-xl border border-black/[0.06] bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-sm font-semibold tracking-tight">{provider.label}</h3>
+        <p className="text-xs text-foreground/50">{provider.hint}</p>
       </div>
 
-      <form
-        ref={formRef}
-        action={handleSubmit}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-black/[0.06] bg-surface p-4 sm:grid-cols-[1fr_1fr_1fr_auto]"
-      >
-        <div>
-          <label className="mb-1 block text-xs font-medium text-foreground/50">Provider</label>
-          <select
-            name="provider"
-            required
-            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
-          >
-            {PROVIDERS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <form ref={formRef} action={handleSubmit} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <input type="hidden" name="provider" value={provider.value} />
         <div>
           <label className="mb-1 block text-xs font-medium text-foreground/50">Label (optional)</label>
           <input
@@ -93,34 +103,24 @@ export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
         </div>
       </form>
 
-      <div className="flex flex-wrap gap-2 text-xs text-foreground/50">
-        {PROVIDERS.map((p) => (
-          <span key={p.value} className="rounded-full bg-black/[0.03] px-2.5 py-1">
-            <span className="font-medium text-foreground/70">{p.label}:</span> {p.hint}
-          </span>
-        ))}
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border border-black/[0.06]">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-black/[0.06]">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-black/[0.06] text-xs uppercase tracking-wide text-foreground/40">
-              <th className="px-4 py-2 font-medium">Provider</th>
-              <th className="px-4 py-2 font-medium">Label</th>
-              <th className="px-4 py-2 font-medium">Key</th>
-              <th className="px-4 py-2 font-medium">Added</th>
-              <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 font-medium">Actions</th>
+              <th className="px-3 py-2 font-medium">Label</th>
+              <th className="px-3 py-2 font-medium">Key</th>
+              <th className="px-3 py-2 font-medium">Added</th>
+              <th className="px-3 py-2 font-medium">Status</th>
+              <th className="px-3 py-2 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
             {keys.map((k) => (
               <tr key={k.id} className="border-b border-black/[0.04] last:border-b-0">
-                <td className="px-4 py-2.5 capitalize">{k.provider}</td>
-                <td className="px-4 py-2.5 text-foreground/70">{k.label ?? "—"}</td>
-                <td className="px-4 py-2.5 font-mono text-foreground/70">{k.maskedKey}</td>
-                <td className="px-4 py-2.5 text-foreground/60">{new Date(k.createdAt).toLocaleDateString()}</td>
-                <td className="px-4 py-2.5">
+                <td className="px-3 py-2 text-foreground/70">{k.label ?? "—"}</td>
+                <td className="px-3 py-2 font-mono text-foreground/70">{k.maskedKey}</td>
+                <td className="px-3 py-2 text-foreground/60">{new Date(k.createdAt).toLocaleDateString()}</td>
+                <td className="px-3 py-2">
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                       k.isActive ? "bg-success-bg text-success-foreground" : "bg-slate-100 text-slate-600"
@@ -129,7 +129,7 @@ export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
                     {k.isActive ? "Active" : "Disabled"}
                   </span>
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-3 py-2">
                   <div className="flex items-center gap-1.5">
                     <button
                       disabled={pending}
@@ -151,8 +151,8 @@ export default function ApiKeysPanel({ keys }: { keys: ProviderKeyRow[] }) {
             ))}
             {keys.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-sm text-foreground/60">
-                  No API keys added yet.
+                <td colSpan={5} className="px-3 py-5 text-center text-sm text-foreground/60">
+                  No {provider.label} keys added yet.
                 </td>
               </tr>
             )}
