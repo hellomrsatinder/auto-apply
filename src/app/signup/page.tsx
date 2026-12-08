@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signUp } from "./actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export const metadata = { title: "Sign up" };
 
@@ -48,12 +49,12 @@ export default async function SignupPage({
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
           </div>
-          <button
-            type="submit"
+          <SubmitButton
+            pendingText="Creating account…"
             className="mt-1 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
           >
             Sign up
-          </button>
+          </SubmitButton>
         </form>
         <p className="mt-5 text-sm text-foreground/60">
           Every new account starts as a job seeker. Already have one?{" "}

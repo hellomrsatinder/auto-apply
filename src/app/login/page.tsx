@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signIn } from "./actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export const metadata = { title: "Log in" };
 
@@ -45,12 +46,12 @@ export default async function LoginPage({
             <input type="checkbox" name="remember" className="h-4 w-4 rounded border-black/20 accent-accent" />
             Remember me
           </label>
-          <button
-            type="submit"
+          <SubmitButton
+            pendingText="Logging in…"
             className="mt-1 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
           >
             Log in
-          </button>
+          </SubmitButton>
         </form>
         <p className="mt-5 text-sm text-foreground/60">
           No account yet?{" "}
