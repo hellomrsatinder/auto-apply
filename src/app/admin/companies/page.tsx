@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import DeleteCompanyButton from "./DeleteCompanyButton";
+import EditCompanyButton from "./EditCompanyButton";
 
 export const metadata = { title: "Admin · Companies" };
 
@@ -15,7 +16,7 @@ export default async function CompaniesPage({
   let query = supabase
     .from("companies")
     .select(
-      "id, name, website, career_page_url, linkedin_url, country, industry, team_size, enriched_at, recruiter_contacts(name, email)",
+      "id, name, website, career_page_url, linkedin_url, country, industry, team_size, verification_status, enriched_at, recruiter_contacts(name, email)",
     )
     .order("name");
   if (q) query = query.ilike("name", `%${q}%`);
@@ -67,6 +68,7 @@ export default async function CompaniesPage({
     country: string | null;
     industry: string | null;
     team_size: string | null;
+    verification_status: string;
     enriched_at: string | null;
     recruiter_contacts: { name: string | null; email: string | null }[] | null;
   };
@@ -228,6 +230,7 @@ export default async function CompaniesPage({
                   </td>
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-1.5">
+                      <EditCompanyButton company={c} />
                       <Link
                         href={`/admin/companies/${c.id}`}
                         className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
