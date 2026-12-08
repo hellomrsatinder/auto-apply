@@ -5,6 +5,7 @@ import { updateCompany } from "../actions";
 import ContactsPanel from "../ContactsPanel";
 import CompanyFields from "../CompanyFields";
 import DeleteCompanyButton from "../DeleteCompanyButton";
+import EnrichCompanyButton from "../EnrichCompanyButton";
 
 const STATUS_STYLE: Record<string, string> = {
   active: "bg-success-bg text-success-foreground",
@@ -49,7 +50,10 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             {company.enriched_at ? `Enriched ${new Date(company.enriched_at).toLocaleDateString()}` : "Not enriched yet"}
           </p>
         </div>
-        <DeleteCompanyButton id={company.id} name={company.name} redirectTo="/admin/companies" />
+        <div className="flex items-center gap-1.5">
+          <EnrichCompanyButton id={company.id} />
+          <DeleteCompanyButton id={company.id} name={company.name} redirectTo="/admin/companies" />
+        </div>
       </div>
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-black/[0.06] bg-white shadow-sm">

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
+import { enrichCompany } from "@/lib/enrichment/providers";
+import { guessCareerPageUrl } from "@/lib/enrichment/careerPage";
 
 function textOrNull(value: FormDataEntryValue | null) {
   const s = String(value ?? "").trim();
@@ -53,6 +55,76 @@ export async function updateCompany(id: string, formData: FormData) {
   revalidatePath(`/admin/companies/${id}`);
   revalidatePath("/admin/companies");
   revalidatePath("/manage");
+}
+
+// Looks up the company itself (by name, via the configured Clearbit/
+// Apollo/Hunter keys) - never a single job posting. The scraper already
+// does this automatically, but only once, the first time it sees a
+// brand-new company; this is the same lookup run on demand for a
+// company that already exists (manually added, or enriched before
+// keys were configured). Only fills fields the admin hasn't already
+// set, so it can never clobber a manual edit.
+export async function enrichCompanyNow(id: string) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  const { data: company } = await supabase
+    .from("companies")
+    .select("name, website, industry, team_size, linkedin_url, domain, career_page_url")
+    .eq("id", id)
+    .maybeSingle();
+  if (!company) throw new Error("Company not found.");
+
+  const { company: info, contacts } = await enrichCompany(company.name);
+  const website = company.website ?? info.website;
+
+  const updates: Record<string, string> = {};
+  if (!company.website && info.website) updates.website = info.website;
+  if (!company.industry && info.industry) updates.industry = info.industry;
+  if (!company.team_size && info.teamSize) updates.team_size = info.teamSize;
+  if (!company.linkedin_url && info.linkedinUrl) updates.linkedin_url = info.linkedinUrl;
+  if (!company.domain && info.domain) updates.domain = info.domain;
+
+  if (!company.career_page_url && website) {
+    const careerPageUrl = await guessCareerPageUrl(website);
+    if (careerPageUrl) updates.career_page_url = careerPageUrl;
+  }
+
+  if (Object.keys(updates).length > 0) {
+    const { error } = await supabase.from("companies").update(updates).eq("id", id);
+    if (error) throw new Error(error.message);
+  }
+
+  // Only add a contact if this company doesn't have one yet - repeated
+  // clicks (e.g. to pick up a newly-added provider key) shouldn't pile
+  // up duplicate contacts every time.
+  const { count: existingContacts } = await supabase
+    .from("recruiter_contacts")
+    .select("id", { count: "exact", head: true })
+    .eq("company_id", id);
+  const contactsToInsert = existingContacts && existingContacts > 0 ? [] : contacts;
+
+  if (contactsToInsert.length > 0) {
+    await supabase.from("recruiter_contacts").insert(
+      contactsToInsert.map((c) => ({
+        company_id: id,
+        name: c.name,
+        email: c.email,
+        linkedin_url: c.linkedinUrl,
+        source: c.source,
+      })),
+    );
+  }
+
+  await logAdminAction(adminId, "enrich_company", "company", id, {
+    ...updates,
+    contactsFound: contactsToInsert.length,
+  });
+  revalidatePath(`/admin/companies/${id}`);
+  revalidatePath("/admin/companies");
+  revalidatePath("/manage");
+
+  return { fieldsFound: Object.keys(updates).length, contactsFound: contactsToInsert.length };
 }
 
 export async function deleteCompany(id: string) {

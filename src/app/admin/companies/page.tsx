@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import DeleteCompanyButton from "./DeleteCompanyButton";
 import EditCompanyButton from "./EditCompanyButton";
+import EnrichCompanyButton from "./EnrichCompanyButton";
 
 export const metadata = { title: "Admin · Companies" };
 
@@ -231,6 +232,7 @@ export default async function CompaniesPage({
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-1.5">
                       <EditCompanyButton company={c} />
+                      <EnrichCompanyButton id={c.id} />
                       <Link
                         href={`/admin/companies/${c.id}`}
                         className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03]"
