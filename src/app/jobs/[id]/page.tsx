@@ -2,18 +2,27 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AdSlot from "@/components/AdSlot";
+import JobDescription from "@/components/JobDescription";
 import { applyToJob } from "./actions";
 import type { Job } from "@/lib/types";
+
+type JobWithCompany = Job & {
+  companies: {
+    website: string | null;
+    career_page_url: string | null;
+    recruiter_contacts: { email: string | null }[] | null;
+  } | null;
+};
 
 async function getJob(id: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("jobs")
-    .select("*")
+    .select("*, companies(website, career_page_url, recruiter_contacts(email))")
     .eq("id", id)
     .eq("status", "active")
     .maybeSingle();
-  return data as Job | null;
+  return data as unknown as JobWithCompany | null;
 }
 
 export async function generateMetadata({
@@ -42,6 +51,10 @@ export default async function JobDetailPage({
   const job = await getJob(id);
   if (!job) notFound();
 
+  const companyWebsite = job.companies?.website ?? null;
+  const careerPageUrl = job.companies?.career_page_url ?? null;
+  const contactEmail = job.companies?.recruiter_contacts?.find((c) => c.email)?.email ?? null;
+
   const jsonLd = {
     "@context": "https://schema.org/",
     "@type": "JobPosting",
@@ -53,6 +66,7 @@ export default async function JobDetailPage({
     hiringOrganization: {
       "@type": "Organization",
       name: job.company_name,
+      ...(companyWebsite ? { sameAs: companyWebsite } : {}),
     },
     jobLocationType: "TELECOMMUTE",
     applicantLocationRequirements: {
@@ -90,9 +104,30 @@ export default async function JobDetailPage({
         <AdSlot slot="job-detail-top" />
       </div>
 
-      <article className="prose prose-sm mt-6 max-w-none whitespace-pre-wrap">
-        {job.description}
+      <article className="prose prose-sm mt-6 max-w-none">
+        <JobDescription text={job.description} />
       </article>
+
+      {(companyWebsite || careerPageUrl || contactEmail) && (
+        <div className="mt-6 flex flex-wrap gap-3 rounded-lg border border-black/[0.06] bg-surface px-4 py-3 text-sm">
+          <span className="font-medium text-foreground/70">About {job.company_name}:</span>
+          {companyWebsite && (
+            <a href={companyWebsite} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+              Website ↗
+            </a>
+          )}
+          {careerPageUrl && (
+            <a href={careerPageUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+              Career page ↗
+            </a>
+          )}
+          {contactEmail && (
+            <a href={`mailto:${contactEmail}`} className="text-accent hover:underline">
+              {contactEmail}
+            </a>
+          )}
+        </div>
+      )}
 
       <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-black/[0.06] pt-6">
         {job.apply_method === "platform_form" ? (

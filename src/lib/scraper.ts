@@ -69,8 +69,29 @@ function splitTitle(raw: string) {
   };
 }
 
+// Collapsing every tag (including <p>/<br>/<li>) straight to a single
+// space used to flatten every description into one unbroken paragraph,
+// even though the source almost always has real structure. Converting
+// block-level boundaries to newlines (and list items to "- " lines)
+// first preserves that structure as plain text, which the frontend
+// then renders as actual paragraphs/headings/lists.
 function stripHtml(html: string) {
-  return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return html
+    .replace(/<li[^>]*>/gi, "\n- ")
+    .replace(/<\/(p|div|h[1-6]|ul|ol|tr)>/gi, "\n\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/gi, "'")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 // Extra keywords per seeded category name, since a job title rarely
