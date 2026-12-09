@@ -4,7 +4,7 @@ import type { NavItem } from "@/components/dashboard/nav";
 
 export type SystemAlert = { id: string; message: string; href: string; severity: "amber" | "red" };
 
-const ENRICHMENT_PROVIDERS = ["clearbit", "apollo", "hunter"] as const;
+const ENRICHMENT_PROVIDERS = ["peopledatalabs", "apollo", "hunter"] as const;
 
 // System-health alerts (scraping failures, missing enrichment keys) -
 // separate from the workflow-queue badges below, and shown in their own

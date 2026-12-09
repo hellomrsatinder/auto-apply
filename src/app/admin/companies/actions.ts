@@ -57,7 +57,7 @@ export async function updateCompany(id: string, formData: FormData) {
   revalidatePath("/manage");
 }
 
-// Looks up the company itself (by name, via the configured Clearbit/
+// Looks up the company itself (by name, via the configured People Data Labs/
 // Apollo/Hunter keys) - never a single job posting. The scraper already
 // does this automatically, but only once, the first time it sees a
 // brand-new company; this is the same lookup run on demand for a

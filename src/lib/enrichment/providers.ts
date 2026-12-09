@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type EnrichmentProvider = "clearbit" | "apollo" | "hunter" | "exa";
+export type EnrichmentProvider = "peopledatalabs" | "apollo" | "hunter" | "exa";
 
 export type CompanyEnrichment = {
   domain: string | null;
@@ -62,7 +62,10 @@ async function getActiveApiKeys(provider: EnrichmentProvider): Promise<{ id: str
   return data ?? [];
 }
 
-const EXHAUSTED_STATUSES = [401, 403, 429];
+// 402 added for People Data Labs, which returns it when an account's
+// credit limit is reached - the same "this key is used up" situation
+// as the other providers' 429.
+const EXHAUSTED_STATUSES = [401, 402, 403, 429];
 
 // Flips the key to inactive (shows as "Disabled" in Settings, same as
 // an admin toggling it off) so it's skipped on every future lookup
@@ -72,50 +75,44 @@ async function disableApiKey(id: string) {
   await supabase.from("provider_credentials").update({ is_active: false }).eq("id", id);
 }
 
-async function clearbitLookup(companyName: string): Promise<CompanyEnrichment | null> {
-  const keys = await getActiveApiKeys("clearbit");
+function titleCase(s: string): string {
+  return s.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// min_likelihood=6 tells PDL itself to respond 404 ("no match") rather
+// than a low-confidence guess, so we never have to second-guess a weak
+// match client-side - same "never guess" rule the other providers follow.
+async function peopleDataLabsLookup(companyName: string): Promise<CompanyEnrichment | null> {
+  const keys = await getActiveApiKeys("peopledatalabs");
   if (keys.length === 0) return null;
 
-  try {
-    // Autocomplete is Clearbit's free, keyless endpoint - only the
-    // company/find call below needs a key, so this only ever runs once
-    // regardless of how many keys are configured.
-    const suggestRes = await fetch(
-      `https://autocomplete.clearbit.com/v1/companies/suggest?query=${encodeURIComponent(companyName)}`,
-    );
-    if (!suggestRes.ok) return null;
-    const suggestions = (await suggestRes.json()) as { name: string; domain: string }[];
-    const match = suggestions.find((s) => normalize(s.name) === normalize(companyName));
-    if (!match) return null; // no confident match - never guess which company this is
-
-    for (const key of keys) {
-      const companyRes = await fetch(
-        `https://company.clearbit.com/v2/companies/find?domain=${encodeURIComponent(match.domain)}`,
-        { headers: { Authorization: `Bearer ${key.api_key}` } },
+  for (const key of keys) {
+    try {
+      const res = await fetch(
+        `https://api.peopledatalabs.com/v5/company/enrich?name=${encodeURIComponent(companyName)}&min_likelihood=6`,
+        { headers: { "X-Api-Key": key.api_key } },
       );
-      if (companyRes.ok) {
-        const company = await companyRes.json();
-        return {
-          domain: match.domain,
-          industry: company?.category?.industry ?? null,
-          teamSize: company?.metrics?.employeesRange ?? (company?.metrics?.employees ? String(company.metrics.employees) : null),
-          linkedinUrl: company?.linkedin?.handle ? `https://linkedin.com${company.linkedin.handle}` : null,
-          website: match.domain,
-          country: company?.geo?.country ?? null,
-        };
+      if (!res.ok) {
+        if (EXHAUSTED_STATUSES.includes(res.status)) {
+          await disableApiKey(key.id);
+          continue; // try the next key
+        }
+        return null; // includes 404 "no match" - not a key problem, don't bother trying more
       }
-      if (EXHAUSTED_STATUSES.includes(companyRes.status)) {
-        await disableApiKey(key.id);
-        continue; // try the next key
-      }
-      break; // some other failure (e.g. domain not found) - no point trying more keys
+      const data = await res.json();
+      return {
+        domain: typeof data?.website === "string" ? data.website : null,
+        industry: data?.industry ?? null,
+        teamSize: data?.size ?? (data?.employee_count ? String(data.employee_count) : null),
+        linkedinUrl: typeof data?.linkedin_url === "string" ? `https://${data.linkedin_url}` : null,
+        website: typeof data?.website === "string" ? data.website : null,
+        country: typeof data?.location?.country === "string" ? titleCase(data.location.country) : null,
+      };
+    } catch {
+      return null; // best-effort - never let a provider outage break the scraper
     }
-    // Still worth the domain/website we got for free from autocomplete,
-    // even if every key is exhausted or the find call otherwise failed.
-    return { domain: match.domain, industry: null, teamSize: null, linkedinUrl: null, website: match.domain, country: null };
-  } catch {
-    return null; // best-effort - never let a provider outage break the scraper
   }
+  return null; // every key exhausted
 }
 
 async function apolloOrganizationLookup(companyName: string, domain: string | null): Promise<CompanyEnrichment | null> {
@@ -306,7 +303,7 @@ export async function exaFindCareerPage(companyName: string, website: string | n
   return typeof url === "string" ? url : null;
 }
 
-// Last-resort fallback once Clearbit/Apollo can't confirm an HQ country.
+// Last-resort fallback once People Data Labs/Apollo can't confirm an HQ country.
 // Exa's /answer is a generated answer rather than a structured field, so
 // anything that isn't a short, confident country name is treated as no
 // answer - never a guess.
@@ -326,16 +323,16 @@ async function exaFindCountry(companyName: string): Promise<string | null> {
 export async function enrichCompany(
   companyName: string,
 ): Promise<{ company: CompanyEnrichment; contacts: ContactEnrichment[] }> {
-  const clearbit = await clearbitLookup(companyName);
-  const apolloOrg = await apolloOrganizationLookup(companyName, clearbit?.domain ?? null);
-  const structuredCountry = clearbit?.country ?? apolloOrg?.country ?? null;
+  const pdl = await peopleDataLabsLookup(companyName);
+  const apolloOrg = await apolloOrganizationLookup(companyName, pdl?.domain ?? null);
+  const structuredCountry = pdl?.country ?? apolloOrg?.country ?? null;
 
   const company: CompanyEnrichment = {
-    domain: clearbit?.domain ?? apolloOrg?.domain ?? null,
-    industry: clearbit?.industry ?? apolloOrg?.industry ?? null,
-    teamSize: clearbit?.teamSize ?? apolloOrg?.teamSize ?? null,
-    linkedinUrl: clearbit?.linkedinUrl ?? apolloOrg?.linkedinUrl ?? null,
-    website: clearbit?.website ?? apolloOrg?.website ?? null,
+    domain: pdl?.domain ?? apolloOrg?.domain ?? null,
+    industry: pdl?.industry ?? apolloOrg?.industry ?? null,
+    teamSize: pdl?.teamSize ?? apolloOrg?.teamSize ?? null,
+    linkedinUrl: pdl?.linkedinUrl ?? apolloOrg?.linkedinUrl ?? null,
+    website: pdl?.website ?? apolloOrg?.website ?? null,
     country: structuredCountry ?? (await exaFindCountry(companyName)),
   };
 

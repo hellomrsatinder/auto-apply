@@ -4,7 +4,7 @@ import { useRef, useTransition } from "react";
 import { addProviderKey, deleteProviderKey, setProviderKeyActive } from "./apiKeyActions";
 
 const PROVIDERS = [
-  { value: "clearbit", label: "Clearbit", hint: "Company industry, team size, LinkedIn" },
+  { value: "peopledatalabs", label: "People Data Labs", hint: "Company industry, team size, LinkedIn, HQ country" },
   { value: "apollo", label: "Apollo.io", hint: "Company data + hiring contacts (name, email, LinkedIn)" },
   { value: "hunter", label: "Hunter.io", hint: "Email finder, used as a fallback for contacts" },
   { value: "exa", label: "Exa.ai", hint: "Web-search fallback for career page URL + HQ country" },
