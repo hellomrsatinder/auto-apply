@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import AdSlot from "@/components/AdSlot";
 import JobDescription from "@/components/JobDescription";
 import { applyToJob } from "./actions";
@@ -51,6 +52,12 @@ export default async function JobDetailPage({
   const job = await getJob(id);
   if (!job) notFound();
 
+  // Fire-and-check, not fire-and-forget: Vercel can tear the function down
+  // the moment the response is ready, so this has to be awaited here (in
+  // the page itself, not inside getJob - generateMetadata calls getJob too,
+  // and would double-count every view otherwise).
+  await createAdminClient().rpc("increment_job_view_count", { job_id: job.id });
+
   const companyWebsite = job.companies?.website ?? null;
   const careerPageUrl = job.companies?.career_page_url ?? null;
   const contactEmail = job.companies?.recruiter_contacts?.find((c) => c.email)?.email ?? null;
@@ -98,6 +105,10 @@ export default async function JobDetailPage({
         {job.salary_range && (
           <p className="mt-1 font-medium text-foreground/80">{job.salary_range}</p>
         )}
+        {/* job.view_count was read before the increment above, so +1 reflects this view */}
+        <p className="mt-1 text-xs text-foreground/40">
+          {job.view_count + 1} view{job.view_count === 0 ? "" : "s"}
+        </p>
       </div>
 
       <div className="mt-6">
