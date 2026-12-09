@@ -34,7 +34,19 @@ const CAREER_PAGE_GUESS_MAX_PER_RUN = 25;
 // every remaining item and source, so every source reaches its own
 // status update. Skipped companies simply stay un-enriched and get
 // picked up on a later run.
-const RUN_DEADLINE_MS = 45_000;
+const RUN_DEADLINE_MS = 35_000;
+
+// Enrichment isn't actually the only way a run can blow the 60s budget -
+// a busy feed (RemoteOK alone has run 100+ items/day) costs several
+// sequential DB round-trips per item (duplicate check, company
+// find/create, job upsert, skill tagging) even with zero enrichment
+// calls, and that alone has been measured to take 100s+. Once this much
+// time has passed, stop processing further items/sources entirely this
+// run rather than let the platform kill the whole invocation mid-item -
+// whatever's left over just gets picked up on the next run (or sooner,
+// via the per-run source ordering below, which processes the stalest
+// source first).
+const HARD_DEADLINE_MS = 45_000;
 
 // A job has to be missing from its source's feed this many consecutive
 // runs before we mark it expired - avoids expiring everything over one
@@ -370,19 +382,21 @@ async function fetchLinkedInItems(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             urls: [LINKEDIN_REMOTE_SEARCH_URL],
-            // Measured against a real run: ~30 jobs took ~46s. Kept
-            // modest so this reliably finishes inside typical serverless
-            // function duration limits - raise cautiously, with the
-            // timeout below, if a bigger pull turns out to be needed.
-            limitPerSource: 25,
+            // Measured against a real run: ~30 jobs took ~46s, i.e. this
+            // fetch alone can eat nearly the whole serverless duration
+            // limit. That's fine when this source runs alone, but this
+            // fetch runs inside the same scraper invocation as 4 other
+            // sources sharing one time budget (see HARD_DEADLINE_MS in
+            // runScraper) - kept small enough that a typical run leaves
+            // real time for this source's own item processing plus
+            // whichever other sources come after it.
+            limitPerSource: 12,
             scrapeCompany: false,
             datePosted: "pastWeek",
           }),
-          // Apify's LinkedIn actor can take a while; this needs to stay
-          // under Vercel's function duration limit on whichever plan
-          // this is deployed on - a slow run fails the whole fetch
-          // rather than hanging indefinitely.
-          signal: AbortSignal.timeout(58_000),
+          // A slow run fails this fetch outright rather than silently
+          // consuming the rest of the shared time budget - see above.
+          signal: AbortSignal.timeout(30_000),
         },
       );
       if (!res.ok) throw new Error(`Status code ${res.status}`);
@@ -545,7 +559,12 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     .from("sources")
     .select("id, name, type, base_url, keywords, sync_interval_minutes, last_run_at")
     .eq("is_active", true)
-    .in("type", ["rss", "api", "scrape"]);
+    .in("type", ["rss", "api", "scrape"])
+    // Stalest (or never-run) source first - if the whole set can't fit in
+    // this invocation's time budget, whichever source gets cut this run
+    // is first in line next time, instead of the same source always
+    // landing last and never actually completing.
+    .order("last_run_at", { ascending: true, nullsFirst: true });
   if (sourceId) query = query.eq("id", sourceId);
 
   const { data: allSources, error: sourcesError } = await query;
@@ -560,6 +579,12 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
   const summary: Record<string, SourceStats> = {};
 
   for (const source of sources) {
+    // Out of budget - leave this (and every remaining) source's
+    // last_run_at/status untouched rather than start work we can't
+    // finish. It'll be picked up on the next invocation (and sorts to
+    // the front of it, per the ordering above).
+    if (Date.now() - runStartedAt >= HARD_DEADLINE_MS) break;
+
     const stats: SourceStats = { fetched: 0, inserted: 0, updated: 0, skipped: 0, enriched: 0, careerPagesGuessed: 0 };
     summary[source.name] = stats;
     const startedAt = Date.now();
@@ -595,6 +620,15 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
       continue;
     }
 
+    // A scrape-type source (e.g. LinkedIn via an Apify actor run) can have
+    // its *feed fetch itself* take 45s+ before a single item is even seen -
+    // measured directly, this has consumed the entire time budget on its
+    // own. Bail out before touching this source's row at all rather than
+    // write a "degraded - feed returned no items" status that would be
+    // flatly wrong (the feed fetch just succeeded) - same treatment as a
+    // source skipped outright above for being out of budget.
+    if (Date.now() - runStartedAt >= HARD_DEADLINE_MS) continue;
+
     const items = fetchedUrls.flat();
     const keywords: string[] = (source.keywords ?? []).map((k: string) => k.toLowerCase());
     // Every URL literally present in the feed this run, regardless of
@@ -614,6 +648,14 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     // of the run down with it before any source's row got updated.
     try {
       for (const item of items) {
+        // Stop taking on new items once the budget's gone - a busy feed's
+        // sequential per-item DB round-trips are themselves enough to blow
+        // the whole invocation's time limit, with no enrichment involved.
+        // Items not reached aren't added to seenHashes, so they'll each
+        // pick up one missed-scrape strike (bounded by
+        // EXPIRE_AFTER_MISSED_RUNS, same as a single flaky/empty fetch).
+        if (Date.now() - runStartedAt >= HARD_DEADLINE_MS) break;
+
         stats.fetched += 1;
 
         const link = item.link?.trim();
