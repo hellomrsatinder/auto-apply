@@ -27,7 +27,7 @@ export default function EnrichPendingButton({ pendingCount }: { pendingCount: nu
         disabled={pending}
         className="shrink-0 rounded-md border border-black/10 bg-white px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[0.03] disabled:opacity-50"
       >
-        {pending ? "Enriching…" : `Enrich pending (${pendingCount})`}
+        {pending ? "Enriching…" : `Enrich now (${pendingCount})`}
       </button>
       {result && <span className="text-xs text-foreground/60">{result}</span>}
     </span>
