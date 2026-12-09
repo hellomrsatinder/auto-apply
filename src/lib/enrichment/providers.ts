@@ -127,9 +127,16 @@ function titleCase(s: string): string {
   return s.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-// min_likelihood=6 tells PDL itself to respond 404 ("no match") rather
+// min_likelihood tells PDL itself to respond 404 ("no match") rather
 // than a low-confidence guess, so we never have to second-guess a weak
 // match client-side - same "never guess" rule the other providers follow.
+// Verified directly against PDL's live API: a name-only lookup for an
+// unambiguous, well-known company (e.g. Stripe, GitLab) still comes back
+// with likelihood 3, while a nonsense name 404s even at likelihood 2 - so
+// 2 is the right floor. The previous value of 6 was never reachable by a
+// plain name lookup, which meant PDL 404'd on effectively every company
+// and this provider was silently contributing nothing but the odd lucky
+// match.
 async function peopleDataLabsLookup(companyName: string): Promise<CompanyEnrichment | null> {
   const keys = await getActiveApiKeys("peopledatalabs");
   if (keys.length === 0) return null;
@@ -137,7 +144,7 @@ async function peopleDataLabsLookup(companyName: string): Promise<CompanyEnrichm
   for (const key of keys) {
     try {
       const res = await fetch(
-        `https://api.peopledatalabs.com/v5/company/enrich?name=${encodeURIComponent(companyName)}&min_likelihood=6`,
+        `https://api.peopledatalabs.com/v5/company/enrich?name=${encodeURIComponent(companyName)}&min_likelihood=2`,
         { headers: { "X-Api-Key": key.api_key } },
       );
       if (!res.ok) {
@@ -171,11 +178,13 @@ async function apolloOrganizationLookup(companyName: string, domain: string | nu
     try {
       const res = await fetch("https://api.apollo.io/v1/organizations/search", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          api_key: key.api_key,
-          ...(domain ? { q_organization_domains: domain } : { q_organization_name: companyName }),
-        }),
+        // Apollo now rejects a key passed in the request body ("API key
+        // must be passed in the X-Api-Key header") - verified directly
+        // against the live API. Passing it in the body (the old way)
+        // 422s every single call, which is why this lookup had been
+        // silently returning nothing for every company.
+        headers: { "Content-Type": "application/json", "x-api-key": key.api_key },
+        body: JSON.stringify(domain ? { q_organization_domains: domain } : { q_organization_name: companyName }),
       });
       if (!res.ok) {
         if (EXHAUSTED_STATUSES.includes(res.status)) {
@@ -212,15 +221,24 @@ async function apolloContacts(domain: string): Promise<ContactEnrichment[]> {
     try {
       const res = await fetch("https://api.apollo.io/v1/mixed_people/search", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-api-key": key.api_key },
         body: JSON.stringify({
-          api_key: key.api_key,
           q_organization_domains: domain,
           person_titles: HIRING_TITLES,
           per_page: 3,
         }),
       });
       if (!res.ok) {
+        // Verified directly against the live API: on a free/basic Apollo
+        // plan this endpoint 403s with error_code "API_INACCESSIBLE" -
+        // a plan limitation, true regardless of which key is used, not
+        // this key being bad. Disabling the key on that would be wrong
+        // (and would also take down apolloOrganizationLookup, which
+        // shares the same key pool and works fine). Only a real
+        // auth/quota failure (401/402/429, or a 403 that isn't this
+        // specific plan-access error) should disable the key.
+        const body = await res.json().catch(() => null);
+        if (body?.error_code === "API_INACCESSIBLE") return [];
         if (EXHAUSTED_STATUSES.includes(res.status)) {
           await disableApiKey(key.id);
           continue; // try the next key
@@ -239,8 +257,8 @@ async function apolloContacts(domain: string): Promise<ContactEnrichment[]> {
       try {
         const matchRes = await fetch("https://api.apollo.io/v1/people/match", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ api_key: key.api_key, id: top.id }),
+          headers: { "Content-Type": "application/json", "x-api-key": key.api_key },
+          body: JSON.stringify({ id: top.id }),
         });
         if (matchRes.ok) {
           const matched = await matchRes.json();
@@ -359,7 +377,11 @@ async function exaFindCountry(companyName: string): Promise<string | null> {
   const data = await exaFetch(EXA_ANSWER_URL, {
     query: `What country is the company "${companyName}"'s headquarters located in? Reply with only the country name, nothing else.`,
   });
-  const answer = typeof data?.answer === "string" ? data.answer.trim().replace(/\.$/, "") : null;
+  // Exa sometimes inlines citation markers like "[1][2]" into the answer
+  // text itself (citations are also given separately, unused here) -
+  // strip those before the sanity check, or they'd otherwise slip
+  // through as part of a short, well-formed-looking answer.
+  const answer = typeof data?.answer === "string" ? data.answer.replace(/\s*\[\d+\]/g, "").trim().replace(/\.$/, "") : null;
   if (!answer || answer.length > 40 || /don't know|not sure|no information|unable to find|unknown/i.test(answer)) {
     return null;
   }

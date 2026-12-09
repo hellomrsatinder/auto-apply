@@ -22,6 +22,20 @@ const ENRICHMENT_MAX_PER_RUN = 25;
 // unbounded HTTP calls against other people's sites.
 const CAREER_PAGE_GUESS_MAX_PER_RUN = 25;
 
+// The cron route this runs under has a hard maxDuration (a platform-level
+// kill no try/catch can intercept) - enrichment/career-page lookups are
+// real outbound network calls per company, and with 5 sources each
+// allowed up to 25+25 of them, a full run can easily blow past that
+// budget before even the first source's status gets written, which is
+// exactly why every source's last_run_at sat stale for days despite jobs
+// still coming in. Once this much wall-clock time has passed since the
+// run started, skip starting any further enrichment/career-page lookup -
+// the fast job upsert/skill-tagging work still runs to completion for
+// every remaining item and source, so every source reaches its own
+// status update. Skipped companies simply stay un-enriched and get
+// picked up on a later run.
+const RUN_DEADLINE_MS = 45_000;
+
 // A job has to be missing from its source's feed this many consecutive
 // runs before we mark it expired - avoids expiring everything over one
 // flaky/empty fetch.
@@ -524,6 +538,7 @@ async function fetchSourceItems(
 }
 
 export async function runScraper(sourceId?: string, opts: { force?: boolean } = {}) {
+  const runStartedAt = Date.now();
   const supabase = createAdminClient();
 
   let query = supabase
@@ -587,176 +602,211 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     // mismatch - "seen" means "still listed", not "ingested".
     const seenHashes = new Set<string>();
 
-    for (const item of items) {
-      stats.fetched += 1;
+    // Everything from here through the final status update is wrapped in
+    // one try/catch: a single bad item (e.g. an enrichment or career-page
+    // lookup throwing instead of returning null) must not abort this
+    // source's status update, and - since this all runs inside the outer
+    // `for (const source of sources)` loop with nothing else catching it -
+    // must not abort every *other* source in this run either. This is
+    // exactly what was silently happening: sources.last_run_at had been
+    // stuck for days even though jobs kept getting inserted, because one
+    // source's item loop was throwing partway through and taking the rest
+    // of the run down with it before any source's row got updated.
+    try {
+      for (const item of items) {
+        stats.fetched += 1;
 
-      const link = item.link?.trim();
-      const rawTitle = item.title?.trim();
-      if (!link || !rawTitle) {
-        stats.skipped += 1;
-        continue;
-      }
-
-      const hash = sourceHash(link);
-      seenHashes.add(hash);
-
-      const { company, title } = splitTitle(rawTitle);
-      const description = stripHtml(item.contentSnippet || item.content || "");
-      if (!description) {
-        stats.skipped += 1;
-        continue;
-      }
-
-      // Empty keyword list (the default) means "ingest everything" -
-      // otherwise the title or description must mention at least one.
-      if (keywords.length > 0) {
-        const haystack = `${title} ${description}`.toLowerCase();
-        if (!keywords.some((k) => haystack.includes(k))) {
+        const link = item.link?.trim();
+        const rawTitle = item.title?.trim();
+        if (!link || !rawTitle) {
           stats.skipped += 1;
           continue;
         }
-      }
 
-      const { data: existing } = await supabase
-        .from("jobs")
-        .select("id")
-        .eq("source_hash", hash)
-        .maybeSingle();
+        const hash = sourceHash(link);
+        seenHashes.add(hash);
 
-      const companyRow = await findOrCreateCompany(supabase, company);
-      const combinedText = `${title} ${description}`;
-      const descriptionEmail = extractEmail(description);
-      const descriptionApplyUrl = extractApplyUrl(description, link);
-
-      const { data: job, error } = await supabase
-        .from("jobs")
-        .upsert(
-          {
-            title,
-            description,
-            summary: summarize(description),
-            company_name: company,
-            company_id: companyRow?.id ?? null,
-            category_id: pickCategory(categories ?? [], combinedText),
-            salary_range: item._salaryRange ?? extractSalaryRange(combinedText),
-            // Only set when the source actually gives a region (Remote
-            // OK/Wellfound/LinkedIn do) - omitting the key on RSS sources
-            // leaves whatever an admin already set alone, instead of
-            // wiping it to null. Same reasoning for applicant count.
-            ...(item._region ? { region_restriction: item._region } : {}),
-            ...(item._applicantCount != null ? { applicant_count: item._applicantCount } : {}),
-            source_id: source.id,
-            external_url: link,
-            apply_url: item._applyUrl ?? descriptionApplyUrl ?? link,
-            apply_method: descriptionApplyUrl ? "external_link" : descriptionEmail ? "email" : "external_link",
-            location_type: "remote",
-            status: "active",
-            source_hash: hash,
-            last_seen_at: new Date().toISOString(),
-            missed_scrapes: 0,
-            posted_at: item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
-          },
-          { onConflict: "source_hash" },
-        )
-        .select("id")
-        .single();
-
-      if (error || !job) {
-        stats.skipped += 1;
-        continue;
-      }
-
-      if (existing) {
-        stats.updated += 1;
-      } else {
-        stats.inserted += 1;
-      }
-
-      if (descriptionEmail && companyRow) {
-        await addContactEmailIfNew(supabase, companyRow.id, descriptionEmail);
-      }
-
-      let currentWebsite = companyRow?.website ?? null;
-
-      if (enrichmentAvailable && companyRow && !companyRow.enriched_at && stats.enriched < ENRICHMENT_MAX_PER_RUN) {
-        stats.enriched += 1;
-        const { company: info, contacts } = await enrichCompany(company);
-        currentWebsite = info.website ?? currentWebsite;
-        await supabase
-          .from("companies")
-          .update({
-            industry: info.industry,
-            team_size: info.teamSize,
-            website: info.website,
-            linkedin_url: info.linkedinUrl,
-            domain: info.domain,
-            country: info.country,
-            enriched_at: new Date().toISOString(),
-          })
-          .eq("id", companyRow.id);
-        if (contacts.length > 0) {
-          await supabase.from("recruiter_contacts").insert(
-            contacts.map((c) => ({
-              company_id: companyRow.id,
-              name: c.name,
-              email: c.email,
-              linkedin_url: c.linkedinUrl,
-              source: c.source,
-            })),
-          );
+        const { company, title } = splitTitle(rawTitle);
+        const description = stripHtml(item.contentSnippet || item.content || "");
+        if (!description) {
+          stats.skipped += 1;
+          continue;
         }
-      }
 
-      // First the free path-guesser (no API key, just checks conventional
-      // paths off a known website); only if that comes up empty - or no
-      // website is known at all - fall through to an Exa web search.
-      if (companyRow && !companyRow.career_page_url && stats.careerPagesGuessed < CAREER_PAGE_GUESS_MAX_PER_RUN) {
-        stats.careerPagesGuessed += 1;
-        const careerPageUrl =
-          (currentWebsite ? await guessCareerPageUrl(currentWebsite) : null) ??
-          (await exaFindCareerPage(company, currentWebsite));
-        if (careerPageUrl) {
-          await supabase.from("companies").update({ career_page_url: careerPageUrl }).eq("id", companyRow.id);
+        // Empty keyword list (the default) means "ingest everything" -
+        // otherwise the title or description must mention at least one.
+        if (keywords.length > 0) {
+          const haystack = `${title} ${description}`.toLowerCase();
+          if (!keywords.some((k) => haystack.includes(k))) {
+            stats.skipped += 1;
+            continue;
+          }
         }
-      }
 
-      // Light keyword tagging against the known skill list.
-      const matched = (skills ?? []).filter((skill) => combinedText.toLowerCase().includes(skill.name.toLowerCase()));
-      if (matched.length > 0) {
-        await supabase
-          .from("job_skills")
+        const { data: existing } = await supabase
+          .from("jobs")
+          .select("id")
+          .eq("source_hash", hash)
+          .maybeSingle();
+
+        const companyRow = await findOrCreateCompany(supabase, company);
+        const combinedText = `${title} ${description}`;
+        const descriptionEmail = extractEmail(description);
+        const descriptionApplyUrl = extractApplyUrl(description, link);
+
+        const { data: job, error } = await supabase
+          .from("jobs")
           .upsert(
-            matched.map((skill) => ({ job_id: job.id, skill_id: skill.id })),
-            { onConflict: "job_id,skill_id" },
-          );
+            {
+              title,
+              description,
+              summary: summarize(description),
+              company_name: company,
+              company_id: companyRow?.id ?? null,
+              category_id: pickCategory(categories ?? [], combinedText),
+              salary_range: item._salaryRange ?? extractSalaryRange(combinedText),
+              // Only set when the source actually gives a region (Remote
+              // OK/Wellfound/LinkedIn do) - omitting the key on RSS sources
+              // leaves whatever an admin already set alone, instead of
+              // wiping it to null. Same reasoning for applicant count.
+              ...(item._region ? { region_restriction: item._region } : {}),
+              ...(item._applicantCount != null ? { applicant_count: item._applicantCount } : {}),
+              source_id: source.id,
+              external_url: link,
+              apply_url: item._applyUrl ?? descriptionApplyUrl ?? link,
+              apply_method: descriptionApplyUrl ? "external_link" : descriptionEmail ? "email" : "external_link",
+              location_type: "remote",
+              status: "active",
+              source_hash: hash,
+              last_seen_at: new Date().toISOString(),
+              missed_scrapes: 0,
+              posted_at: item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
+            },
+            { onConflict: "source_hash" },
+          )
+          .select("id")
+          .single();
+
+        if (error || !job) {
+          stats.skipped += 1;
+          continue;
+        }
+
+        if (existing) {
+          stats.updated += 1;
+        } else {
+          stats.inserted += 1;
+        }
+
+        if (descriptionEmail && companyRow) {
+          await addContactEmailIfNew(supabase, companyRow.id, descriptionEmail);
+        }
+
+        let currentWebsite = companyRow?.website ?? null;
+
+        if (
+          enrichmentAvailable &&
+          companyRow &&
+          !companyRow.enriched_at &&
+          stats.enriched < ENRICHMENT_MAX_PER_RUN &&
+          Date.now() - runStartedAt < RUN_DEADLINE_MS
+        ) {
+          stats.enriched += 1;
+          const { company: info, contacts } = await enrichCompany(company);
+          currentWebsite = info.website ?? currentWebsite;
+          await supabase
+            .from("companies")
+            .update({
+              industry: info.industry,
+              team_size: info.teamSize,
+              website: info.website,
+              linkedin_url: info.linkedinUrl,
+              domain: info.domain,
+              country: info.country,
+              enriched_at: new Date().toISOString(),
+            })
+            .eq("id", companyRow.id);
+          if (contacts.length > 0) {
+            await supabase.from("recruiter_contacts").insert(
+              contacts.map((c) => ({
+                company_id: companyRow.id,
+                name: c.name,
+                email: c.email,
+                linkedin_url: c.linkedinUrl,
+                source: c.source,
+              })),
+            );
+          }
+        }
+
+        // First the free path-guesser (no API key, just checks conventional
+        // paths off a known website); only if that comes up empty - or no
+        // website is known at all - fall through to an Exa web search.
+        if (
+          companyRow &&
+          !companyRow.career_page_url &&
+          stats.careerPagesGuessed < CAREER_PAGE_GUESS_MAX_PER_RUN &&
+          Date.now() - runStartedAt < RUN_DEADLINE_MS
+        ) {
+          stats.careerPagesGuessed += 1;
+          const careerPageUrl =
+            (currentWebsite ? await guessCareerPageUrl(currentWebsite) : null) ??
+            (await exaFindCareerPage(company, currentWebsite));
+          if (careerPageUrl) {
+            await supabase.from("companies").update({ career_page_url: careerPageUrl }).eq("id", companyRow.id);
+          }
+        }
+
+        // Light keyword tagging against the known skill list.
+        const matched = (skills ?? []).filter((skill) => combinedText.toLowerCase().includes(skill.name.toLowerCase()));
+        if (matched.length > 0) {
+          await supabase
+            .from("job_skills")
+            .upsert(
+              matched.map((skill) => ({ job_id: job.id, skill_id: skill.id })),
+              { onConflict: "job_id,skill_id" },
+            );
+        }
       }
-    }
 
-    // Anything this source previously scraped but didn't see this run
-    // gets a strike; three strikes and it's marked expired instead of
-    // sitting there "active" forever after it's actually gone.
-    try {
-      await supabase.rpc("mark_missed_scrapes", {
-        p_source_id: source.id,
-        p_seen_hashes: Array.from(seenHashes),
-        p_expire_after: EXPIRE_AFTER_MISSED_RUNS,
-      });
-    } catch {
-      // best-effort - never let expiry bookkeeping break the scrape
-    }
+      // Anything this source previously scraped but didn't see this run
+      // gets a strike; three strikes and it's marked expired instead of
+      // sitting there "active" forever after it's actually gone.
+      try {
+        await supabase.rpc("mark_missed_scrapes", {
+          p_source_id: source.id,
+          p_seen_hashes: Array.from(seenHashes),
+          p_expire_after: EXPIRE_AFTER_MISSED_RUNS,
+        });
+      } catch {
+        // best-effort - never let expiry bookkeeping break the scrape
+      }
 
-    const status = stats.fetched === 0 ? "degraded" : "healthy";
-    const error = stats.fetched === 0 ? "Feed returned no items" : null;
-    await supabase
-      .from("sources")
-      .update({
-        last_run_at: new Date().toISOString(),
-        status,
-        last_error: error,
-        last_run_stats: stats,
-      })
-      .eq("id", source.id);
-    await logSourceRun(supabase, source.id, stats, error, Date.now() - startedAt);
+      const status = stats.fetched === 0 ? "degraded" : "healthy";
+      const error = stats.fetched === 0 ? "Feed returned no items" : null;
+      await supabase
+        .from("sources")
+        .update({
+          last_run_at: new Date().toISOString(),
+          status,
+          last_error: error,
+          last_run_stats: stats,
+        })
+        .eq("id", source.id);
+      await logSourceRun(supabase, source.id, stats, error, Date.now() - startedAt);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unexpected error while processing items";
+      await supabase
+        .from("sources")
+        .update({
+          last_run_at: new Date().toISOString(),
+          status: "degraded",
+          last_error: message,
+          last_run_stats: stats,
+        })
+        .eq("id", source.id);
+      await logSourceRun(supabase, source.id, stats, message, Date.now() - startedAt);
+    }
   }
 
   return summary;

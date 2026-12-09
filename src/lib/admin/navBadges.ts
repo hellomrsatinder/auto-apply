@@ -17,9 +17,10 @@ const ENRICHMENT_PROVIDERS = ["peopledatalabs", "apollo", "hunter"] as const;
 async function fetchSystemAlerts(): Promise<SystemAlert[]> {
   const supabase = createAdminClient();
 
-  const [{ data: badSources }, { data: keys }] = await Promise.all([
+  const [{ data: badSources }, { data: keys }, { data: allKeys }] = await Promise.all([
     supabase.from("sources").select("id, name, status, last_error").in("status", ["down", "degraded"]),
     supabase.from("provider_credentials").select("provider").eq("is_active", true),
+    supabase.from("source_api_keys").select("source_id, status, sources(name)"),
   ]);
 
   const alerts: SystemAlert[] = [];
@@ -31,6 +32,33 @@ async function fetchSystemAlerts(): Promise<SystemAlert[]> {
       href: "/admin/sources",
       severity: s.status === "down" ? "red" : "amber",
     });
+  }
+
+  // A source with a pool of rotation keys only actually goes "down" once
+  // every single one is exhausted - by then there's zero lead time to react.
+  // Flagging it as soon as it's down to its last active key (but only for
+  // sources that were ever given more than one, so a single-key source
+  // doesn't alert on day one) gives a warning while there's still a buffer.
+  const bySource = new Map<string, { name: string; total: number; active: number }>();
+  for (const k of allKeys ?? []) {
+    const source = Array.isArray(k.sources) ? k.sources[0] : k.sources;
+    const entry = bySource.get(k.source_id) ?? { name: source?.name ?? "A source", total: 0, active: 0 };
+    entry.total += 1;
+    if (k.status === "active") entry.active += 1;
+    bySource.set(k.source_id, entry);
+  }
+  for (const [sourceId, entry] of bySource) {
+    if (entry.total > 1 && entry.active <= 1) {
+      alerts.push({
+        id: `key-pool-low-${sourceId}`,
+        message:
+          entry.active === 0
+            ? `"${entry.name}" has no active API keys left - add a new one`
+            : `"${entry.name}" is down to its last active API key - add more before it runs out`,
+        href: "/admin/sources",
+        severity: entry.active === 0 ? "red" : "amber",
+      });
+    }
   }
 
   const configured = new Set((keys ?? []).map((k) => k.provider));
