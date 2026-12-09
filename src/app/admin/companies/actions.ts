@@ -129,6 +129,79 @@ export async function enrichCompanyNow(id: string) {
   return { fieldsFound: Object.keys(updates).length, contactsFound: contactsToInsert.length };
 }
 
+// Runs inside a serverless function (same constraint as the scraper's own
+// cron route), so this is time-boxed the same way: process as many
+// never-enriched companies as fit in the budget and stop cleanly, rather
+// than risk the platform killing the request mid-batch. Whatever's left
+// just shows up again next time this is clicked, or gets picked up the
+// next time the scraper itself sees one of these companies.
+const BULK_ENRICH_DEADLINE_MS = 45_000;
+
+export async function enrichPendingCompanies() {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+  const startedAt = Date.now();
+
+  const { data: companies, error } = await supabase
+    .from("companies")
+    .select("id, name, website, career_page_url")
+    .is("enriched_at", null)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error) throw new Error(error.message);
+
+  let processed = 0;
+  let withData = 0;
+  let withCareerPage = 0;
+
+  for (const company of companies ?? []) {
+    if (Date.now() - startedAt >= BULK_ENRICH_DEADLINE_MS) break;
+    processed++;
+
+    const { company: info, contacts } = await enrichCompany(company.name);
+    await supabase
+      .from("companies")
+      .update({
+        industry: info.industry,
+        team_size: info.teamSize,
+        website: info.website,
+        linkedin_url: info.linkedinUrl,
+        domain: info.domain,
+        country: info.country,
+        enriched_at: new Date().toISOString(),
+      })
+      .eq("id", company.id);
+    if (info.website || info.industry) withData++;
+
+    if (contacts.length > 0) {
+      await supabase.from("recruiter_contacts").insert(
+        contacts.map((c) => ({
+          company_id: company.id,
+          name: c.name,
+          email: c.email,
+          linkedin_url: c.linkedinUrl,
+          source: c.source,
+        })),
+      );
+    }
+
+    if (!company.career_page_url) {
+      const website = info.website ?? company.website ?? null;
+      const careerPageUrl = (website ? await guessCareerPageUrl(website) : null) ?? (await exaFindCareerPage(company.name, website));
+      if (careerPageUrl) {
+        await supabase.from("companies").update({ career_page_url: careerPageUrl }).eq("id", company.id);
+        withCareerPage++;
+      }
+    }
+  }
+
+  await logAdminAction(adminId, "enrich_pending_companies", "company", null, { processed, withData, withCareerPage });
+  revalidatePath("/admin/companies");
+  revalidatePath("/manage");
+
+  return { processed, withData, withCareerPage };
+}
+
 export async function deleteCompany(id: string) {
   const { adminId } = await requireSuperAdmin();
   const supabase = createAdminClient();

@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import DeleteCompanyButton from "./DeleteCompanyButton";
 import EditCompanyButton from "./EditCompanyButton";
 import EnrichCompanyButton from "./EnrichCompanyButton";
+import EnrichPendingButton from "./EnrichPendingButton";
 
 export const metadata = { title: "Admin · Companies" };
 
@@ -85,12 +86,15 @@ export default async function CompaniesPage({
             other details here when a provider couldn&apos;t find them - it applies to every job from that company.
           </p>
         </div>
-        <Link
-          href="/admin/companies/new"
-          className="shrink-0 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
-        >
-          + Add company
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <EnrichPendingButton pendingCount={Math.max((totalCount ?? 0) - (enrichedCount ?? 0), 0)} />
+          <Link
+            href="/admin/companies/new"
+            className="shrink-0 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+          >
+            + Add company
+          </Link>
+        </div>
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

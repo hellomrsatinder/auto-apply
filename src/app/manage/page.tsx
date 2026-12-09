@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ManageTable, { type ManageJobRow } from "./ManageTable";
 import AdvancedFilters from "./AdvancedFilters";
+import RunScrapeButton from "./RunScrapeButton";
 
 const STATUSES = ["pending_review", "active", "expired", "flagged", "duplicate"];
 
@@ -230,12 +231,15 @@ export default async function ManageJobsPage({
             </Link>
           ))}
         </div>
-        <Link
-          href="/manage/new"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
-        >
-          + Add job
-        </Link>
+        <div className="flex items-center gap-2">
+          <RunScrapeButton />
+          <Link
+            href="/manage/new"
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+          >
+            + Add job
+          </Link>
+        </div>
       </div>
 
       <form
