@@ -7,20 +7,25 @@ import EnrichPendingButton from "./EnrichPendingButton";
 
 export const metadata = { title: "Admin · Companies" };
 
+const PAGE_SIZE = 50;
+
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; country?: string; industry?: string; enriched?: string }>;
+  searchParams: Promise<{ q?: string; country?: string; industry?: string; enriched?: string; page?: string }>;
 }) {
-  const { q, country, industry, enriched } = await searchParams;
+  const { q, country, industry, enriched, page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
   const supabase = createAdminClient();
 
   let query = supabase
     .from("companies")
     .select(
       "id, name, website, career_page_url, linkedin_url, country, industry, team_size, verification_status, enriched_at, recruiter_contacts(name, email)",
+      { count: "exact" },
     )
-    .order("name");
+    .order("name")
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (q) query = query.ilike("name", `%${q}%`);
   if (country) query = query.eq("country", country);
   if (industry) query = query.eq("industry", industry);
@@ -31,7 +36,7 @@ export default async function CompaniesPage({
   weekAgo.setDate(weekAgo.getDate() - 7);
 
   const [
-    { data: companies },
+    { data: companies, count: filteredCount },
     { data: countryRows },
     { data: industryRows },
     { count: totalCount },
@@ -60,6 +65,15 @@ export default async function CompaniesPage({
     { value: String(enrichedCount ?? 0), label: "Enriched" },
     { value: String(missingContactCount), label: "Missing hiring contact" },
   ];
+
+  const totalPages = Math.max(1, Math.ceil((filteredCount ?? 0) / PAGE_SIZE));
+  const qs = (overrides: Record<string, string | undefined>) => {
+    const merged = { q, country, industry, enriched, page: String(page), ...overrides };
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(merged)) if (v) sp.set(k, v);
+    const s = sp.toString();
+    return s ? `/admin/companies?${s}` : "/admin/companies";
+  };
 
   type CompanyRow = {
     id: string;
@@ -259,6 +273,30 @@ export default async function CompaniesPage({
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm text-foreground/60">
+          <p>
+            Page {page} of {totalPages} · {filteredCount ?? 0} companies
+          </p>
+          <div className="flex gap-2">
+            {page > 1 ? (
+              <Link href={qs({ page: String(page - 1) })} className="rounded-md border border-black/10 px-3 py-1.5 transition-colors hover:bg-black/[0.03]">
+                ← Previous
+              </Link>
+            ) : (
+              <span className="rounded-md border border-black/5 px-3 py-1.5 text-foreground/30">← Previous</span>
+            )}
+            {page < totalPages ? (
+              <Link href={qs({ page: String(page + 1) })} className="rounded-md border border-black/10 px-3 py-1.5 transition-colors hover:bg-black/[0.03]">
+                Next →
+              </Link>
+            ) : (
+              <span className="rounded-md border border-black/5 px-3 py-1.5 text-foreground/30">Next →</span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
