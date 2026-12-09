@@ -18,6 +18,54 @@ export type ContactEnrichment = {
   source: EnrichmentProvider;
 };
 
+export type KeyTestResult = { ok: boolean; detail: string };
+
+function statusDetail(status: number): string {
+  if (status === 401 || status === 403) return "Invalid key";
+  if (status === 402) return "Credit limit reached";
+  if (status === 429) return "Rate limited";
+  return `Unexpected response (${status})`;
+}
+
+// Checks one specific key against the cheapest endpoint each provider
+// has for confirming a key works - never the rotation list, since the
+// whole point here is testing exactly the key an admin clicked "Test"
+// on, not whichever one the rotation would pick.
+export async function testProviderKey(provider: EnrichmentProvider, apiKey: string): Promise<KeyTestResult> {
+  try {
+    if (provider === "apollo") {
+      const res = await fetch("https://api.apollo.io/v1/auth/health", { headers: { "x-api-key": apiKey } });
+      return res.ok ? { ok: true, detail: "Valid" } : { ok: false, detail: statusDetail(res.status) };
+    }
+    if (provider === "hunter") {
+      const res = await fetch(`https://api.hunter.io/v2/account?api_key=${encodeURIComponent(apiKey)}`);
+      return res.ok ? { ok: true, detail: "Valid" } : { ok: false, detail: statusDetail(res.status) };
+    }
+    if (provider === "peopledatalabs") {
+      // No free account/whoami endpoint - a name unlikely to match
+      // anything real still exercises auth without actually enriching
+      // (and billing for) a real company. A 404 here still means the
+      // key itself is valid.
+      const res = await fetch(
+        "https://api.peopledatalabs.com/v5/company/enrich?name=zzz-key-test-zzz&min_likelihood=10",
+        { headers: { "X-Api-Key": apiKey } },
+      );
+      if (res.ok || res.status === 404) return { ok: true, detail: "Valid" };
+      return { ok: false, detail: statusDetail(res.status) };
+    }
+    // exa - no free validation endpoint either; numResults: 1 keeps it
+    // to the smallest possible billable search.
+    const res = await fetch("https://api.exa.ai/search", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "test", numResults: 1 }),
+    });
+    return res.ok ? { ok: true, detail: "Valid" } : { ok: false, detail: statusDetail(res.status) };
+  } catch {
+    return { ok: false, detail: "Network error" };
+  }
+}
+
 const HIRING_TITLES = [
   "recruiter",
   "talent acquisition",

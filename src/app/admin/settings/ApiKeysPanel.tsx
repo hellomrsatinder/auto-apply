@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useTransition } from "react";
-import { addProviderKey, deleteProviderKey, setProviderKeyActive } from "./apiKeyActions";
+import { useRef, useState, useTransition } from "react";
+import { addProviderKey, deleteProviderKey, setProviderKeyActive, testProviderKeyById } from "./apiKeyActions";
+import type { KeyTestResult } from "@/lib/enrichment/providers";
 
 const PROVIDERS = [
   { value: "peopledatalabs", label: "People Data Labs", hint: "Company industry, team size, LinkedIn, HQ country" },
@@ -56,11 +57,30 @@ function ProviderSection({
 }) {
   const [pending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, KeyTestResult>>({});
 
   function handleSubmit(formData: FormData) {
     startTransition(async () => {
       await addProviderKey(formData);
       formRef.current?.reset();
+    });
+  }
+
+  function handleTest(id: string) {
+    setTestingId(id);
+    setTestResults((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    startTransition(async () => {
+      try {
+        const result = await testProviderKeyById(id);
+        setTestResults((prev) => ({ ...prev, [id]: result }));
+      } finally {
+        setTestingId(null);
+      }
     });
   }
 
@@ -133,6 +153,13 @@ function ProviderSection({
                   <div className="flex items-center gap-1.5">
                     <button
                       disabled={pending}
+                      onClick={() => handleTest(k.id)}
+                      className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03] disabled:opacity-50"
+                    >
+                      {testingId === k.id ? "Testing…" : "Test"}
+                    </button>
+                    <button
+                      disabled={pending}
                       onClick={() => startTransition(() => setProviderKeyActive(k.id, !k.isActive))}
                       className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03] disabled:opacity-50"
                     >
@@ -145,6 +172,15 @@ function ProviderSection({
                     >
                       Delete
                     </button>
+                    {testResults[k.id] && (
+                      <span
+                        className={`text-xs ${
+                          testResults[k.id].ok ? "text-success-foreground" : "text-danger-foreground"
+                        }`}
+                      >
+                        {testResults[k.id].ok ? "✓" : "✗"} {testResults[k.id].detail}
+                      </span>
+                    )}
                   </div>
                 </td>
               </tr>

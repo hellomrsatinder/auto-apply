@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
+import { testProviderKey, type KeyTestResult } from "@/lib/enrichment/providers";
 
 const PROVIDERS = ["peopledatalabs", "apollo", "hunter", "exa"] as const;
 type Provider = (typeof PROVIDERS)[number];
@@ -40,6 +41,22 @@ export async function setProviderKeyActive(id: string, isActive: boolean) {
   if (error) throw new Error(error.message);
   await logAdminAction(adminId, "set_provider_key_active", "provider_credentials", id, { isActive });
   revalidatePath("/admin/settings");
+}
+
+// Read-only - makes a real call to the provider with this one key (not
+// the rotation list) and reports whether it's actually valid, rather
+// than waiting to find out the next time a lookup runs. Nothing is
+// written to the audit trail since nothing changes.
+export async function testProviderKeyById(id: string): Promise<KeyTestResult> {
+  await requireSuperAdmin();
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("provider_credentials")
+    .select("provider, api_key")
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) throw new Error(error?.message ?? "Key not found.");
+  return testProviderKey(data.provider, data.api_key);
 }
 
 export async function deleteProviderKey(id: string) {
