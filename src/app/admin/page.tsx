@@ -18,6 +18,7 @@ const ICONS = {
   check: "M10 2 3 5v5c0 4 3 6.5 7 8 4-1.5 7-4 7-8V5l-7-3ZM7.5 10l1.8 1.8L13 8",
   alert: "M10 2 3 5v5c0 4 3 6.5 7 8 4-1.5 7-4 7-8V5l-7-3ZM10 7v4M10 13.5h.01",
   dollar: "M10 2v16M13.5 5.5c0-1.4-1.6-2.5-3.5-2.5S6.5 4.1 6.5 5.5 8.1 8 10 8s3.5 1.1 3.5 2.5-1.6 2.5-3.5 2.5-3.5-1.1-3.5-2.5",
+  eye: "M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6ZM10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
 };
 
 const STATUS_COLOR: Record<string, string> = {
@@ -143,6 +144,7 @@ export default async function AdminOverviewPage({
     duplicateCandidates,
     { data: reportRows },
     { data: needsAttention },
+    totalJobViews,
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "job_seeker"),
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "hiring_person"),
@@ -166,6 +168,7 @@ export default async function AdminOverviewPage({
       .eq("role", "hiring_person")
       .eq("company.verification_status", "pending")
       .limit(3),
+    supabase.rpc("total_job_views"),
   ]);
 
   const { data: sourceRows } = await supabase
@@ -238,6 +241,9 @@ export default async function AdminOverviewPage({
     { label: "Paying job seekers", value: String(activeSubs.data?.length ?? 0), icon: ICONS.users },
     { label: "Live jobs", value: String(jobsActive.count ?? 0), icon: ICONS.check },
     { label: "Scam rate, new posts", value: `${scamRate.toFixed(1)}%`, icon: ICONS.alert },
+    { label: "Total job views", value: Number(totalJobViews.data ?? 0).toLocaleString(), icon: ICONS.eye, filled: true },
+    { label: "Signed-up job seekers", value: String(jobSeekers.count ?? 0), icon: ICONS.users },
+    { label: "Signed-up hiring companies", value: String(hiringPersons.count ?? 0), icon: ICONS.users },
   ];
 
   const staffCount = (jobsManagers.count ?? 0) + (bloggers.count ?? 0) + (superAdmins.count ?? 0);

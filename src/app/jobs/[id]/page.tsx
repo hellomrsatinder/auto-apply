@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import AdSlot from "@/components/AdSlot";
@@ -56,7 +57,17 @@ export default async function JobDetailPage({
   // the moment the response is ready, so this has to be awaited here (in
   // the page itself, not inside getJob - generateMetadata calls getJob too,
   // and would double-count every view otherwise).
-  await createAdminClient().rpc("increment_job_view_count", { job_id: job.id });
+  const hdrs = await headers();
+  // x-forwarded-for can carry a client,proxy,proxy chain - the first entry
+  // is the actual visitor. x-vercel-ip-country is set by Vercel's edge
+  // network and is absent outside Vercel (e.g. local dev), left null there.
+  const viewerIp = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  const viewerCountry = hdrs.get("x-vercel-ip-country") || null;
+  const admin = createAdminClient();
+  await Promise.all([
+    admin.rpc("increment_job_view_count", { job_id: job.id }),
+    admin.from("job_views").insert({ job_id: job.id, ip: viewerIp, country: viewerCountry }),
+  ]);
 
   const companyWebsite = job.companies?.website ?? null;
   const careerPageUrl = job.companies?.career_page_url ?? null;

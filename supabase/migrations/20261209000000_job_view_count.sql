@@ -13,3 +13,5 @@ set search_path = public
 as $$
   update public.jobs set view_count = view_count + 1 where id = job_id;
 $$;
+
+grant execute on function public.increment_job_view_count(uuid) to service_role;
