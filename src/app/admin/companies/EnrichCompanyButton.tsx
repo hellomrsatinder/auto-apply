@@ -29,7 +29,7 @@ export default function EnrichCompanyButton({ id }: { id: string }) {
         disabled={pending}
         className="rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03] disabled:opacity-50"
       >
-        {pending ? "Enriching…" : "Enrich"}
+        {pending ? "Enriching…" : "Enrich now"}
       </button>
       {result && <span className="text-xs text-foreground/50">{result}</span>}
     </span>
