@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import AdSlot from "@/components/AdSlot";
-import TrustStrip from "@/components/home/TrustStrip";
 import CvScoreCard from "@/components/home/CvScoreCard";
 import JobMatchCard from "@/components/home/JobMatchCard";
 import ApplyQueueCard from "@/components/home/ApplyQueueCard";
@@ -15,7 +14,6 @@ import CopilotWalkthrough from "@/components/home/CopilotWalkthrough";
 import FeatureGrid from "@/components/home/FeatureGrid";
 import StatsBar from "@/components/home/StatsBar";
 import LearnAndGrow, { type LearnPost } from "@/components/home/LearnAndGrow";
-import Testimonials from "@/components/home/Testimonials";
 import FreeToolsSection from "@/components/home/FreeToolsSection";
 import HiringCta from "@/components/home/HiringCta";
 import { extractMaxSalaryValue } from "@/lib/salary";
@@ -247,8 +245,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <TrustStrip />
-
       {topPayingJobs.length > 0 && (
         <TopPayingBoard
           jobs={topPayingJobs}
@@ -270,7 +266,6 @@ export default async function Home() {
 
       <HowItWorks />
       <ComparisonTable />
-      <Testimonials />
       <FreeToolsSection />
       <HiringCta />
       <FAQSection />
