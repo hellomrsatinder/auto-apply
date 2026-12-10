@@ -9,8 +9,12 @@ export default function AdSlot({ slot }: { slot: string }) {
   if (!client) {
     if (process.env.NODE_ENV === "production") return null;
     return (
-      <div className="flex h-24 w-full items-center justify-center rounded-xl border border-dashed border-black/10 bg-surface text-xs text-foreground/40">
-        Ad slot ({slot}) - set NEXT_PUBLIC_ADSENSE_CLIENT_ID to enable
+      <div className="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-black/10 bg-surface px-4 text-center text-xs text-foreground/40">
+        <span className="font-semibold tracking-wide uppercase">Advertisement</span>
+        <span>
+          Ad unit ({slot}) · loads only after the visitor accepts cookies · set
+          NEXT_PUBLIC_ADSENSE_CLIENT_ID to enable
+        </span>
       </div>
     );
   }

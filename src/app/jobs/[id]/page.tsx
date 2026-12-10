@@ -106,20 +106,30 @@ export default async function JobDetailPage({
         </div>
       )}
 
-      <div className="animate-fade-in-up">
-        <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
-        <p className="mt-1 text-foreground/60">
-          {job.company_name} &middot;{" "}
-          <span className="capitalize">{job.location_type}</span>
-          {job.region_restriction ? ` (${job.region_restriction})` : ""}
-        </p>
-        {job.salary_range && (
-          <p className="mt-1 font-medium text-foreground/80">{job.salary_range}</p>
-        )}
-        {/* job.view_count was read before the increment above, so +1 reflects this view */}
-        <p className="mt-1 text-xs text-foreground/40">
-          {job.view_count + 1} view{job.view_count === 0 ? "" : "s"}
-        </p>
+      <div className="animate-fade-in-up flex items-start gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-base font-semibold text-accent">
+          {job.company_name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase())
+            .join("")}
+        </span>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+          <p className="mt-1 text-foreground/60">
+            {job.company_name} &middot;{" "}
+            <span className="capitalize">{job.location_type}</span>
+            {job.region_restriction ? ` (${job.region_restriction})` : ""}
+          </p>
+          {job.salary_range && (
+            <p className="mt-1 font-medium text-foreground/80">{job.salary_range}</p>
+          )}
+          {/* job.view_count was read before the increment above, so +1 reflects this view */}
+          <p className="mt-1 text-xs text-foreground/40">
+            {job.view_count + 1} view{job.view_count === 0 ? "" : "s"}
+          </p>
+        </div>
       </div>
 
       <div className="mt-6">
@@ -156,9 +166,9 @@ export default async function JobDetailPage({
           <form action={applyToJob.bind(null, job.id)}>
             <button
               type="submit"
-              className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+              className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
             >
-              Apply with one click
+              Quick apply
             </button>
           </form>
         ) : (
@@ -167,20 +177,28 @@ export default async function JobDetailPage({
               href={job.apply_url || job.external_url}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+              className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
             >
-              Apply on {job.apply_method === "email" ? "employer email" : "company site"}
+              Quick apply on {job.apply_method === "email" ? "employer email" : "company site"}
             </a>
             <form action={applyToJob.bind(null, job.id)}>
               <button
                 type="submit"
-                className="rounded-md border border-black/10 px-5 py-2.5 text-sm transition-colors hover:bg-black/[0.03]"
+                className="rounded-full border border-black/10 px-5 py-2.5 text-sm transition-colors hover:bg-black/[0.03]"
               >
                 Mark as applied
               </button>
             </form>
           </>
         )}
+        <a
+          href={job.external_url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="text-sm font-medium text-foreground/60 underline underline-offset-2 hover:text-foreground"
+        >
+          View original posting ↗
+        </a>
       </div>
     </div>
   );

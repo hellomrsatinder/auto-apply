@@ -17,7 +17,7 @@ export default function MobileNav({
   const isStaff = isSuperAdmin || isJobsManager;
 
   return (
-    <div className="sm:hidden">
+    <div className="lg:hidden">
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Toggle menu"
@@ -40,7 +40,35 @@ export default function MobileNav({
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
-              Browse jobs
+              Remote jobs
+            </Link>
+            <Link
+              href="/#how-it-works"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Features
+            </Link>
+            <Link
+              href="/blog"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Learn
+            </Link>
+            <Link
+              href="/signup"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              For employers
+            </Link>
+            <Link
+              href="/#faq"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              FAQ
             </Link>
             {isAuthed ? (
               <>
@@ -88,14 +116,14 @@ export default function MobileNav({
                   onClick={() => setOpen(false)}
                   className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
                 >
-                  Log in
+                  Sign in
                 </Link>
                 <Link
                   href="/signup"
                   onClick={() => setOpen(false)}
-                  className="mt-1 rounded-md bg-accent px-3 py-2 text-center font-medium text-accent-foreground"
+                  className="mt-1 rounded-full bg-accent px-3 py-2 text-center font-semibold text-accent-foreground"
                 >
-                  Sign up
+                  Start free
                 </Link>
               </>
             )}

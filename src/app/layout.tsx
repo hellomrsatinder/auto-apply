@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Poppins, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CookieBanner from "@/components/CookieBanner";
 import HideOnDashboard from "@/components/HideOnDashboard";
+import AnnouncementBar from "@/components/AnnouncementBar";
+import ConsentGatedAdScripts from "@/components/ConsentGatedAdScripts";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -32,14 +33,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
   return (
     <html
       lang="en"
       className={`${poppins.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col">
         <HideOnDashboard>
+          <AnnouncementBar />
           <Navbar />
         </HideOnDashboard>
         <main className="flex-1">{children}</main>
@@ -47,14 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <CookieBanner />
         </HideOnDashboard>
-        {adsenseClient && (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
-        )}
+        <ConsentGatedAdScripts adsenseClient={adsenseClient} metaPixelId={metaPixelId} />
       </body>
     </html>
   );

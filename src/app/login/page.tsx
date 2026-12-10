@@ -48,7 +48,7 @@ export default async function LoginPage({
           </label>
           <SubmitButton
             pendingText="Logging in…"
-            className="mt-1 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+            className="mt-1 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
           >
             Log in
           </SubmitButton>
