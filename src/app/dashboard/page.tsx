@@ -51,6 +51,13 @@ const METHOD_LABEL: Record<string, string> = {
   manual: "On company site",
 };
 
+const STAT_ICON_PATH: Record<string, string> = {
+  briefcase: "M3 7h18v12H3V7zm5-3h8v3H8V4z",
+  mic: "M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm6-3a6 6 0 0 1-12 0M12 20v-3",
+  bookmark: "M6 3h12v18l-6-4-6 4V3z",
+  x: "M6 6l12 12M18 6L6 18",
+};
+
 export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -60,7 +67,7 @@ export default async function DashboardPage() {
   const { role } = await getCurrentUser();
   if (role === "hiring_person") redirect("/dashboard/messages");
 
-  const [{ data: profile }, { data: applications }] = await Promise.all([
+  const [{ data: profile }, { data: applications }, { count: savedCount }] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, headline, location, resume_url, auto_apply_enabled")
@@ -71,6 +78,7 @@ export default async function DashboardPage() {
       .select("id, status, method, submitted_at, job_id, jobs ( id, title, company_name, category_id )")
       .eq("job_seeker_id", userData.user.id)
       .order("submitted_at", { ascending: false }),
+    supabase.from("saved_jobs").select("job_id", { count: "exact", head: true }).eq("job_seeker_id", userData.user.id),
   ]);
 
   const appliedJobIds = (applications ?? []).map((a) => a.job_id);
@@ -92,11 +100,12 @@ export default async function DashboardPage() {
   if (lastCategoryId) recommendedQuery = recommendedQuery.eq("category_id", lastCategoryId);
   const { data: recommended } = await recommendedQuery;
 
-  const counts = { submitted: 0, viewed: 0, shortlisted: 0, rejected: 0 };
+  const counts = { submitted: 0, viewed: 0, shortlisted: 0, interview: 0, rejected: 0 };
   for (const a of applications ?? []) {
     if (a.status === "submitted") counts.submitted++;
     else if (a.status === "viewed") counts.viewed++;
     else if (a.status === "shortlisted") counts.shortlisted++;
+    else if (a.status === "interview") counts.interview++;
     else if (a.status === "rejected" || a.status === "bounced" || a.status === "failed") counts.rejected++;
   }
 
@@ -113,10 +122,10 @@ export default async function DashboardPage() {
   const firstName = profile?.full_name?.split(" ")[0] ?? "there";
 
   const cards = [
-    { value: applications?.length ?? 0, label: "Applications sent", filled: true },
-    { value: counts.viewed, label: "Viewed by employer", filled: false },
-    { value: counts.shortlisted, label: "Shortlisted", filled: false },
-    { value: counts.rejected, label: "Not selected", filled: false },
+    { value: applications?.length ?? 0, label: "Applications sent", href: "/dashboard/applications", icon: "briefcase" as const, filled: true },
+    { value: counts.interview, label: "Interviews", href: "/dashboard/applications", icon: "mic" as const, filled: false },
+    { value: savedCount ?? 0, label: "Saved jobs", href: "/dashboard/queue", icon: "bookmark" as const, filled: false },
+    { value: counts.rejected, label: "Not selected", href: "/dashboard/applications", icon: "x" as const, filled: false },
   ];
 
   return (
@@ -130,16 +139,28 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {cards.map((c, i) => (
-          <div
+          <Link
             key={c.label}
+            href={c.href}
             style={{ animationDelay: `${i * 40}ms` }}
-            className={`animate-fade-in-up rounded-xl p-4 shadow-sm ${
-              c.filled ? "bg-accent text-white" : "border border-black/[0.06] bg-white"
+            className={`animate-fade-in-up flex items-center gap-3 rounded-xl p-4 shadow-sm transition-all hover:-translate-y-0.5 ${
+              c.filled ? "bg-accent text-white" : "border border-black/[0.06] bg-white hover:shadow-md"
             }`}
           >
-            <p className="text-2xl font-semibold tracking-tight">{c.value}</p>
-            <p className={`text-sm ${c.filled ? "text-white/80" : "text-foreground/60"}`}>{c.label}</p>
-          </div>
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                c.filled ? "bg-white/15" : "bg-accent-soft"
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={`h-5 w-5 ${c.filled ? "text-white" : "text-accent"}`}>
+                <path d={STAT_ICON_PATH[c.icon]} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div>
+              <p className="text-2xl font-semibold tracking-tight">{c.value}</p>
+              <p className={`text-sm ${c.filled ? "text-white/80" : "text-foreground/60"}`}>{c.label}</p>
+            </div>
+          </Link>
         ))}
       </div>
 
