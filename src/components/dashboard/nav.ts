@@ -73,13 +73,15 @@ export function getJobSeekerNav(badges: SeekerNavBadges = {}): NavItem[] {
   ];
 }
 
-export const HIRING_PERSON_NAV: NavItem[] = [{ href: "/dashboard/messages", label: "Messages", d: ICONS.mail }];
+export function getHiringPersonNav(badges: SeekerNavBadges = {}): NavItem[] {
+  return [{ href: "/dashboard/messages", label: "Messages", d: ICONS.mail, badge: badges.messages, badgeColor: "red" }];
+}
 
 export function getDashboardNav(role: UserRole | null, badges?: SeekerNavBadges): NavItem[] {
   if (role === "super_admin") return ADMIN_NAV;
   if (role === "jobs_manager") return [MANAGE_NAV_ITEM];
   if (role === "job_seeker") return getJobSeekerNav(badges);
-  if (role === "hiring_person") return HIRING_PERSON_NAV;
+  if (role === "hiring_person") return getHiringPersonNav(badges);
   return [];
 }
 
