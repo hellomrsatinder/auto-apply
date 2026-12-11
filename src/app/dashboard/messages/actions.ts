@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { generateText } from "@/lib/ai/providers";
+import { sendEmail } from "@/lib/email/resend";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -22,6 +26,53 @@ export async function sendMessage(conversationId: string, body: string) {
   if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/messages/${conversationId}`);
   revalidatePath("/dashboard/messages");
+
+  // Best-effort: the in-app notification is already written by the
+  // on_message_inserted trigger - this only adds an email on top for
+  // recipients who opted into it, and never blocks the reply on failure.
+  await notifyRecipientsByEmail(conversationId, userId, text).catch(() => {});
+}
+
+async function notifyRecipientsByEmail(conversationId: string, senderId: string, body: string) {
+  const admin = createAdminClient();
+  const { data: conversation } = await admin
+    .from("conversations")
+    .select("job_seeker_id, company_id")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (!conversation) return;
+
+  let recipientIds: string[];
+  if (senderId === conversation.job_seeker_id) {
+    const { data: hiringPeople } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("company_id", conversation.company_id)
+      .eq("role", "hiring_person");
+    recipientIds = (hiringPeople ?? []).map((p) => p.id);
+  } else {
+    recipientIds = [conversation.job_seeker_id];
+  }
+
+  for (const recipientId of recipientIds) {
+    const { data: pref } = await admin
+      .from("notification_preferences")
+      .select("email")
+      .eq("profile_id", recipientId)
+      .eq("event_type", "message")
+      .maybeSingle();
+    if (!pref?.email) continue;
+
+    const { data: authUser } = await admin.auth.admin.getUserById(recipientId);
+    const email = authUser?.user?.email;
+    if (!email) continue;
+
+    await sendEmail(
+      email,
+      "New message",
+      `<p>${body.slice(0, 280)}</p><p><a href="${SITE_URL}/dashboard/messages/${conversationId}">Reply</a></p>`,
+    );
+  }
 }
 
 // Best-effort rewrite of a draft message into clearer, more professional
