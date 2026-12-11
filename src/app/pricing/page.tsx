@@ -1,0 +1,109 @@
+import Link from "next/link";
+import PricingCards from "@/components/PricingCards";
+import JobAlertsBanner from "@/components/JobAlertsBanner";
+
+export const metadata = {
+  title: "Pricing for job seekers",
+  description: "Simple pricing for job seekers on Remotely Jobs.",
+};
+
+const COMPARE_ROWS: { feature: string; free: string; pro: string; preview?: boolean }[] = [
+  { feature: "Search every remote job", free: "✓", pro: "✓" },
+  { feature: "Jobs filtered to your country", free: "✓", pro: "✓" },
+  { feature: "Quick apply (you confirm each)", free: "✓", pro: "✓" },
+  { feature: "Job alerts", free: "Daily digest", pro: "Instant", preview: true },
+  { feature: "Match score per job", free: "5 a day", pro: "Unlimited", preview: true },
+  { feature: "Tailored CV & cover letter", free: "2 a month", pro: "Unlimited", preview: true },
+  { feature: "Interview Coach practice", free: "1 session", pro: "Unlimited", preview: true },
+  { feature: "Salary insights by country", free: "Basic", pro: "Full", preview: true },
+  { feature: "Ads", free: "On free pages", pro: "None" },
+];
+
+export default function PricingPage() {
+  return (
+    <div>
+      <div className="border-b border-black/[0.06] bg-white px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-5xl">
+          <nav className="mb-4 flex items-center gap-1.5 text-xs text-foreground/50">
+            <Link href="/" className="hover:text-accent">
+              Home
+            </Link>
+            <span>›</span>
+            <span className="text-foreground/70">Pricing</span>
+          </nav>
+          <span className="inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent uppercase">
+            Preview — not live yet
+          </span>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight">Simple pricing for job seekers</h1>
+          <p className="mt-2 max-w-xl text-sm text-foreground/60">
+            Start free. Upgrade when you want unlimited AI help. Applying to jobs is always free. Rows
+            marked (preview) describe features that don&apos;t exist yet — nothing here can actually be
+            purchased.
+          </p>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+        <PricingCards />
+
+        <div className="mt-10 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm">
+          <h2 className="px-6 pt-6 font-semibold text-foreground">Compare plans</h2>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-black/[0.06] text-xs font-semibold tracking-wide text-foreground/40 uppercase">
+                  <th className="px-6 py-2 font-medium">Feature</th>
+                  <th className="px-6 py-2 font-medium">Free</th>
+                  <th className="px-6 py-2 font-medium">Pro</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE_ROWS.map((row) => (
+                  <tr key={row.feature} className="border-b border-black/[0.04] last:border-0">
+                    <td className="px-6 py-3 text-foreground/80">
+                      {row.feature}
+                      {row.preview && <span className="ml-1.5 text-xs text-foreground/30">(preview)</span>}
+                    </td>
+                    <td className="px-6 py-3 text-foreground/70">{row.free}</td>
+                    <td className="px-6 py-3 font-medium text-accent">{row.pro}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
+          <h2 className="font-semibold text-foreground">Good to know</h2>
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-foreground/70">
+            <li>Once billing exists, Pro would renew automatically at the price shown until you cancel.</li>
+            <li>Prices would exclude VAT or sales tax where it applies — you&apos;d see the total before paying.</li>
+            <li>EU and UK customers would be able to cancel within 14 days for a full refund.</li>
+            <li>
+              Employers never charge you to apply, on any plan.{" "}
+              <a
+                href="mailto:help@remotelyjobs.example?subject=Someone%20asked%20me%20to%20pay%20to%20apply"
+                className="text-accent underline underline-offset-2 hover:no-underline"
+              >
+                Report anyone who asks
+              </a>
+              .
+            </li>
+          </ul>
+        </div>
+
+        <p className="mt-4 text-sm text-foreground/50">
+          Hiring?{" "}
+          <Link href="/signup" className="text-accent hover:underline">
+            Post a job free
+          </Link>
+          .
+        </p>
+
+        <div className="mt-10">
+          <JobAlertsBanner />
+        </div>
+      </div>
+    </div>
+  );
+}

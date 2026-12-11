@@ -7,6 +7,7 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("full_name") ?? "");
+  const location = String(formData.get("location") ?? "").trim();
 
   const supabase = await createClient();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -15,8 +16,11 @@ export async function signUp(formData: FormData) {
     email,
     password,
     options: {
-      data: { full_name: fullName },
-      emailRedirectTo: `${siteUrl}/auth/callback`,
+      // location is applied to the profile row in /auth/callback, once the
+      // confirmation flow gives us an authenticated session RLS will accept
+      // a profiles update from (handle_new_user only sets full_name/role).
+      data: { full_name: fullName, location: location || null },
+      emailRedirectTo: `${siteUrl}/auth/callback?next=/onboarding/role`,
     },
   });
 

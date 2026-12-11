@@ -43,6 +43,20 @@ export default function MobileNav({
               Remote jobs
             </Link>
             <Link
+              href="/companies"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Companies
+            </Link>
+            <Link
+              href="/salaries"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Salaries
+            </Link>
+            <Link
               href="/#how-it-works"
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
@@ -55,6 +69,13 @@ export default function MobileNav({
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
               Learn
+            </Link>
+            <Link
+              href="/pricing"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Pricing
             </Link>
             <Link
               href="/signup"

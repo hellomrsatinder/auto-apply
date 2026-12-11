@@ -35,6 +35,10 @@ export interface Company {
   website: string | null;
   logo_url: string | null;
   industry: string | null;
+  team_size: string | null;
+  linkedin_url: string | null;
+  career_page_url: string | null;
+  country: string | null;
   verification_status: "unverified" | "pending" | "verified";
   is_flagged: boolean;
   flag_reason: string | null;
@@ -98,6 +102,8 @@ export interface Job {
   expires_at: string | null;
   created_at: string;
   view_count: number;
+  applicant_count: number | null;
+  summary: string | null;
 }
 
 export interface Application {
