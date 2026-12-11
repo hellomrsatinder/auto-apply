@@ -221,7 +221,7 @@ export default function CopilotWalkthrough() {
           Everything between &ldquo;I need a remote job&rdquo; and &ldquo;I start Monday&rdquo;
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm text-foreground/50">
-          A preview of what we're building next — none of this is live yet.
+          A preview of what we&apos;re building next — none of this is live yet.
         </p>
       </div>
 
