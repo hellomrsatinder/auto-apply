@@ -1,10 +1,13 @@
 import Link from "next/link";
-import CookieSettingsLink from "./CookieSettingsLink";
 
 const LINKS = [
   { label: "Privacy policy", href: "/privacy" },
   { label: "Terms of use", href: "/terms" },
   { label: "Cookie policy & settings", href: "/cookies" },
+  { label: "Do not sell or share my info", href: "/do-not-sell-or-share" },
+  { label: "How we rank jobs", href: "/how-we-rank-jobs" },
+  { label: "Accessibility", href: "/accessibility" },
+  { label: "Trust & safety", href: "/trust-safety" },
 ];
 
 export default function LegalSidebar({ current, toc }: { current: string; toc: string[] }) {
@@ -23,27 +26,6 @@ export default function LegalSidebar({ current, toc }: { current: string; toc: s
               </Link>
             </li>
           ))}
-          <li>
-            <CookieSettingsLink
-              label="Do not sell or share my info"
-              className="block w-full rounded-md px-2 py-1.5 text-left text-foreground/70 hover:bg-black/[0.03]"
-            />
-          </li>
-          <li>
-            <Link href="/#faq" className="block rounded-md px-2 py-1.5 text-foreground/70 hover:bg-black/[0.03]">
-              How we rank jobs
-            </Link>
-          </li>
-          <li>
-            <Link href="/accessibility" className="block rounded-md px-2 py-1.5 text-foreground/70 hover:bg-black/[0.03]">
-              Accessibility
-            </Link>
-          </li>
-          <li>
-            <Link href="/trust-safety" className="block rounded-md px-2 py-1.5 text-foreground/70 hover:bg-black/[0.03]">
-              Trust &amp; safety
-            </Link>
-          </li>
         </ul>
         <p className="mt-2 px-2 text-xs text-foreground/50">
           Questions?{" "}

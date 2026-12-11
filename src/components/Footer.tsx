@@ -28,17 +28,36 @@ const TRUST_BADGES = [
   },
 ];
 
+const JOBS_OPEN_TO = [
+  { label: "Anywhere (worldwide)", href: "/jobs" },
+  { label: "United States", href: "/jobs?country=United+States" },
+  { label: "India", href: "/jobs?country=India" },
+  { label: "Brazil", href: "/jobs?country=Brazil" },
+  { label: "Philippines", href: "/jobs?country=Philippines" },
+];
+
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
   {
-    heading: "Product",
+    heading: "Job seekers",
     links: [
+      { label: "Browse remote jobs", href: "/jobs" },
+      { label: "Companies", href: "/companies" },
+      { label: "Top-paying jobs", href: "/jobs?sort=salary" },
       { label: "Job matches", href: "/#match" },
-      { label: "CV score", href: "/#fix-tailor" },
-      { label: "Apply queue", href: "/#apply-queue" },
-      { label: "Interview coach", href: "/#interview-coach" },
-      { label: "Browser extension", href: "/#apply-queue" },
+      { label: "CV builder", href: "/free-tools#cv-score" },
+      { label: "Interview coach", href: "/free-tools#interview" },
+      { label: "Job alerts", href: "/jobs" },
       { label: "Pricing", href: "/pricing" },
-      { label: "For employers", href: "/signup?as=hiring" },
+    ],
+  },
+  {
+    heading: "Employers",
+    links: [
+      { label: "Post a job", href: "/signup?as=hiring" },
+      { label: "Pricing for employers", href: "/pricing" },
+      { label: "Get verified", href: "/trust-safety#s4" },
+      { label: "Hiring remotely guide", href: "/blog" },
+      { label: "Employer help", href: "/contact" },
     ],
   },
   {
@@ -46,13 +65,29 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
     links: [{ label: "All remote jobs", href: "/jobs" }],
   },
   {
+    heading: "Jobs open to",
+    links: JOBS_OPEN_TO,
+  },
+  {
     heading: "Resources",
     links: [
       { label: "Career guides", href: "/blog" },
       { label: "Remote work news", href: "/blog" },
+      { label: "Salary insights", href: "/salaries" },
       { label: "Free tools", href: "/free-tools" },
       { label: "Help center", href: "/help" },
       { label: "Report a scam", href: `mailto:${SUPPORT_EMAIL}?subject=Reporting%20a%20job` },
+    ],
+  },
+  {
+    heading: "Company",
+    links: [
+      { label: "About us", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "How we check jobs", href: "/trust-safety#before-live" },
+      { label: "Trust & safety", href: "/trust-safety" },
+      { label: "Careers", href: "/careers" },
+      { label: "Press", href: "/press" },
     ],
   },
 ];
@@ -63,7 +98,7 @@ export default async function Footer() {
 
   return (
     <footer className="mt-auto bg-sidebar text-sidebar-foreground">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:grid-cols-6">
         <div className="col-span-2 sm:col-span-3 lg:col-span-1">
           <Link href="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-white">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent">
@@ -122,19 +157,23 @@ export default async function Footer() {
               <CookieSettingsLink className="transition-colors hover:text-white" />
             </li>
             <li>
-              <CookieSettingsLink
-                label="Do not sell or share my personal information"
-                className="transition-colors hover:text-white"
-              />
+              <Link href="/do-not-sell-or-share" className="transition-colors hover:text-white">
+                Do not sell or share my personal information
+              </Link>
             </li>
             <li>
-              <Link href="/#faq" className="transition-colors hover:text-white">
+              <Link href="/how-we-rank-jobs" className="transition-colors hover:text-white">
                 How we rank jobs
               </Link>
             </li>
             <li>
-              <Link href="/#faq" className="transition-colors hover:text-white">
+              <Link href="/accessibility" className="transition-colors hover:text-white">
                 Accessibility
+              </Link>
+            </li>
+            <li>
+              <Link href="/sitemap" className="transition-colors hover:text-white">
+                Sitemap
               </Link>
             </li>
           </ul>

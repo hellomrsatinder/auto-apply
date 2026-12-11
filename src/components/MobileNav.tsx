@@ -57,18 +57,11 @@ export default function MobileNav({
               Salaries
             </Link>
             <Link
-              href="/#how-it-works"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
-            >
-              Features
-            </Link>
-            <Link
               href="/blog"
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
-              Learn
+              Career guides
             </Link>
             <Link
               href="/pricing"
@@ -78,18 +71,11 @@ export default function MobileNav({
               Pricing
             </Link>
             <Link
-              href="/signup"
+              href="/signup?as=hiring"
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
               For employers
-            </Link>
-            <Link
-              href="/#faq"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
-            >
-              FAQ
             </Link>
             {isAuthed ? (
               <>
