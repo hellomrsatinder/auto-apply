@@ -347,7 +347,7 @@ async function exaFetch(
   return null; // every key exhausted, or none configured
 }
 
-function hostnameOf(website: string): string | null {
+export function hostnameOf(website: string): string | null {
   try {
     return new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname;
   } catch {
@@ -386,6 +386,28 @@ async function exaFindCountry(companyName: string): Promise<string | null> {
     return null;
   }
   return answer;
+}
+
+// Contacts only, for a company whose other fields are already on file (or
+// just don't matter here) - skips the company-info lookups enrichCompany()
+// does, so finding a contact for a company that's only missing a contact
+// doesn't re-spend PDL/Apollo org-lookup credits confirming data we already
+// have. Only falls back to a fresh company-info lookup to find a domain
+// when nothing on file gives us one.
+export async function findCompanyContacts(
+  companyName: string,
+  knownDomain: string | null,
+  knownWebsite: string | null,
+): Promise<ContactEnrichment[]> {
+  let domain = knownDomain ?? (knownWebsite ? hostnameOf(knownWebsite) : null);
+  if (!domain) {
+    const pdl = await peopleDataLabsLookup(companyName);
+    domain = pdl?.domain ?? (await apolloOrganizationLookup(companyName, null))?.domain ?? null;
+  }
+  if (!domain) return [];
+
+  const contacts = await apolloContacts(domain);
+  return contacts.length > 0 ? contacts : await hunterContacts(domain);
 }
 
 // Best-effort, once-per-company enrichment. Returns null fields for
