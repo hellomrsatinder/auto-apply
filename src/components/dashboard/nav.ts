@@ -1,6 +1,17 @@
 import type { UserRole } from "@/lib/types";
 
-export type NavItem = { href: string; label: string; d: string; badge?: number; badgeColor?: "amber" | "red" | "accent" };
+export type NavItem = {
+  href: string;
+  label: string;
+  d: string;
+  badge?: number;
+  badgeColor?: "amber" | "red" | "accent";
+  // Renders a group heading above this item - set it on the first item of
+  // a new group only, same as the mockup's "Find / Apply / Grow" sections.
+  section?: string;
+};
+
+export type SeekerNavBadges = { notifications?: number; queue?: number; messages?: number };
 
 const ICONS = {
   grid: "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z",
@@ -16,6 +27,12 @@ const ICONS = {
   sliders: "M4 4h12M4 10h12M4 16h12M6 2v4M11 8v4M8 14v4",
   globe: "M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM2 10h16M10 2c2 2.2 3 5 3 8s-1 5.8-3 8c-2-2.2-3-5-3-8s1-5.8 3-8Z",
   building: "M4 17V4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v13M4 17h11M4 17H2.5M15 17H17M7 6h1M11 6h1M7 9.5h1M11 9.5h1M7 13h1M11 13h1",
+  bell: "M5 8a5 5 0 0 1 10 0c0 2.5 1 3.5 1 4.5H4c0-1 1-2 1-4.5ZM8 15a2 2 0 0 0 4 0",
+  mail: "M3 5h14v10H3zM3 5l7 6 7-6",
+  mic: "M10 2a3 3 0 0 1 3 3v5a3 3 0 1 1-6 0V5a3 3 0 0 1 3-3ZM5 10a5 5 0 0 0 10 0M10 15v3M7 18h6",
+  book: "M3 5.5A1.5 1.5 0 0 1 4.5 4H10v12H4.5A1.5 1.5 0 0 0 3 17.5zM17 5.5A1.5 1.5 0 0 0 15.5 4H10v12h5.5a1.5 1.5 0 0 1 1.5 1.5z",
+  chart: "M4 16V9M10 16V4M16 16v-7M3 16h14",
+  inbox: "M3 8l1.8-4.5a1 1 0 0 1 .93-.63h8.54a1 1 0 0 1 .93.63L17 8M3 8v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M3 8h4.3l1 2h3.4l1-2H17",
 };
 
 export const ADMIN_NAV: NavItem[] = [
@@ -39,15 +56,30 @@ export const ADMIN_OTHER_VIEWS: NavItem[] = [
 
 export const MANAGE_NAV_ITEM: NavItem = { href: "/manage", label: "Manage jobs", d: ICONS.briefcase };
 
-export const JOB_SEEKER_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", d: ICONS.grid },
-  { href: "/jobs", label: "Find jobs", d: ICONS.search },
-];
+export function getJobSeekerNav(badges: SeekerNavBadges = {}): NavItem[] {
+  return [
+    { href: "/dashboard", label: "Dashboard", d: ICONS.grid },
+    { href: "/dashboard/notifications", label: "Notifications", d: ICONS.bell, badge: badges.notifications, badgeColor: "accent" },
+    { href: "/dashboard/matches", label: "Job matches", d: ICONS.search, section: "Find" },
+    { href: "/dashboard/salary", label: "Salary insights", d: ICONS.dollar },
+    { href: "/dashboard/alerts", label: "Job alerts", d: ICONS.rss },
+    { href: "/dashboard/cv", label: "CV & tailoring", d: ICONS.pencil, section: "Apply" },
+    { href: "/dashboard/queue", label: "Apply queue", d: ICONS.inbox, badge: badges.queue, badgeColor: "amber" },
+    { href: "/dashboard/applications", label: "Applications", d: ICONS.briefcase },
+    { href: "/dashboard/messages", label: "Messages", d: ICONS.mail, badge: badges.messages, badgeColor: "red" },
+    { href: "/dashboard/interview", label: "Interview Coach", d: ICONS.mic, section: "Grow" },
+    { href: "/dashboard/learn", label: "Learn", d: ICONS.book },
+    { href: "/dashboard/analytics", label: "Search analytics", d: ICONS.chart },
+  ];
+}
 
-export function getDashboardNav(role: UserRole | null): NavItem[] {
+export const HIRING_PERSON_NAV: NavItem[] = [{ href: "/dashboard/messages", label: "Messages", d: ICONS.mail }];
+
+export function getDashboardNav(role: UserRole | null, badges?: SeekerNavBadges): NavItem[] {
   if (role === "super_admin") return ADMIN_NAV;
   if (role === "jobs_manager") return [MANAGE_NAV_ITEM];
-  if (role === "job_seeker") return JOB_SEEKER_NAV;
+  if (role === "job_seeker") return getJobSeekerNav(badges);
+  if (role === "hiring_person") return HIRING_PERSON_NAV;
   return [];
 }
 

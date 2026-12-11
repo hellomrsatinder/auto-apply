@@ -119,22 +119,28 @@ export default function DashboardShell({
           {nav.map((item) => {
             const active = current?.href === item.href;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={`flex items-center gap-3.5 rounded-xl px-4 py-3 transition-colors ${
-                  active ? "bg-accent text-white" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon d={item.d} className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{item.label}</span>
-                {!!item.badge && (
-                  <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${BADGE_COLOR[item.badgeColor ?? "accent"]}`}>
-                    {item.badge}
-                  </span>
+              <div key={item.href}>
+                {item.section && (
+                  <p className="mb-1 mt-4 px-4 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/60 first:mt-0">
+                    {item.section}
+                  </p>
                 )}
-              </Link>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center gap-3.5 rounded-xl px-4 py-3 transition-colors ${
+                    active ? "bg-accent text-white" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <Icon d={item.d} className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{item.label}</span>
+                  {!!item.badge && (
+                    <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${BADGE_COLOR[item.badgeColor ?? "accent"]}`}>
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              </div>
             );
           })}
 
