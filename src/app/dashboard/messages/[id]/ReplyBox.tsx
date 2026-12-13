@@ -14,9 +14,15 @@ export default function ReplyBox({ conversationId }: { conversationId: string })
   function handleSend() {
     const body = text;
     setText("");
+    setNote(null);
     startTransition(async () => {
-      await sendMessage(conversationId, body);
-      router.refresh();
+      try {
+        await sendMessage(conversationId, body);
+        router.refresh();
+      } catch (e) {
+        setText(body);
+        setNote(e instanceof Error ? e.message : "Message failed to send - try again.");
+      }
     });
   }
 

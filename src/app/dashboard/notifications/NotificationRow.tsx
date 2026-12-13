@@ -19,7 +19,7 @@ export default function NotificationRow({ n }: { n: NotificationItem }) {
   const unread = !n.read_at;
 
   function handleOpen() {
-    if (unread) startTransition(() => markNotificationRead(n.id));
+    if (unread) startTransition(() => markNotificationRead(n.id).catch(() => {}));
   }
 
   const content = (

@@ -11,6 +11,7 @@ export default function QueueList({ jobs }: { jobs: QueueJob[] }) {
   const [checked, setChecked] = useState<Set<string>>(new Set(jobs.map((j) => j.id)));
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function toggle(id: string) {
     setChecked((prev) => {
@@ -23,10 +24,26 @@ export default function QueueList({ jobs }: { jobs: QueueJob[] }) {
 
   function handleSend() {
     const ids = [...checked];
+    setError(null);
     startTransition(async () => {
-      const { sent } = await sendApplications(ids);
-      setResult(`Sent ${sent} application${sent === 1 ? "" : "s"}.`);
-      router.refresh();
+      try {
+        const { sent } = await sendApplications(ids);
+        setResult(`Sent ${sent} application${sent === 1 ? "" : "s"}.`);
+        router.refresh();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Something went wrong.");
+      }
+    });
+  }
+
+  function handleRemove(id: string) {
+    setError(null);
+    startTransition(async () => {
+      try {
+        await removeFromQueue(id);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Something went wrong.");
+      }
     });
   }
 
@@ -54,7 +71,7 @@ export default function QueueList({ jobs }: { jobs: QueueJob[] }) {
             </div>
             <button
               disabled={pending}
-              onClick={() => startTransition(() => removeFromQueue(j.id))}
+              onClick={() => handleRemove(j.id)}
               className="shrink-0 rounded-md border border-black/10 px-2 py-1 text-xs transition-colors hover:bg-black/[0.03] disabled:opacity-50"
             >
               Remove
@@ -73,6 +90,7 @@ export default function QueueList({ jobs }: { jobs: QueueJob[] }) {
         </button>
         {result && <span className="text-sm text-foreground/60">{result}</span>}
       </div>
+      {error && <p className="mt-1 text-xs text-danger-foreground">{error}</p>}
     </div>
   );
 }

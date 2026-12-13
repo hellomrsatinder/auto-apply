@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { setNotificationPreference } from "./actions";
 
 export default function PreferenceToggle({
@@ -13,13 +13,27 @@ export default function PreferenceToggle({
   checked: boolean;
 }) {
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
   return (
-    <input
-      type="checkbox"
-      defaultChecked={checked}
-      disabled={pending}
-      onChange={(e) => startTransition(() => setNotificationPreference(eventType, channel, e.target.checked))}
-      className="h-4 w-4"
-    />
+    <span>
+      <input
+        type="checkbox"
+        defaultChecked={checked}
+        disabled={pending}
+        onChange={(e) => {
+          setError(null);
+          startTransition(async () => {
+            try {
+              await setNotificationPreference(eventType, channel, e.target.checked);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Something went wrong.");
+            }
+          });
+        }}
+        className="h-4 w-4"
+      />
+      {error && <span className="ml-1 text-xs text-danger-foreground">{error}</span>}
+    </span>
   );
 }

@@ -12,12 +12,24 @@ export default function SkillsEditor({
 }) {
   const [pending, startTransition] = useTransition();
   const [selected, setSelected] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const mySkillIds = new Set(mySkills.map((s) => s.id));
   const available = allSkills.filter((s) => !mySkillIds.has(s.id));
 
+  function run(action: () => Promise<void>) {
+    setError(null);
+    startTransition(async () => {
+      try {
+        await action();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Something went wrong.");
+      }
+    });
+  }
+
   function handleAdd() {
     if (!selected) return;
-    startTransition(() => addSkill(selected));
+    run(() => addSkill(selected));
     setSelected("");
   }
 
@@ -29,7 +41,7 @@ export default function SkillsEditor({
             {s.name}
             <button
               disabled={pending}
-              onClick={() => startTransition(() => removeSkill(s.id))}
+              onClick={() => run(() => removeSkill(s.id))}
               className="text-foreground/40 hover:text-danger-foreground"
               aria-label={`Remove ${s.name}`}
             >
@@ -56,6 +68,7 @@ export default function SkillsEditor({
           Add
         </button>
       </div>
+      {error && <p className="mt-1 text-xs text-danger-foreground">{error}</p>}
     </div>
   );
 }
