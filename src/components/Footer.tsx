@@ -54,9 +54,9 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
     heading: "Employers",
     links: [
       { label: "Post a job", href: "/signup?as=hiring" },
-      { label: "Pricing for employers", href: "/pricing" },
-      { label: "Get verified", href: "/trust-safety#s4" },
-      { label: "Hiring remotely guide", href: "/blog" },
+      { label: "Pricing for employers", href: "/pricing/employers" },
+      { label: "Get verified", href: "/get-verified" },
+      { label: "Hiring remotely guide", href: "/blog/the-guide-to-hiring-remotely" },
       { label: "Employer help", href: "/contact" },
     ],
   },
@@ -199,6 +199,13 @@ export default async function Footer() {
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-5 text-sm sm:px-6">
           &copy; {new Date().getFullYear()} Remotely Jobs. Remote jobs only.
+        </p>
+        <p className="mx-auto max-w-6xl px-4 pb-5 text-xs text-sidebar-foreground/50 sm:px-6">
+          Remotely Jobs is a job platform, not an employer or recruitment agency, and doesn&apos;t
+          guarantee interviews or offers. Jobs from partner feeds link back to the original
+          posting. Sponsored listings are always labelled — today they&apos;re set by us directly,
+          not purchased. Salaries shown are the ranges employers posted. Company names appear as
+          job sources and don&apos;t imply endorsement.
         </p>
       </div>
     </footer>

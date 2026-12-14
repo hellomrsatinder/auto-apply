@@ -60,6 +60,100 @@ function sourceHash(externalUrl: string) {
 // WeWorkRemotely (and several other boards) title their RSS items
 // "Company Name: Job Title". Fall back to the whole string as the
 // title with an "Unknown" company when that pattern isn't present.
+// Some upstream sources serve UTF-8 text that's been mis-decoded as
+// Latin-1 somewhere in their own pipeline before it reaches us - e.g. a
+// real em dash arrives as three separate codepoints instead of one. The
+// giveaway is raw C1 control characters (codepoints 128-159) in the
+// text, which real prose never contains. Round-tripping through Latin-1
+// then UTF-8 losslessly recovers the original text; bail out if that
+// round-trip isn't valid UTF-8 (the replacement character, codepoint
+// 65533, shows up), so already-correct text is never touched.
+// A corrupted run looks like a valid UTF-8 lead byte (codepoints 194-244,
+// decoded as Latin-1) immediately followed by 1-3 bytes in the UTF-8
+// continuation range (codepoints 128-191). Only that localized run gets
+// round-tripped through Latin-1 then UTF-8 - never the whole string - so
+// a genuine, correctly-encoded character elsewhere in the same text (say
+// an actual accented letter) is never touched, even if some other part of
+// the same description really is corrupted.
+function isUtf8LeadByteCode(code: number): boolean {
+  return code >= 194 && code <= 244;
+}
+
+function isUtf8ContinuationByteCode(code: number): boolean {
+  return code >= 128 && code <= 191;
+}
+
+function repairMojibake(text: string): string {
+  let result = "";
+  let i = 0;
+  while (i < text.length) {
+    const code = text.charCodeAt(i);
+    if (isUtf8LeadByteCode(code)) {
+      let j = i + 1;
+      while (j < text.length && j < i + 4 && isUtf8ContinuationByteCode(text.charCodeAt(j))) j++;
+      if (j > i + 1) {
+        const run = text.slice(i, j);
+        const repairedRun = Buffer.from(run, "latin1").toString("utf8");
+        let invalid = false;
+        for (let k = 0; k < repairedRun.length; k++) {
+          if (repairedRun.charCodeAt(k) === 65533) {
+            invalid = true;
+            break;
+          }
+        }
+        result += invalid ? run : repairedRun;
+        i = j;
+        continue;
+      }
+    }
+    result += text[i];
+    i++;
+  }
+  return result;
+}
+
+// Order matters: check the more specific/rarer terms first so e.g. "contract"
+// isn't missed because "full-time" also appears somewhere in a long posting.
+// Null (not a default) when nothing matches - there's no reasonable default
+// for a job's real employment type.
+const EMPLOYMENT_TYPE_PATTERNS: { type: NonNullable<ScrapedJobFacts["employmentType"]>; pattern: RegExp }[] = [
+  { type: "internship", pattern: /\binternships?\b|\bintern\b/i },
+  { type: "contract", pattern: /\bcontractors?\b|\bcontract(?:ing)?\b|\bfreelance\b/i },
+  { type: "part_time", pattern: /\bpart[\s-]?time\b/i },
+  { type: "full_time", pattern: /\bfull[\s-]?time\b/i },
+];
+
+function detectEmploymentType(text: string): ScrapedJobFacts["employmentType"] {
+  for (const { type, pattern } of EMPLOYMENT_TYPE_PATTERNS) {
+    if (pattern.test(text)) return type;
+  }
+  return null;
+}
+
+// Checked against the title only, most-senior-sounding first, so "Staff"
+// and "Principal" aren't misclassified as "senior" just because that word
+// also shows up. Also null (not a default) when the title gives no signal.
+const SENIORITY_PATTERNS: { level: NonNullable<ScrapedJobFacts["seniorityLevel"]>; pattern: RegExp }[] = [
+  { level: "principal", pattern: /\bprincipal\b/i },
+  { level: "staff", pattern: /\bstaff\b/i },
+  { level: "lead", pattern: /\blead\b/i },
+  { level: "senior", pattern: /\bsenior\b|\bsr\.?\b/i },
+  { level: "junior", pattern: /\bjunior\b|\bjr\.?\b|\bentry[\s-]?level\b/i },
+  { level: "mid", pattern: /\bmid[\s-]?level\b/i },
+];
+
+function detectSeniorityLevel(title: string): ScrapedJobFacts["seniorityLevel"] {
+  for (const { level, pattern } of SENIORITY_PATTERNS) {
+    if (pattern.test(title)) return level;
+  }
+  return null;
+}
+
+type ScrapedJobFacts = {
+  employmentType: "full_time" | "part_time" | "contract" | "internship" | null;
+  seniorityLevel: "junior" | "mid" | "senior" | "lead" | "staff" | "principal" | null;
+};
+
 function splitTitle(raw: string) {
   const idx = raw.indexOf(": ");
   if (idx === -1) return { company: "Unknown", title: raw.trim() };
@@ -218,6 +312,7 @@ type NormalizedItem = {
   _region?: string | null;
   _applicantCount?: number | null;
   _applyUrl?: string | null;
+  _employmentType?: ScrapedJobFacts["employmentType"];
 };
 
 // Looks at the actual response instead of trusting the source's `type`
@@ -254,6 +349,20 @@ function mapRemoteOkRow(row: Record<string, unknown>): NormalizedItem {
 
 // Remotive's shape: { jobs: [...] }, with a real description and salary
 // string already provided - no regex-guessing needed.
+// Remotive's own job_type field is real structured data, not a guess -
+// preferred over regex-sniffing the description whenever it's present.
+// "freelance"/"temporary" have no exact match in our 4-value enum; the
+// closest real equivalent is "contract", not a guess at something new.
+function mapRemotiveJobType(raw: unknown): ScrapedJobFacts["employmentType"] {
+  if (typeof raw !== "string") return null;
+  const normalized = raw.toLowerCase().replace(/[\s-]/g, "_");
+  if (normalized === "full_time") return "full_time";
+  if (normalized === "part_time") return "part_time";
+  if (normalized === "contract" || normalized === "freelance" || normalized === "temporary") return "contract";
+  if (normalized === "internship") return "internship";
+  return null;
+}
+
 function mapRemotiveRow(row: Record<string, unknown>): NormalizedItem {
   return {
     title: `${row.company_name}: ${row.title}`,
@@ -265,6 +374,7 @@ function mapRemotiveRow(row: Record<string, unknown>): NormalizedItem {
       typeof row.candidate_required_location === "string" && row.candidate_required_location
         ? row.candidate_required_location
         : null,
+    _employmentType: mapRemotiveJobType(row.job_type),
   };
 }
 
@@ -689,8 +799,8 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         const hash = sourceHash(link);
         seenHashes.add(hash);
 
-        const { company, title } = splitTitle(rawTitle);
-        const description = stripHtml(item.contentSnippet || item.content || "");
+        const { company, title } = splitTitle(repairMojibake(rawTitle));
+        const description = repairMojibake(stripHtml(item.contentSnippet || item.content || ""));
         if (!description) {
           stats.skipped += 1;
           continue;
@@ -716,6 +826,8 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         const combinedText = `${title} ${description}`;
         const descriptionEmail = extractEmail(description);
         const descriptionApplyUrl = extractApplyUrl(description, link);
+        const employmentType = item._employmentType ?? detectEmploymentType(combinedText);
+        const seniorityLevel = detectSeniorityLevel(title);
 
         const { data: job, error } = await supabase
           .from("jobs")
@@ -734,6 +846,8 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
               // wiping it to null. Same reasoning for applicant count.
               ...(item._region ? { region_restriction: item._region } : {}),
               ...(item._applicantCount != null ? { applicant_count: item._applicantCount } : {}),
+              ...(employmentType ? { employment_type: employmentType } : {}),
+              ...(seniorityLevel ? { seniority_level: seniorityLevel } : {}),
               source_id: source.id,
               external_url: link,
               apply_url: item._applyUrl ?? descriptionApplyUrl ?? link,

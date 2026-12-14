@@ -34,9 +34,18 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<{
     .map((r) => (Array.isArray(r.skills) ? r.skills[0] : r.skills))
     .filter((s): s is { id: string; name: string } => !!s);
 
-  const queueJobs = (savedJobs ?? [])
+  const savedQueueJobs = (savedJobs ?? [])
     .map((s) => (Array.isArray(s.jobs) ? s.jobs[0] : s.jobs))
     .filter((j): j is { id: string; title: string; company_name: string } => !!j);
+
+  // Arriving from a job page's "Draft a cover letter" / "Generate my CV"
+  // link doesn't require the job to be saved first - fetch it directly so
+  // the dropdown below can preselect it even when it's not in the queue.
+  let queueJobs = savedQueueJobs;
+  if (jobParam && !savedQueueJobs.some((j) => j.id === jobParam)) {
+    const { data: linkedJob } = await supabase.from("jobs").select("id, title, company_name").eq("id", jobParam).maybeSingle();
+    if (linkedJob) queueJobs = [linkedJob, ...savedQueueJobs];
+  }
 
   const fixes = [
     { done: !!profile?.resume_url, label: "Upload your CV" },
@@ -102,7 +111,7 @@ export default async function CvPage({ searchParams }: { searchParams: Promise<{
 
           <div className="rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold">Tailor for a job</h2>
-            <p className="mt-1 text-xs text-foreground/50">Drafts a cover letter from your profile and the job description.</p>
+            <p className="mt-1 text-xs text-foreground/50">Draft a cover letter, or generate a CV rewritten around a job&apos;s keywords.</p>
             <div className="mt-3">
               <TailorPanel jobs={queueJobs} initialJobId={jobParam} />
             </div>

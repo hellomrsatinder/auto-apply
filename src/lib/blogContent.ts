@@ -8,7 +8,8 @@ export type BlogBlock =
   | { type: "h2"; id: string; text: string }
   | { type: "p"; text: string }
   | { type: "callout"; text: string }
-  | { type: "ul"; items: string[] };
+  | { type: "ul"; items: string[] }
+  | { type: "checklist"; items: string[] };
 
 export function slugify(text: string) {
   return text
@@ -22,6 +23,7 @@ export function parseBlogContent(content: string): BlogBlock[] {
   const blocks: BlogBlock[] = [];
   let paragraphLines: string[] = [];
   let listItems: string[] = [];
+  let checklistItems: string[] = [];
 
   function flushParagraph() {
     if (paragraphLines.length > 0) {
@@ -35,17 +37,25 @@ export function parseBlogContent(content: string): BlogBlock[] {
       listItems = [];
     }
   }
+  function flushChecklist() {
+    if (checklistItems.length > 0) {
+      blocks.push({ type: "checklist", items: checklistItems });
+      checklistItems = [];
+    }
+  }
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (line === "") {
       flushParagraph();
       flushList();
+      flushChecklist();
       continue;
     }
     if (line.startsWith("## ")) {
       flushParagraph();
       flushList();
+      flushChecklist();
       const text = line.slice(3).trim();
       blocks.push({ type: "h2", id: slugify(text), text });
       continue;
@@ -53,19 +63,29 @@ export function parseBlogContent(content: string): BlogBlock[] {
     if (line.startsWith("> ")) {
       flushParagraph();
       flushList();
+      flushChecklist();
       blocks.push({ type: "callout", text: line.slice(2).trim() });
+      continue;
+    }
+    if (line.startsWith("- [ ] ")) {
+      flushParagraph();
+      flushList();
+      checklistItems.push(line.slice(6).trim());
       continue;
     }
     if (line.startsWith("- ")) {
       flushParagraph();
+      flushChecklist();
       listItems.push(line.slice(2).trim());
       continue;
     }
     flushList();
+    flushChecklist();
     paragraphLines.push(line);
   }
   flushParagraph();
   flushList();
+  flushChecklist();
 
   return blocks;
 }

@@ -17,6 +17,16 @@ const LOCATION_COLOR: Record<Job["location_type"], string> = {
   onsite: "bg-slate-100 text-slate-600",
 };
 
+const SNIPPET_LENGTH = 140;
+
+function descriptionSnippet(job: Job): string | null {
+  const source = job.summary || job.description;
+  if (!source) return null;
+  const flat = source.replace(/\s+/g, " ").trim();
+  if (flat.length <= SNIPPET_LENGTH) return flat;
+  return flat.slice(0, flat.lastIndexOf(" ", SNIPPET_LENGTH)) + "…";
+}
+
 export type JobCardJob = Job & {
   skills?: string[];
   companyVerified?: boolean;
@@ -34,6 +44,7 @@ export default function JobCard({
 }) {
   const featured = job.is_featured;
   const eligible = country ? isLikelyEligible(job.region_restriction, country) : null;
+  const snippet = descriptionSnippet(job);
 
   return (
     <div
@@ -91,6 +102,16 @@ export default function JobCard({
           </span>
         )}
       </div>
+
+      {snippet && (
+        <p
+          className={`pointer-events-none mt-2.5 line-clamp-2 text-sm ${
+            featured ? "text-sidebar-foreground" : "text-foreground/60"
+          }`}
+        >
+          {snippet}
+        </p>
+      )}
 
       {job.skills && job.skills.length > 0 && (
         <div className="pointer-events-none mt-2.5 flex flex-wrap gap-1.5">

@@ -93,13 +93,20 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </Link>
             <span>›</span>
             <Link href="/blog" className="hover:text-accent">
-              Career guides
+              {post.category === "Employers" ? "Employers" : "Career guides"}
             </Link>
-            {post.category && (
+            {post.category === "Employers" ? (
               <>
                 <span>›</span>
-                <span className="text-foreground/70">{post.category}</span>
+                <span className="text-foreground/70">{post.title}</span>
               </>
+            ) : (
+              post.category && (
+                <>
+                  <span>›</span>
+                  <span className="text-foreground/70">{post.category}</span>
+                </>
+              )
             )}
           </nav>
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{post.title}</h1>
@@ -167,6 +174,20 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   </ul>
                 );
               }
+              if (block.type === "checklist") {
+                return (
+                  <ul key={i} className="not-prose my-4 flex flex-col gap-2">
+                    {block.items.map((item, j) => (
+                      <li key={j} className="flex items-start gap-2 text-sm">
+                        <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 rounded border-black/20 accent-accent" />
+                        <span>
+                          <BlogInline text={item} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                );
+              }
               if (i === midpoint && blocks.length > 4) {
                 return (
                   <Fragment key={i}>
@@ -187,6 +208,23 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             })}
           </div>
 
+          {post.category === "Employers" && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Link
+                href="/signup?as=hiring"
+                className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+              >
+                Post a job
+              </Link>
+              <Link
+                href="/pricing/employers"
+                className="rounded-full border border-black/10 px-5 py-2.5 text-sm font-medium transition-colors hover:bg-black/[0.03]"
+              >
+                See pricing
+              </Link>
+            </div>
+          )}
+
           <div className="mt-8 border-t border-black/[0.06] pt-4 text-xs text-foreground/40">
             Found an error?{" "}
             <a
@@ -204,18 +242,33 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </article>
 
         <aside className="flex flex-col gap-4">
-          <div className="animate-fade-in-up rounded-2xl bg-accent p-5 text-white shadow-sm">
-            <h2 className="text-base font-bold">Only checked, real remote jobs</h2>
-            <p className="mt-1.5 text-sm text-white/70">
-              {activeJobsCount ?? 0}+ live jobs, each tagged remote, hybrid or onsite before it goes live.
-            </p>
-            <Link
-              href="/jobs"
-              className="mt-3 block rounded-full bg-white px-4 py-2 text-center text-sm font-semibold text-accent"
-            >
-              Browse jobs
-            </Link>
-          </div>
+          {post.category === "Employers" ? (
+            <div className="animate-fade-in-up rounded-2xl bg-accent p-5 text-white shadow-sm">
+              <h2 className="text-base font-bold">Hiring remotely?</h2>
+              <p className="mt-1.5 text-sm text-white/70">
+                Posting isn&apos;t self-serve yet — reach out and we&apos;ll get your role listed.
+              </p>
+              <Link
+                href="/signup?as=hiring"
+                className="mt-3 block rounded-full bg-white px-4 py-2 text-center text-sm font-semibold text-accent"
+              >
+                Post a job
+              </Link>
+            </div>
+          ) : (
+            <div className="animate-fade-in-up rounded-2xl bg-accent p-5 text-white shadow-sm">
+              <h2 className="text-base font-bold">Only checked, real remote jobs</h2>
+              <p className="mt-1.5 text-sm text-white/70">
+                {activeJobsCount ?? 0}+ live jobs, each tagged remote, hybrid or onsite before it goes live.
+              </p>
+              <Link
+                href="/jobs"
+                className="mt-3 block rounded-full bg-white px-4 py-2 text-center text-sm font-semibold text-accent"
+              >
+                Browse jobs
+              </Link>
+            </div>
+          )}
 
           <AdSlot slot="blog-post-sidebar" />
 

@@ -4,6 +4,8 @@
 // all via plain React children, never dangerouslySetInnerHTML, so
 // there's nothing here that needs sanitizing.
 
+import type { ReactElement } from "react";
+
 const SECTION_HEADING = new RegExp(
   "\\b(responsibilities|requirements|qualifications|what you.?ll do|what you.?ll bring|" +
     "what we.?re looking for|about (?:the|this) role|about (?:us|the company|the team)|" +
@@ -12,6 +14,32 @@ const SECTION_HEADING = new RegExp(
 );
 
 const BULLET_LINE = /^\s*[-•*]\s+/;
+
+// Scraped descriptions sometimes say "email your resume to
+// jobs@company.com" right in the body text - this turns any email
+// address in a rendered line into a real mailto: link instead of
+// leaving it as inert text. Built from plain string slices + <a> tags
+// (no dangerouslySetInnerHTML), consistent with the rest of this file.
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
+function linkifyEmails(line: string, keyPrefix: string | number) {
+  const parts: (string | ReactElement)[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let i = 0;
+  EMAIL_REGEX.lastIndex = 0;
+  while ((match = EMAIL_REGEX.exec(line))) {
+    if (match.index > lastIndex) parts.push(line.slice(lastIndex, match.index));
+    parts.push(
+      <a key={`${keyPrefix}-email-${i++}`} href={`mailto:${match[0]}`} className="text-accent hover:underline">
+        {match[0]}
+      </a>,
+    );
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < line.length) parts.push(line.slice(lastIndex));
+  return parts;
+}
 
 function toBlocks(text: string): string[] {
   const normalized = text.includes("\n")
@@ -35,7 +63,7 @@ function Block({ block }: { block: string }) {
     return (
       <ul>
         {lines.map((l, i) => (
-          <li key={i}>{l.replace(BULLET_LINE, "")}</li>
+          <li key={i}>{linkifyEmails(l.replace(BULLET_LINE, ""), i)}</li>
         ))}
       </ul>
     );
@@ -58,7 +86,7 @@ function Block({ block }: { block: string }) {
             {bodyLines.map((l, i) => (
               <span key={i}>
                 {i > 0 && <br />}
-                {l}
+                {linkifyEmails(l, i)}
               </span>
             ))}
           </p>
@@ -72,7 +100,7 @@ function Block({ block }: { block: string }) {
       {lines.map((l, i) => (
         <span key={i}>
           {i > 0 && <br />}
-          {l}
+          {linkifyEmails(l, i)}
         </span>
       ))}
     </p>

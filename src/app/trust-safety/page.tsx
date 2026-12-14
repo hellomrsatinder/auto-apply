@@ -144,9 +144,12 @@ export default async function TrustSafetyPage() {
             <h2 className="text-lg font-bold tracking-tight">For employers</h2>
             <p className="mt-1 text-sm text-foreground/60">
               Posting isn&apos;t self-serve yet — <Link href="/contact" className="text-accent hover:underline">reach out</Link> and
-              we&apos;ll get you set up. Company verification isn&apos;t self-serve either; email
-              us if you&apos;d like to be considered for a Verified badge. We can remove any
-              listing or account for abuse, and candidates are never charged a fee to apply.
+              we&apos;ll get you set up. Company verification isn&apos;t self-serve either — see{" "}
+              <Link href="/get-verified" className="text-accent hover:underline">
+                how to get the Verified badge
+              </Link>
+              . We can remove any listing or account for abuse, and candidates are never charged a
+              fee to apply.
             </p>
           </div>
         </div>

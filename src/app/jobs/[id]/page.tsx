@@ -7,17 +7,37 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import AdSlot from "@/components/AdSlot";
 import JobDescription from "@/components/JobDescription";
 import JobShareCard from "@/components/JobShareCard";
-import JobCvPreviewCard from "@/components/JobCvPreviewCard";
+import JobMatchCard from "@/components/JobMatchCard";
+import JobAlertsBanner from "@/components/JobAlertsBanner";
 import { applyToJob } from "./actions";
 import { avatarColor, initials } from "@/lib/avatar";
 import { formatRelativeTime } from "@/lib/salary";
+import { isWorldwideRegion, isLikelyEligible } from "@/lib/eligibility";
+import { slugify } from "@/lib/blogContent";
 import type { Job } from "@/lib/types";
+import type { JobSkillsJoin } from "@/lib/matching";
 
 const SUPPORT_EMAIL = "help@remotelyjobs.example";
 
+const EMPLOYMENT_TYPE_LABEL: Record<NonNullable<Job["employment_type"]>, string> = {
+  full_time: "Full-time",
+  part_time: "Part-time",
+  contract: "Contract",
+  internship: "Internship",
+};
+
+const SENIORITY_LABEL: Record<NonNullable<Job["seniority_level"]>, string> = {
+  junior: "Junior",
+  mid: "Mid-level",
+  senior: "Senior",
+  lead: "Lead",
+  staff: "Staff",
+  principal: "Principal",
+};
+
 type JobWithCompany = Job & {
   job_categories: { id: string; name: string } | { id: string; name: string }[] | null;
-  job_skills: ({ skills: { name: string } | { name: string }[] | null } | null)[] | null;
+  job_skills: JobSkillsJoin | null;
   companies: {
     industry: string | null;
     team_size: string | null;
@@ -25,7 +45,6 @@ type JobWithCompany = Job & {
     website: string | null;
     career_page_url: string | null;
     verification_status: string;
-    recruiter_contacts: { email: string | null }[] | null;
   } | null;
 };
 
@@ -34,7 +53,7 @@ async function getJob(id: string) {
   const { data } = await supabase
     .from("jobs")
     .select(
-      "*, job_categories(id,name), job_skills(skills(name)), companies(industry, team_size, country, website, career_page_url, verification_status, recruiter_contacts(email))",
+      "*, job_categories(id,name), job_skills(skill_id, skills(name)), companies(industry, team_size, country, website, career_page_url, verification_status)",
     )
     .eq("id", id)
     .eq("status", "active")
@@ -85,14 +104,8 @@ export default async function JobDetailPage({
   const admin = createAdminClient();
 
   const category = Array.isArray(job.job_categories) ? job.job_categories[0] : job.job_categories;
-  const skillNames = (job.job_skills ?? [])
-    .map((js) => {
-      if (!js?.skills) return null;
-      return Array.isArray(js.skills) ? (js.skills[0]?.name ?? null) : js.skills.name;
-    })
-    .filter((n): n is string => !!n);
 
-  const [, , { data: similarJobs }, { count: openJobsCount }] = await Promise.all([
+  const [, , { data: similarJobs }, { count: openJobsCount }, { data: companyActiveJobs }, { data: categoryCounts }, { data: recruiterContact }] = await Promise.all([
     admin.rpc("increment_job_view_count", { job_id: job.id }),
     admin
       .from("job_views")
@@ -114,12 +127,52 @@ export default async function JobDetailPage({
           .eq("status", "active")
           .eq("company_id", job.company_id)
       : Promise.resolve({ count: null }),
+    job.company_id
+      ? supabase.from("jobs").select("region_restriction").eq("status", "active").eq("company_id", job.company_id)
+      : Promise.resolve({ data: [] as { region_restriction: string | null }[] }),
+    supabase.from("job_categories").select("id, name").order("name"),
+    // recruiter_contacts has RLS enabled with no select policy, so this has
+    // to go through the admin client - but scoped to this job's own
+    // company_id (derived server-side above), never client input.
+    job.company_id
+      ? admin
+          .from("recruiter_contacts")
+          .select("email")
+          .eq("company_id", job.company_id)
+          .not("email", "is", null)
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null as { email: string | null } | null }),
   ]);
+
+  const categoryCountEntries = await Promise.all(
+    (categoryCounts ?? []).map(async (c) => {
+      const { count } = await supabase
+        .from("jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active")
+        .eq("category_id", c.id);
+      return { ...c, count: count ?? 0 };
+    }),
+  );
+
+  const { data: allActiveRegions } = await supabase.from("jobs").select("region_restriction").eq("status", "active");
+  const countryCountEntries = ["United States", "India", "Brazil", "Philippines"].map((country) => ({
+    country,
+    count: (allActiveRegions ?? []).filter((j) => isLikelyEligible(j.region_restriction, country)).length,
+  }));
 
   const companyWebsite = job.companies?.website ?? null;
   const careerPageUrl = job.companies?.career_page_url ?? null;
-  const contactEmail = job.companies?.recruiter_contacts?.find((c) => c.email)?.email ?? null;
+  const contactEmail = recruiterContact?.email ?? null;
   const companyVerified = job.companies?.verification_status === "verified";
+  const hiresLabel = (() => {
+    const regions = (companyActiveJobs ?? []).map((j) => j.region_restriction);
+    if (regions.length === 0) return null;
+    if (regions.every(isWorldwideRegion)) return "Anywhere";
+    const distinct = [...new Set(regions.filter((r) => !isWorldwideRegion(r)))];
+    return distinct.length <= 2 ? distinct.join(", ") : "Multiple regions";
+  })();
 
   const jsonLd = {
     "@context": "https://schema.org/",
@@ -149,7 +202,7 @@ export default async function JobDetailPage({
     .join("");
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1420px] px-4 py-8 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -178,7 +231,7 @@ export default async function JobDetailPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div>
           <div className="animate-fade-in-up rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-4">
                 <span
                   className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white ${avatarColor(job.company_name)}`}
@@ -208,7 +261,7 @@ export default async function JobDetailPage({
                   </p>
                 </div>
               </div>
-              <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
                 <button
                   type="button"
                   aria-label="Save job (coming soon)"
@@ -229,6 +282,75 @@ export default async function JobDetailPage({
                     <path d="M8.6 10.5l6.8-3.9M8.6 13.5l6.8 3.9" />
                   </svg>
                 </a>
+                {job.apply_method === "platform_form" ? (
+                  <form action={applyToJob.bind(null, job.id)}>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M13 2 3 14h7l-1 8 11-14h-8z" />
+                      </svg>
+                      Apply now
+                    </button>
+                  </form>
+                ) : job.apply_method === "email" ? (
+                  <>
+                    <a
+                      href={
+                        contactEmail
+                          ? `mailto:${contactEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`
+                          : job.apply_url || job.external_url
+                      }
+                      {...(!contactEmail && { target: "_blank", rel: "noopener noreferrer nofollow" })}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="M3 7l9 6 9-6" />
+                      </svg>
+                      Apply by email
+                    </a>
+                    <form action={applyToJob.bind(null, job.id)}>
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M5 13l4 4L19 7" />
+                        </svg>
+                        Mark as applied
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <a
+                      href={job.apply_url || job.external_url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 3h7v7" />
+                        <path d="M10 14 21 3" />
+                        <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+                      </svg>
+                      Apply on company site
+                    </a>
+                    <form action={applyToJob.bind(null, job.id)}>
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M5 13l4 4L19 7" />
+                        </svg>
+                        Mark as applied
+                      </button>
+                    </form>
+                  </>
+                )}
               </div>
             </div>
 
@@ -245,6 +367,18 @@ export default async function JobDetailPage({
                   {job.region_restriction || `${job.location_type} · Worldwide`}
                 </p>
               </div>
+              {job.employment_type && (
+                <div className="rounded-xl bg-background px-3 py-2.5">
+                  <p className="text-xs text-foreground/40">Job type</p>
+                  <p className="mt-0.5 text-sm font-semibold">{EMPLOYMENT_TYPE_LABEL[job.employment_type]}</p>
+                </div>
+              )}
+              {job.seniority_level && (
+                <div className="rounded-xl bg-background px-3 py-2.5">
+                  <p className="text-xs text-foreground/40">Level</p>
+                  <p className="mt-0.5 text-sm font-semibold">{SENIORITY_LABEL[job.seniority_level]}</p>
+                </div>
+              )}
               {job.expires_at && (
                 <div className="rounded-xl bg-background px-3 py-2.5">
                   <p className="text-xs text-foreground/40">Apply by</p>
@@ -255,44 +389,36 @@ export default async function JobDetailPage({
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-black/[0.06] pt-6">
-              {job.apply_method === "platform_form" ? (
-                <form action={applyToJob.bind(null, job.id)}>
-                  <button
-                    type="submit"
-                    className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
-                  >
-                    Quick apply
-                  </button>
-                </form>
-              ) : (
-                <>
-                  <a
-                    href={job.apply_url || job.external_url}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
-                  >
-                    Quick apply on {job.apply_method === "email" ? "employer email" : "company site"}
-                  </a>
-                  <form action={applyToJob.bind(null, job.id)}>
-                    <button
-                      type="submit"
-                      className="rounded-full border border-black/10 px-5 py-2.5 text-sm transition-colors hover:bg-black/[0.03]"
-                    >
-                      Mark as applied
-                    </button>
-                  </form>
-                </>
-              )}
-              <a
-                href={job.external_url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="text-sm font-medium text-foreground/60 underline underline-offset-2 hover:text-foreground"
-              >
-                View original posting ↗
-              </a>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 3h8l3 3v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM13 3v3h3" />
+                  </svg>
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Generate a CV for this job</p>
+                  <p className="text-xs text-foreground/60">
+                    Rewrites your uploaded CV around this job&apos;s keywords. You review every line before using it.
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <Link
+                  href={`/dashboard/cv/tailor/${job.id}`}
+                  className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+                >
+                  Generate my CV
+                </Link>
+                <a
+                  href={job.external_url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="text-sm font-medium text-accent underline underline-offset-2 hover:no-underline"
+                >
+                  Apply on {job.company_name}&apos;s site ↗
+                </a>
+              </div>
             </div>
           </div>
 
@@ -335,7 +461,7 @@ export default async function JobDetailPage({
           <p className="mt-6 border-t border-black/[0.06] pt-4 text-xs text-foreground/40">
             {job.source_id ? "Sourced from a partner job feed" : `Posted directly by ${job.company_name}`} · first
             seen {new Date(job.posted_at).toLocaleDateString()} ·{" "}
-            <Link href="/#faq" className="text-accent hover:underline">
+            <Link href="/trust-safety#before-live" className="text-accent hover:underline">
               How we check jobs
             </Link>{" "}
             ·{" "}
@@ -349,7 +475,7 @@ export default async function JobDetailPage({
         </div>
 
         <aside className="flex flex-col gap-4">
-          <JobCvPreviewCard jobId={job.id} skills={skillNames} />
+          <JobMatchCard jobId={job.id} jobSkillsJoin={job.job_skills ?? []} />
 
           <div id="share" className="scroll-mt-20">
             <JobShareCard title={`${job.title} at ${job.company_name}`} />
@@ -379,6 +505,12 @@ export default async function JobDetailPage({
                     <span className="font-medium">{job.companies.country}</span>
                   </div>
                 )}
+                {hiresLabel && (
+                  <div className="flex justify-between">
+                    <span className="text-foreground/50">Hiring from</span>
+                    <span className="font-medium">{hiresLabel}</span>
+                  </div>
+                )}
                 {openJobsCount != null && (
                   <div className="flex justify-between">
                     <span className="text-foreground/50">Open jobs</span>
@@ -386,8 +518,16 @@ export default async function JobDetailPage({
                   </div>
                 )}
               </div>
+              <Link
+                href={`/companies?q=${encodeURIComponent(job.company_name)}`}
+                className="mt-3 block text-sm font-medium text-accent hover:underline"
+              >
+                About {job.company_name} →
+              </Link>
             </div>
           )}
+
+          <AdSlot slot="job-detail-sidebar" />
 
           <div className="animate-fade-in-up rounded-2xl bg-sidebar p-5 text-white">
             <div className="flex items-center justify-between">
@@ -410,7 +550,9 @@ export default async function JobDetailPage({
             <h2 className="text-lg font-semibold tracking-tight">Similar remote jobs</h2>
             {category && (
               <Link href={`/jobs?category=${category.id}`} className="text-sm font-medium text-accent hover:underline">
-                See all in {category.name} →
+                See all{" "}
+                {categoryCountEntries.find((c) => c.id === category.id)?.count ?? ""} jobs in{" "}
+                {category.name} →
               </Link>
             )}
           </div>
@@ -437,6 +579,42 @@ export default async function JobDetailPage({
           </div>
         </div>
       )}
+
+      <div className="mt-10 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold tracking-tight">Browse more jobs</h2>
+        <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-foreground/40 uppercase">By role</p>
+            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+              {categoryCountEntries.map((c) => (
+                <li key={c.id} className="flex items-center justify-between">
+                  <Link href={`/jobs/category/${slugify(c.name)}`} className="text-accent hover:underline">
+                    {c.name} jobs
+                  </Link>
+                  <span className="text-foreground/50">{c.count}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-foreground/40 uppercase">By where you live</p>
+            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+              {countryCountEntries.map((c) => (
+                <li key={c.country} className="flex items-center justify-between">
+                  <Link href={`/jobs?country=${encodeURIComponent(c.country)}`} className="text-accent hover:underline">
+                    Remote jobs open to {c.country}
+                  </Link>
+                  <span className="text-foreground/50">{c.count}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-10">
+        <JobAlertsBanner />
+      </div>
     </div>
   );
 }

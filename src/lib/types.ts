@@ -104,6 +104,8 @@ export interface Job {
   view_count: number;
   applicant_count: number | null;
   summary: string | null;
+  employment_type: "full_time" | "part_time" | "contract" | "internship" | null;
+  seniority_level: "junior" | "mid" | "senior" | "lead" | "staff" | "principal" | null;
 }
 
 export interface Application {
