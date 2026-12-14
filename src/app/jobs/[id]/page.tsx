@@ -77,6 +77,11 @@ export default async function JobDetailPage({
   // network and is absent outside Vercel (e.g. local dev), left null there.
   const viewerIp = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
   const viewerCountry = hdrs.get("x-vercel-ip-country") || null;
+  // Most views are anonymous/signed-out - only attach a seeker id when
+  // there's a session, so Search analytics' funnel can tell "a seeker
+  // looked at this" from plain traffic.
+  const viewerSupabase = await createClient();
+  const { data: viewerData } = await viewerSupabase.auth.getUser();
   const admin = createAdminClient();
 
   const category = Array.isArray(job.job_categories) ? job.job_categories[0] : job.job_categories;
@@ -89,7 +94,9 @@ export default async function JobDetailPage({
 
   const [, , { data: similarJobs }, { count: openJobsCount }] = await Promise.all([
     admin.rpc("increment_job_view_count", { job_id: job.id }),
-    admin.from("job_views").insert({ job_id: job.id, ip: viewerIp, country: viewerCountry }),
+    admin
+      .from("job_views")
+      .insert({ job_id: job.id, ip: viewerIp, country: viewerCountry, job_seeker_id: viewerData?.user?.id ?? null }),
     category
       ? supabase
           .from("jobs")

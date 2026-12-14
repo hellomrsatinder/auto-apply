@@ -4,6 +4,7 @@ import DeleteCompanyButton from "./DeleteCompanyButton";
 import EditCompanyButton from "./EditCompanyButton";
 import EnrichCompanyButton from "./EnrichCompanyButton";
 import EnrichPendingButton from "./EnrichPendingButton";
+import FindHiringContactsButton from "./FindHiringContactsButton";
 
 export const metadata = { title: "Admin · Companies" };
 
@@ -102,6 +103,7 @@ export default async function CompaniesPage({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <EnrichPendingButton pendingCount={Math.max((totalCount ?? 0) - (enrichedCount ?? 0), 0)} />
+          <FindHiringContactsButton pendingCount={missingContactCount} />
           <Link
             href="/admin/companies/new"
             className="shrink-0 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"

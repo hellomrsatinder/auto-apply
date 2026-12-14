@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSuperAdmin } from "@/lib/admin/guard";
 import { logAdminAction } from "@/lib/admin/audit";
-import { enrichCompany, exaFindCareerPage } from "@/lib/enrichment/providers";
+import { enrichCompany, exaFindCareerPage, findCompanyContacts } from "@/lib/enrichment/providers";
 import { guessCareerPageUrl } from "@/lib/enrichment/careerPage";
 
 function textOrNull(value: FormDataEntryValue | null) {
@@ -200,6 +200,56 @@ export async function enrichPendingCompanies() {
   revalidatePath("/manage");
 
   return { processed, withData, withCareerPage };
+}
+
+// Same time-boxing as enrichPendingCompanies, for the same reason (runs
+// inside a serverless function with a hard wall-clock limit).
+const FIND_CONTACTS_DEADLINE_MS = 45_000;
+
+export async function findMissingHiringContacts() {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+  const startedAt = Date.now();
+
+  const { data: contactRows } = await supabase.from("recruiter_contacts").select("company_id");
+  const idsWithContacts = new Set((contactRows ?? []).map((c) => c.company_id));
+
+  const { data: companies, error } = await supabase
+    .from("companies")
+    .select("id, name, domain, website")
+    .order("created_at", { ascending: true })
+    .limit(2000);
+  if (error) throw new Error(error.message);
+
+  const missing = (companies ?? []).filter((c) => !idsWithContacts.has(c.id));
+
+  let processed = 0;
+  let found = 0;
+
+  for (const company of missing) {
+    if (Date.now() - startedAt >= FIND_CONTACTS_DEADLINE_MS) break;
+    processed++;
+
+    const contacts = await findCompanyContacts(company.name, company.domain, company.website);
+    if (contacts.length === 0) continue;
+    found++;
+
+    await supabase.from("recruiter_contacts").insert(
+      contacts.map((c) => ({
+        company_id: company.id,
+        name: c.name,
+        email: c.email,
+        linkedin_url: c.linkedinUrl,
+        source: c.source,
+      })),
+    );
+  }
+
+  await logAdminAction(adminId, "find_hiring_contacts", "company", null, { processed, found, missingTotal: missing.length });
+  revalidatePath("/admin/companies");
+  revalidatePath("/manage");
+
+  return { processed, found };
 }
 
 export async function deleteCompany(id: string) {

@@ -26,17 +26,20 @@ export default function DashboardShell({
   otherViews = [],
   systemAlerts = [],
   user,
+  theme = "dark",
   children,
 }: {
   nav: NavItem[];
   otherViews?: NavItem[];
   systemAlerts?: SystemAlert[];
   user: { email: string; role: string };
+  theme?: "dark" | "light";
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const light = theme === "light";
 
   const current =
     nav.find((n) => pathname === n.href) ??
@@ -53,9 +56,9 @@ export default function DashboardShell({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col gap-7 bg-sidebar px-5 py-7 text-white transition-transform duration-200 md:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col gap-7 px-5 py-7 transition-transform duration-200 md:translate-x-0 ${
+          light ? "border-r border-border bg-surface text-foreground" : "bg-sidebar text-white"
+        } ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex items-center gap-2 px-2">
           <Link href="/" className="flex flex-1 items-center gap-2.5">
@@ -65,8 +68,8 @@ export default function DashboardShell({
               </svg>
             </span>
             <span className="flex flex-col">
-              <span className="text-lg font-bold leading-tight">Remotely Jobs</span>
-              <span className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</span>
+              <span className={`text-lg font-bold leading-tight ${light ? "text-foreground" : ""}`}>Remotely Jobs</span>
+              <span className={`text-xs capitalize ${light ? "text-muted" : "text-sidebar-foreground"}`}>{user.role.replace(/_/g, " ")}</span>
             </span>
           </Link>
 
@@ -75,7 +78,9 @@ export default function DashboardShell({
               <button
                 onClick={() => setAlertsOpen((v) => !v)}
                 aria-label="System alerts"
-                className="relative rounded-lg p-2 text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
+                className={`relative rounded-lg p-2 transition-colors ${
+                  light ? "text-muted hover:bg-black/[0.04] hover:text-foreground" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
+                }`}
               >
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 8a5 5 0 0 1 10 0c0 2.5 1 3.5 1 4.5H4c0-1 1-2 1-4.5ZM8 15a2 2 0 0 0 4 0" />
@@ -119,28 +124,42 @@ export default function DashboardShell({
           {nav.map((item) => {
             const active = current?.href === item.href;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={`flex items-center gap-3.5 rounded-xl px-4 py-3 transition-colors ${
-                  active ? "bg-accent text-white" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon d={item.d} className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{item.label}</span>
-                {!!item.badge && (
-                  <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${BADGE_COLOR[item.badgeColor ?? "accent"]}`}>
-                    {item.badge}
-                  </span>
+              <div key={item.href}>
+                {item.section && (
+                  <p
+                    className={`mb-1 mt-4 px-4 text-xs font-semibold uppercase tracking-wide first:mt-0 ${
+                      light ? "text-muted/80" : "text-sidebar-foreground/60"
+                    }`}
+                  >
+                    {item.section}
+                  </p>
                 )}
-              </Link>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center gap-3.5 rounded-xl px-4 py-3 transition-colors ${
+                    active
+                      ? "bg-accent text-white"
+                      : light
+                        ? "text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+                        : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <Icon d={item.d} className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{item.label}</span>
+                  {!!item.badge && (
+                    <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${BADGE_COLOR[item.badgeColor ?? "accent"]}`}>
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              </div>
             );
           })}
 
           {otherViews.length > 0 && (
             <>
-              <p className="mt-4 px-4 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/60">
+              <p className={`mt-4 px-4 text-xs font-semibold uppercase tracking-wide ${light ? "text-muted/80" : "text-sidebar-foreground/60"}`}>
                 Open another view
               </p>
               {otherViews.map((item) => (
@@ -148,7 +167,9 @@ export default function DashboardShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3.5 rounded-xl px-4 py-3 text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
+                  className={`flex items-center gap-3.5 rounded-xl px-4 py-3 transition-colors ${
+                    light ? "text-foreground/70 hover:bg-black/[0.04] hover:text-foreground" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
+                  }`}
                 >
                   <Icon d={item.d} className="h-4 w-4 shrink-0" />
                   {item.label}
@@ -158,20 +179,22 @@ export default function DashboardShell({
           )}
         </nav>
 
-        <div className="border-t border-white/10 pt-3">
-          <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold">
+        <div className={`border-t pt-3 ${light ? "border-border" : "border-white/10"}`}>
+          <div className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${light ? "bg-background" : "bg-white/5"}`}>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
               {user.email.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-white">{user.email}</p>
-              <p className="text-xs text-sidebar-foreground capitalize">{user.role.replace(/_/g, " ")}</p>
+              <p className={`truncate text-sm font-medium ${light ? "text-foreground" : "text-white"}`}>{user.email}</p>
+              <p className={`text-xs capitalize ${light ? "text-muted" : "text-sidebar-foreground"}`}>{user.role.replace(/_/g, " ")}</p>
             </div>
           </div>
           <form action={logout}>
             <button
               type="submit"
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white"
+              className={`mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                light ? "text-muted hover:bg-black/[0.04] hover:text-foreground" : "text-sidebar-foreground hover:bg-white/10 hover:text-white"
+              }`}
             >
               Log out
             </button>

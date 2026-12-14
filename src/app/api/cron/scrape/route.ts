@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runScraper } from "@/lib/scraper";
+import { matchJobAlerts } from "@/lib/alerts";
 
 export const maxDuration = 60;
 
@@ -9,9 +10,23 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  const runStartedAt = Date.now();
   try {
     const summary = await runScraper();
-    return NextResponse.json({ ok: true, summary });
+
+    // Right after a scrape is the natural time new alert matches would
+    // appear - appended here instead of its own cron job (the Hobby plan
+    // already has two). Bounded slice of the shared 60s maxDuration so a
+    // slow alerts pass can't push the whole request past it.
+    let alerts: { processed: number; notified: number } | { error: string };
+    try {
+      const alertsDeadline = Math.min(runStartedAt + 55_000, Date.now() + 8_000);
+      alerts = await matchJobAlerts(alertsDeadline);
+    } catch (err) {
+      alerts = { error: err instanceof Error ? err.message : "Alert matching failed" };
+    }
+
+    return NextResponse.json({ ok: true, summary, alerts });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Scrape failed";
     return NextResponse.json({ error: message }, { status: 500 });

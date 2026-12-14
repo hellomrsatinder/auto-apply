@@ -71,7 +71,7 @@ export default function JobFilters({
           ))}
         </select>
         <p className="mt-1.5 text-xs text-foreground/50">
-          We'll flag jobs that look region-limited for you.
+          We&apos;ll flag jobs that look region-limited for you.
         </p>
         <label className="mt-2 flex items-center gap-2 text-xs text-foreground/70">
           <input

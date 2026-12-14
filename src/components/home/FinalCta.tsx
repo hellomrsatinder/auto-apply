@@ -11,7 +11,7 @@ export default function FinalCta({ jobCount }: { jobCount: number }) {
           {jobCount > 0
             ? `${jobCount.toLocaleString()} remote jobs are live right now.`
             : "New remote jobs are published regularly."}{" "}
-          Filter by skill and apply in one click where it's supported.
+          Filter by skill and apply in one click where it&apos;s supported.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link

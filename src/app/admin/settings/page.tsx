@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import ApiKeysPanel, { type ProviderKeyRow } from "./ApiKeysPanel";
+import AiProviderKeysPanel, { type AiProviderKeyRow } from "./AiProviderKeysPanel";
 
 const SETTINGS_SECTIONS = [
   { key: "general", label: "General" },
@@ -9,6 +10,7 @@ const SETTINGS_SECTIONS = [
   { key: "notifications", label: "Notifications" },
   { key: "recruiter-contacts", label: "Recruiter contact data" },
   { key: "api-keys", label: "Enrichment API keys" },
+  { key: "ai-providers", label: "AI providers" },
   { key: "privacy", label: "Privacy & data requests" },
   { key: "advertising", label: "Advertising our site" },
   { key: "search", label: "Search & Google Jobs" },
@@ -39,6 +41,23 @@ export default async function SettingsPage({
       .select("id, provider, label, api_key, is_active, created_at")
       .order("created_at", { ascending: false });
     apiKeys = (data ?? []).map((k) => ({
+      id: k.id,
+      provider: k.provider,
+      label: k.label,
+      maskedKey: maskKey(k.api_key),
+      isActive: k.is_active,
+      createdAt: k.created_at,
+    }));
+  }
+
+  let aiKeys: AiProviderKeyRow[] = [];
+  if (tab === "ai-providers") {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("ai_provider_credentials")
+      .select("id, provider, label, api_key, is_active, created_at")
+      .order("created_at", { ascending: false });
+    aiKeys = (data ?? []).map((k) => ({
       id: k.id,
       provider: k.provider,
       label: k.label,
@@ -88,6 +107,8 @@ export default async function SettingsPage({
             </div>
           ) : tab === "api-keys" ? (
             <ApiKeysPanel keys={apiKeys} />
+          ) : tab === "ai-providers" ? (
+            <AiProviderKeysPanel keys={aiKeys} />
           ) : (
             <div className="flex flex-col items-start gap-2">
               <h2 className="text-base font-semibold tracking-tight">
