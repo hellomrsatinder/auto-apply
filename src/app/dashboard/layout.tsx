@@ -38,7 +38,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <DashboardShell nav={getDashboardNav(role, badges)} user={{ email: user.email ?? "", role: role ?? "" }}>
+    <DashboardShell nav={getDashboardNav(role, badges)} user={{ email: user.email ?? "", role: role ?? "" }} theme="light">
       {children}
     </DashboardShell>
   );
