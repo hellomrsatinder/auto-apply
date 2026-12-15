@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signIn } from "./actions";
+import { signInWithGoogle } from "@/lib/auth/oauth";
 import SubmitButton from "@/components/SubmitButton";
 
 export const metadata = { title: "Log in" };
@@ -28,15 +29,19 @@ export default async function LoginPage({
             </p>
           )}
 
-          <button
-            type="button"
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-black/10 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-black/[0.03]"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="9" />
-            </svg>
-            Continue with Google
-          </button>
+          <form action={signInWithGoogle}>
+            <input type="hidden" name="next" value={next ?? "/dashboard"} />
+            <input type="hidden" name="from" value="/login" />
+            <button
+              type="submit"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-black/10 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-black/[0.03]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+              Continue with Google
+            </button>
+          </form>
           <div className="my-4 flex items-center gap-3 text-xs text-foreground/40">
             <span className="h-px flex-1 bg-black/10" />
             or with email
