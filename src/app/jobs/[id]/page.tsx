@@ -291,72 +291,86 @@ export default async function JobDetailPage({
                     <path d="M8.6 10.5l6.8-3.9M8.6 13.5l6.8 3.9" />
                   </svg>
                 </a>
-                {contactEmail ? (
-                  <a
-                    href={`mailto:${contactEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="5" width="18" height="14" rx="2" />
-                      <path d="M3 7l9 6 9-6" />
-                    </svg>
-                    Apply by email
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    title="No employer email on file for this job yet"
-                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-sm font-medium text-foreground/30"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="5" width="18" height="14" rx="2" />
-                      <path d="M3 7l9 6 9-6" />
-                    </svg>
-                    Apply by email
-                  </button>
-                )}
-                {job.apply_method === "platform_form" ? (
-                  <form action={applyToJob.bind(null, job.id)}>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M13 2 3 14h7l-1 8 11-14h-8z" />
-                      </svg>
-                      Apply now
-                    </button>
-                  </form>
-                ) : (
+                {viewerData?.user ? (
                   <>
-                    {job.apply_method === "external_link" && (
+                    {contactEmail ? (
                       <a
-                        href={job.apply_url || job.external_url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
+                        href={`mailto:${contactEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`}
                         className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M14 3h7v7" />
-                          <path d="M10 14 21 3" />
-                          <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <path d="M3 7l9 6 9-6" />
                         </svg>
-                        Apply on company site
+                        Apply by email
                       </a>
-                    )}
-                    <form action={applyToJob.bind(null, job.id)}>
+                    ) : (
                       <button
-                        type="submit"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                        type="button"
+                        disabled
+                        title="No employer email on file for this job yet"
+                        className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-sm font-medium text-foreground/30"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M5 13l4 4L19 7" />
+                          <rect x="3" y="5" width="18" height="14" rx="2" />
+                          <path d="M3 7l9 6 9-6" />
                         </svg>
-                        Mark as applied
+                        Apply by email
                       </button>
-                    </form>
+                    )}
+                    {job.apply_method === "platform_form" ? (
+                      <form action={applyToJob.bind(null, job.id)}>
+                        <button
+                          type="submit"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M13 2 3 14h7l-1 8 11-14h-8z" />
+                          </svg>
+                          Apply now
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        {job.apply_method === "external_link" && (
+                          <a
+                            href={job.apply_url || job.external_url}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M14 3h7v7" />
+                              <path d="M10 14 21 3" />
+                              <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+                            </svg>
+                            Apply on company site
+                          </a>
+                        )}
+                        <form action={applyToJob.bind(null, job.id)}>
+                          <button
+                            type="submit"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M5 13l4 4L19 7" />
+                            </svg>
+                            Mark as applied
+                          </button>
+                        </form>
+                      </>
+                    )}
                   </>
+                ) : (
+                  <Link
+                    href="/signup"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M13 2 3 14h7l-1 8 11-14h-8z" />
+                    </svg>
+                    Apply now
+                  </Link>
                 )}
               </div>
             </div>
