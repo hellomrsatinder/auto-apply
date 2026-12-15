@@ -10,6 +10,7 @@ import SortSelect from "@/components/SortSelect";
 import type { Job, JobCategory, Skill } from "@/lib/types";
 import { isLikelyEligible } from "@/lib/eligibility";
 import { extractMaxSalaryValue } from "@/lib/salary";
+import { saveSearchAsAlert } from "./actions";
 
 export const metadata: Metadata = {
   title: "Browse remote jobs",
@@ -200,10 +201,33 @@ export default async function JobsPage({
 
           <div className="order-3 lg:order-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="animate-fade-in-up rounded-2xl border border-black/[0.06] bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Save search &amp; get alerts</h2>
-                <p className="mt-0.5 text-xs text-foreground/50">Coming soon — not wired up yet.</p>
-              </div>
+              <form
+                action={saveSearchAsAlert}
+                className="animate-fade-in-up flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-sm"
+              >
+                <input type="hidden" name="q" value={params.q ?? ""} />
+                <input type="hidden" name="categoryId" value={params.category ?? ""} />
+                <input type="hidden" name="minSalary" value={params.minSalary ?? ""} />
+                <div>
+                  <h2 className="text-sm font-semibold">Save search &amp; get alerts</h2>
+                  <p className="mt-0.5 text-xs text-foreground/50">We&apos;ll email you when new jobs match these filters.</p>
+                </div>
+                <select
+                  name="frequency"
+                  defaultValue="daily"
+                  className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs text-foreground/70 outline-none focus:border-accent"
+                >
+                  <option value="instant">Instant</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+                <button
+                  type="submit"
+                  className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover"
+                >
+                  Save search
+                </button>
+              </form>
               <div className="flex items-center gap-2 text-sm">
                 <label className="text-foreground/50">Sort</label>
                 <form method="get">

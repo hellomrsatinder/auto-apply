@@ -13,10 +13,16 @@ const FREQUENCY_LABEL: Record<string, string> = {
   weekly: "Weekly email",
 };
 
-export default async function AlertsPage() {
+export default async function AlertsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ keywords?: string; categoryId?: string; minSalary?: string; frequency?: string; created?: string; error?: string }>;
+}) {
   const { user, role } = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard/alerts");
   if (role !== "job_seeker") redirect("/dashboard");
+
+  const { keywords, categoryId, minSalary, frequency, created, error } = await searchParams;
 
   const supabase = await createClient();
   const [{ data: alerts }, { data: categories }] = await Promise.all([
@@ -38,6 +44,15 @@ export default async function AlertsPage() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Job alerts</h1>
       <p className="mt-1 text-sm text-foreground/60">Get notified when a new job matches what you&apos;re looking for.</p>
+
+      {created && (
+        <p className="mt-4 rounded-md border border-success-foreground/15 bg-success-bg px-3 py-2 text-sm text-success-foreground">
+          Alert saved — we&apos;ll email you when new jobs match.
+        </p>
+      )}
+      {error && (
+        <p className="mt-4 rounded-md border border-red-600/15 bg-red-600/5 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
         <div className="rounded-xl border border-black/[0.06] bg-white shadow-sm">
@@ -69,17 +84,19 @@ export default async function AlertsPage() {
               type="text"
               name="name"
               required
+              defaultValue={keywords ? `Jobs matching "${keywords}"` : ""}
               placeholder="Alert name, e.g. Frontend roles"
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
             <input
               type="text"
               name="keywords"
+              defaultValue={keywords ?? ""}
               placeholder="Keywords (title or company)"
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
             <div className="grid grid-cols-2 gap-3">
-              <select name="categoryId" className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm">
+              <select name="categoryId" defaultValue={categoryId ?? ""} className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm">
                 <option value="">Any category</option>
                 {(categories ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -90,6 +107,7 @@ export default async function AlertsPage() {
               <input
                 type="number"
                 name="minSalary"
+                defaultValue={minSalary ?? ""}
                 placeholder="Minimum salary ($)"
                 className="rounded-md border border-black/10 bg-white px-3 py-2 text-sm"
               />
@@ -97,7 +115,7 @@ export default async function AlertsPage() {
             <div className="flex items-center gap-4 text-sm">
               {Object.entries(FREQUENCY_LABEL).map(([value, label], i) => (
                 <label key={value} className="flex items-center gap-1.5">
-                  <input type="radio" name="frequency" value={value} defaultChecked={i === 1} /> {label}
+                  <input type="radio" name="frequency" value={value} defaultChecked={frequency ? frequency === value : i === 1} /> {label}
                 </label>
               ))}
             </div>
