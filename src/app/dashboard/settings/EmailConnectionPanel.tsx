@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { connectEmailAccount, disconnectEmailAccount, sendTestEmail } from "./actions";
+import { connectEmailAccount, disconnectEmailAccount, sendTestEmail, setAutoApplyEnabled } from "./actions";
 
 export type EmailConnectionStatus = {
   connected: boolean;
@@ -16,25 +17,45 @@ const COMMON_HOSTS = [
   { label: "Yahoo", host: "smtp.mail.yahoo.com", port: 587 },
 ];
 
-export default function EmailConnectionPanel({ status }: { status: EmailConnectionStatus | null }) {
+export default function EmailConnectionPanel({
+  status,
+  autoApplyEnabled,
+}: {
+  status: EmailConnectionStatus | null;
+  autoApplyEnabled: boolean;
+}) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [autoApplyPending, startAutoApplyTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
+
+  function handleToggleAutoApply(enabled: boolean) {
+    startAutoApplyTransition(async () => {
+      await setAutoApplyEnabled(enabled);
+      router.refresh();
+    });
+  }
 
   function handleConnect(formData: FormData) {
     setError(null);
     startTransition(async () => {
       const result = await connectEmailAccount(formData);
       if (result.error) setError(result.error);
-      else formRef.current?.reset();
+      else {
+        formRef.current?.reset();
+        router.refresh();
+      }
     });
   }
 
   function handleTest() {
     setTestResult(null);
     startTransition(async () => {
-      setTestResult(await sendTestEmail());
+      const result = await sendTestEmail();
+      setTestResult(result);
+      if (result.ok) router.refresh();
     });
   }
 
@@ -76,7 +97,10 @@ export default function EmailConnectionPanel({ status }: { status: EmailConnecti
                 disabled={pending}
                 onClick={() => {
                   if (confirm("Disconnect this email account? Auto-apply and follow-up emails will stop sending.")) {
-                    startTransition(() => disconnectEmailAccount());
+                    startTransition(async () => {
+                      await disconnectEmailAccount();
+                      router.refresh();
+                    });
                   }
                 }}
                 className="rounded-md border border-red-600/30 px-3 py-1.5 text-xs text-red-600 transition-colors hover:bg-red-600/5 disabled:opacity-50"
@@ -90,6 +114,23 @@ export default function EmailConnectionPanel({ status }: { status: EmailConnecti
               {testResult.ok ? "✓" : "✗"} {testResult.message}
             </p>
           )}
+
+          <label className="mt-4 flex items-start gap-2.5 border-t border-black/[0.06] pt-4 text-sm">
+            <input
+              type="checkbox"
+              checked={autoApplyEnabled}
+              disabled={autoApplyPending}
+              onChange={(e) => handleToggleAutoApply(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-black/20 accent-accent"
+            />
+            <span>
+              <span className="font-medium">Auto-apply by email</span>
+              <span className="block text-foreground/60">
+                When on, we&apos;ll draft applications for new jobs with a direct contact email that match your
+                skills and queue them here for you to review — nothing sends without your approval.
+              </span>
+            </span>
+          </label>
         </div>
       ) : (
         <form ref={formRef} action={handleConnect} className="space-y-3 rounded-xl border border-black/[0.06] bg-surface p-4">

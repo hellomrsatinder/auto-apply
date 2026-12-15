@@ -46,6 +46,16 @@ export async function disconnectEmailAccount() {
   const admin = createAdminClient();
   const { error } = await admin.from("user_email_connections").delete().eq("job_seeker_id", userId);
   if (error) throw new Error(error.message);
+  // Nothing left to send auto-apply emails from or with.
+  await admin.from("profiles").update({ auto_apply_enabled: false }).eq("id", userId);
+  revalidatePath("/dashboard/settings");
+}
+
+export async function setAutoApplyEnabled(enabled: boolean) {
+  const { userId } = await requireSeeker();
+  const admin = createAdminClient();
+  const { error } = await admin.from("profiles").update({ auto_apply_enabled: enabled }).eq("id", userId);
+  if (error) throw new Error(error.message);
   revalidatePath("/dashboard/settings");
 }
 

@@ -18,11 +18,14 @@ export default async function DashboardSettingsPage() {
   if (role !== "job_seeker") redirect("/dashboard");
 
   const admin = createAdminClient();
-  const { data: connection } = await admin
-    .from("user_email_connections")
-    .select("smtp_host, smtp_username, is_verified")
-    .eq("job_seeker_id", user.id)
-    .maybeSingle();
+  const [{ data: connection }, { data: profile }] = await Promise.all([
+    admin
+      .from("user_email_connections")
+      .select("smtp_host, smtp_username, is_verified")
+      .eq("job_seeker_id", user.id)
+      .maybeSingle(),
+    admin.from("profiles").select("auto_apply_enabled").eq("id", user.id).single(),
+  ]);
 
   const emailStatus: EmailConnectionStatus | null = connection
     ? {
@@ -39,7 +42,7 @@ export default async function DashboardSettingsPage() {
       <p className="mt-1 text-sm text-foreground/60">Manage how auto-apply and other account features reach you.</p>
 
       <div className="mt-5 rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
-        <EmailConnectionPanel status={emailStatus} />
+        <EmailConnectionPanel status={emailStatus} autoApplyEnabled={profile?.auto_apply_enabled ?? false} />
       </div>
     </div>
   );

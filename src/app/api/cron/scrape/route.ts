@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runScraper } from "@/lib/scraper";
 import { matchJobAlerts } from "@/lib/alerts";
+import { matchAutoApply } from "@/lib/autoApply";
 
 export const maxDuration = 60;
 
@@ -26,7 +27,17 @@ export async function GET(request: Request) {
       alerts = { error: err instanceof Error ? err.message : "Alert matching failed" };
     }
 
-    return NextResponse.json({ ok: true, summary, alerts });
+    // Same bounded-slice pattern as alerts above - runs after it so alert
+    // matching (user-facing notifications) isn't starved by this.
+    let autoApply: { processed: number; queued: number } | { error: string };
+    try {
+      const autoApplyDeadline = Math.min(runStartedAt + 55_000, Date.now() + 8_000);
+      autoApply = await matchAutoApply(autoApplyDeadline);
+    } catch (err) {
+      autoApply = { error: err instanceof Error ? err.message : "Auto-apply matching failed" };
+    }
+
+    return NextResponse.json({ ok: true, summary, alerts, autoApply });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Scrape failed";
     return NextResponse.json({ error: message }, { status: 500 });
