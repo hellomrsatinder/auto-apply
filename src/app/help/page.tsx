@@ -35,7 +35,7 @@ export default function HelpCenterPage() {
             <p className="mt-1 text-sm text-white/70">Email us — we don&apos;t promise a reply time yet, but we do read every message.</p>
           </div>
           <a
-            href="mailto:help@remotelyjobs.example"
+            href="mailto:info@remotejobfeed.com"
             className="inline-block shrink-0 rounded-full bg-white px-5 py-2.5 text-center text-sm font-semibold text-accent"
           >
             Contact us

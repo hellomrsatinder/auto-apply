@@ -228,7 +228,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <div className="mt-8 border-t border-black/[0.06] pt-4 text-xs text-foreground/40">
             Found an error?{" "}
             <a
-              href={`mailto:help@remotelyjobs.example?subject=${encodeURIComponent(`Correction: ${post.title}`)}`}
+              href={`mailto:info@remotejobfeed.com?subject=${encodeURIComponent(`Correction: ${post.title}`)}`}
               className="text-accent hover:underline"
             >
               Let us know

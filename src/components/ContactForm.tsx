@@ -11,7 +11,7 @@ export default function ContactForm() {
   const [message, setMessage] = useState("");
 
   const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
-  const mailtoHref = `mailto:help@remotelyjobs.example?subject=${encodeURIComponent(`Contact form: ${topic}`)}&body=${body}`;
+  const mailtoHref = `mailto:info@remotejobfeed.com?subject=${encodeURIComponent(`Contact form: ${topic}`)}&body=${body}`;
 
   return (
     <div>

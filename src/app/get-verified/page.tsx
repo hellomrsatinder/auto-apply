@@ -106,7 +106,7 @@ export default function GetVerifiedPage() {
             </p>
           </div>
           <a
-            href="mailto:help@remotelyjobs.example?subject=Employer%20verification%20request"
+            href="mailto:info@remotejobfeed.com?subject=Employer%20verification%20request"
             className="shrink-0 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
           >
             Request verification

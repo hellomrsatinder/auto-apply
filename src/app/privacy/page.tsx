@@ -68,8 +68,7 @@ export default function PrivacyPage() {
             Remotely Jobs is run by [YOUR COMPANY NAME], registered at [YOUR BUSINESS ADDRESS]
             (company number [REGISTRATION NUMBER]). We are the data controller for the information
             described here. Contact our privacy team at{" "}
-            <a href="mailto:help@remotelyjobs.example">help@remotelyjobs.example</a>. [EU/UK
-            representative, if required.]
+            <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a>.
           </p>
 
           <h2 id="s2">2. What we collect</h2>
@@ -187,7 +186,7 @@ export default function PrivacyPage() {
             data, object to or restrict how we use it, withdraw consent, and opt out of targeted
             advertising. Self-serve tools to do most of this yourself in your account are planned
             but not built yet — email{" "}
-            <a href="mailto:help@remotelyjobs.example">help@remotelyjobs.example</a> and we&apos;ll
+            <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a> and we&apos;ll
             handle it. We aim to reply within one month (GDPR) or 45 days (California), and we
             won&apos;t treat you differently for using your rights. You can also complain to your
             local data protection authority.
@@ -230,7 +229,7 @@ export default function PrivacyPage() {
           <p>
             If we make important changes, we&apos;ll email account holders and show a notice on
             the site before they take effect. Questions:{" "}
-            <a href="mailto:help@remotelyjobs.example">help@remotelyjobs.example</a>.
+            <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a>.
           </p>
 
           <div className="not-prose mt-4 rounded-md border border-amber-600/20 bg-amber-50 px-4 py-3 text-xs text-amber-900">

@@ -42,7 +42,7 @@ export default function DoNotSellOrSharePage() {
             <p>
               You can also ask to see, correct, or delete your data. Self-serve tools for this
               aren&apos;t built yet — email{" "}
-              <a href="mailto:help@remotelyjobs.example">help@remotelyjobs.example</a>. Read the
+              <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a>. Read the
               full <Link href="/privacy">Privacy policy</Link>.
             </p>
 

@@ -53,10 +53,10 @@ export default async function PressPage() {
           <div className="rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
             <p className="font-semibold">Media contact</p>
             <a
-              href="mailto:help@remotelyjobs.example?subject=Press%20inquiry"
+              href="mailto:info@remotejobfeed.com?subject=Press%20inquiry"
               className="mt-1 block text-sm text-accent hover:underline"
             >
-              help@remotelyjobs.example
+              info@remotejobfeed.com
             </a>
             <p className="mt-1 text-xs text-foreground/50">We read every message; no guaranteed reply time yet.</p>
           </div>

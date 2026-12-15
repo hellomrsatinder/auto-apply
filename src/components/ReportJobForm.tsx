@@ -7,7 +7,7 @@ export default function ReportJobForm() {
   const [email, setEmail] = useState("");
 
   const body = encodeURIComponent(`${details}${email ? `\n\nMy email (optional): ${email}` : ""}`);
-  const mailtoHref = `mailto:help@remotelyjobs.example?subject=${encodeURIComponent("Reporting a job")}&body=${body}`;
+  const mailtoHref = `mailto:info@remotejobfeed.com?subject=${encodeURIComponent("Reporting a job")}&body=${body}`;
 
   return (
     <div>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import AdSlot from "@/components/AdSlot";
 
 export const metadata: Metadata = {
   title: "Remote salaries by role and region",
@@ -160,10 +159,6 @@ export default async function SalariesPage({
           </div>
         </>
       )}
-
-      <div className="mt-8">
-        <AdSlot slot="salaries-page" />
-      </div>
 
       <div className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
         <h2 className="text-base font-semibold tracking-tight">How this would work</h2>

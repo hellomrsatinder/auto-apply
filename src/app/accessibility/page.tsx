@@ -66,7 +66,7 @@ export default function AccessibilityPage() {
           <h2 id="s4">Report a problem</h2>
           <p>
             If something doesn&apos;t work for you, email{" "}
-            <a href="mailto:help@remotelyjobs.example">help@remotelyjobs.example</a> or use our{" "}
+            <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a> or use our{" "}
             <Link href="/contact">contact form</Link>. We don&apos;t have a guaranteed reply time
             yet, but we read every message and can usually help you apply another way in the
             meantime.

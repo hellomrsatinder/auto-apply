@@ -44,7 +44,7 @@ export default async function HiringPersonHome({ userId }: { userId: string }) {
           Email us and we&apos;ll get that set up.
         </p>
         <a
-          href="mailto:help@remotelyjobs.example?subject=Link%20my%20account%20to%20a%20company"
+          href="mailto:info@remotejobfeed.com?subject=Link%20my%20account%20to%20a%20company"
           className="mt-4 inline-block rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
         >
           Email us
@@ -177,7 +177,7 @@ export default async function HiringPersonHome({ userId }: { userId: string }) {
               featuring a job both happen by emailing us today.
             </p>
             <a
-              href="mailto:help@remotelyjobs.example?subject=Sponsored%20post%20or%20plan%20question"
+              href="mailto:info@remotejobfeed.com?subject=Sponsored%20post%20or%20plan%20question"
               className="mt-3 block rounded-full border border-black/10 px-3 py-2 text-center text-xs font-semibold hover:bg-black/[0.03]"
             >
               Ask about plans
@@ -294,7 +294,7 @@ export default async function HiringPersonHome({ userId }: { userId: string }) {
         )}
         <p className="mt-3 text-xs text-foreground/40">
           Editing or boosting a post isn&apos;t self-serve yet —{" "}
-          <a href="mailto:help@remotelyjobs.example?subject=Job%20post%20change%20request" className="text-accent hover:underline">
+          <a href="mailto:info@remotejobfeed.com?subject=Job%20post%20change%20request" className="text-accent hover:underline">
             email us
           </a>{" "}
           with any changes.

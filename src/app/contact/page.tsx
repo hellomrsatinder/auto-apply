@@ -62,10 +62,10 @@ export default function ContactPage() {
             <div key={c.title} className="rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
               <p className="font-semibold">{c.title}</p>
               <a
-                href={`mailto:help@remotelyjobs.example?subject=${encodeURIComponent(c.subject)}`}
+                href={`mailto:info@remotejobfeed.com?subject=${encodeURIComponent(c.subject)}`}
                 className="mt-1 block text-sm text-accent hover:underline"
               >
-                help@remotelyjobs.example
+                info@remotejobfeed.com
               </a>
               <p className="mt-1 text-xs text-foreground/50">{c.hint}</p>
             </div>

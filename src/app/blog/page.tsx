@@ -178,7 +178,7 @@ export default async function BlogPage({
           <h2 className="font-semibold text-foreground">About these guides</h2>
           <p className="mt-1.5 text-sm text-foreground/60">
             Written and published by our team. Spot a mistake or something out of date?{" "}
-            <a href="mailto:help@remotelyjobs.example" className="text-accent hover:underline">
+            <a href="mailto:info@remotejobfeed.com" className="text-accent hover:underline">
               Tell us
             </a>
             .

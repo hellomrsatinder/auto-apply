@@ -1,20 +1,20 @@
 import Link from "next/link";
 
-// Figures are illustrative placeholders from the home page design, not live counts.
-const LOCATIONS: { label: string; country: string | null; count: number }[] = [
-  { label: "Anywhere in the world", country: null, count: 9812 },
-  { label: "United States", country: "United States", count: 14320 },
-  { label: "United Kingdom", country: "United Kingdom", count: 5104 },
-  { label: "Europe", country: null, count: 11260 },
-  { label: "India", country: "India", count: 4875 },
-  { label: "Philippines", country: "Philippines", count: 3940 },
-  { label: "Brazil", country: "Brazil", count: 3215 },
-  { label: "Canada", country: "Canada", count: 4402 },
-  { label: "Latin America", country: null, count: 5630 },
-  { label: "Africa", country: "Nigeria", count: 2118 },
+export const BROWSE_LOCATIONS: { label: string; country: string | null }[] = [
+  { label: "Anywhere in the world", country: null },
+  { label: "United States", country: "United States" },
+  { label: "United Kingdom", country: "United Kingdom" },
+  { label: "Europe", country: null },
+  { label: "India", country: "India" },
+  { label: "Philippines", country: "Philippines" },
+  { label: "Brazil", country: "Brazil" },
+  { label: "Canada", country: "Canada" },
+  { label: "Latin America", country: null },
+  { label: "Africa", country: "Nigeria" },
 ];
 
-export default function BrowseByLocation() {
+export default function BrowseByLocation({ counts }: { counts: Record<string, number> }) {
+  const LOCATIONS = BROWSE_LOCATIONS.map((loc) => ({ ...loc, count: counts[loc.label] ?? 0 }));
   return (
     <section className="bg-white px-4 py-16 sm:px-6">
       <div className="mx-auto max-w-5xl">

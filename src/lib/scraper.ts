@@ -412,6 +412,15 @@ async function fetchWellfoundItems(
         const title = job.title as string | undefined;
         if (!id || !slug || !title) continue;
 
+        // This "featured jobs" JSON blob never carries a real job
+        // description - only remote/compensation metadata (see the
+        // function comment above). Wellfound is also the one source that
+        // *does* tell us outright when a listing isn't actually remote;
+        // on a remote-only board those don't belong at all, so they're
+        // dropped here rather than relying on the generic "no
+        // description" skip downstream to catch them.
+        if (job.remote !== true) continue;
+
         const startupRef = (job.startup as { __ref?: string } | undefined)?.__ref;
         const startup = startupRef ? cache[startupRef] : undefined;
         const companyName = (startup?.name as string | undefined) ?? "Unknown";
@@ -419,19 +428,17 @@ async function fetchWellfoundItems(
           ? (job.acceptedRemoteLocationNames as string[])
           : [];
 
-        const details = [
-          job.remote ? `Remote (${remoteLocations.join(", ") || "location unspecified"})` : "On-site",
-          typeof job.compensation === "string" ? job.compensation : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-
         items.push({
           title: `${companyName}: ${title}`,
           link: `https://wellfound.com/jobs/${id}-${slug}`,
           pubDate: typeof job.liveStartAt === "number" ? new Date(job.liveStartAt * 1000).toISOString() : undefined,
-          contentSnippet: details,
-          _region: job.remote && remoteLocations.length > 0 ? remoteLocations.join(", ") : null,
+          // Deliberately no `contentSnippet` - there is no real description
+          // to give it here (see above), and the metadata string this used
+          // to pass off as one ("Remote (...) · $Xk - $Yk") isn't a
+          // description, so every item below is caught and skipped by the
+          // shared "missing description" check in the main ingest loop.
+          _salaryRange: typeof job.compensation === "string" ? job.compensation : null,
+          _region: remoteLocations.length > 0 ? remoteLocations.join(", ") : null,
         });
       }
       return items;

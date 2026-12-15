@@ -6,7 +6,7 @@ import { COUNTRIES } from "@/lib/eligibility";
 
 export const metadata = { title: "Sign up" };
 
-const SUPPORT_EMAIL = "help@remotelyjobs.example";
+const SUPPORT_EMAIL = "info@remotejobfeed.com";
 
 const VALUE_PROPS = [
   "Only jobs open to the country you live in",

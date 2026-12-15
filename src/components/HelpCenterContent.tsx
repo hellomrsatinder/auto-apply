@@ -48,12 +48,12 @@ const FAQS: Faq[] = [
   {
     category: "safety",
     q: "How do I delete my account and data?",
-    a: "Email help@remotelyjobs.example and we'll delete your account and data. Deleting it yourself from your dashboard isn't built yet.",
+    a: "Email info@remotejobfeed.com and we'll delete your account and data. Deleting it yourself from your dashboard isn't built yet.",
   },
   {
     category: "safety",
     q: "I think a job is a scam. What should I do?",
-    a: "Stop all contact and don't send money or documents. Use [Report a scam](mailto:help@remotelyjobs.example?subject=Reporting%20a%20job) so we can review the listing, and read our [full guide on spotting fake job offers](/blog/how-to-spot-a-fake-remote-job-offer) for the warning signs.",
+    a: "Stop all contact and don't send money or documents. Use [Report a scam](mailto:info@remotejobfeed.com?subject=Reporting%20a%20job) so we can review the listing, and read our [full guide on spotting fake job offers](/blog/how-to-spot-a-fake-remote-job-offer) for the warning signs.",
   },
   {
     category: "employers",
@@ -141,7 +141,7 @@ export default function HelpCenterContent() {
             >
               Clear filters
             </button>
-            , or email help@remotelyjobs.example.
+            , or email info@remotejobfeed.com.
           </p>
         )}
         <div className="mt-2 flex flex-col">

@@ -125,19 +125,19 @@ export default async function AboutPage() {
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a
-              href="mailto:help@remotelyjobs.example"
+              href="mailto:info@remotejobfeed.com"
               className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
             >
               Contact us
             </a>
             <a
-              href="mailto:help@remotelyjobs.example?subject=Press%20inquiry"
+              href="mailto:info@remotejobfeed.com?subject=Press%20inquiry"
               className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[0.03]"
             >
               Press
             </a>
             <a
-              href="mailto:help@remotelyjobs.example?subject=Interested%20in%20working%20with%20you"
+              href="mailto:info@remotejobfeed.com?subject=Interested%20in%20working%20with%20you"
               className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[0.03]"
             >
               Work with us

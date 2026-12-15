@@ -37,7 +37,7 @@ export default function CareersPage() {
             like to hear from you.
           </p>
           <a
-            href="mailto:help@remotelyjobs.example?subject=Interested%20in%20working%20with%20you"
+            href="mailto:info@remotejobfeed.com?subject=Interested%20in%20working%20with%20you"
             className="mt-4 inline-block rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
           >
             Get in touch

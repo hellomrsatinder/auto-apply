@@ -96,7 +96,7 @@ export default function EmployerPricingCards() {
               ))}
             </ul>
             <a
-              href={`mailto:help@remotelyjobs.example?subject=${encodeURIComponent(`Interested in the ${tier.name} plan`)}`}
+              href={`mailto:info@remotejobfeed.com?subject=${encodeURIComponent(`Interested in the ${tier.name} plan`)}`}
               className={`mt-4 block rounded-full px-4 py-2.5 text-center text-sm font-semibold transition-colors ${
                 tier.highlight ? "bg-accent text-white hover:bg-accent-hover" : "bg-accent-soft text-accent hover:bg-accent-soft/70"
               }`}

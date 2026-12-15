@@ -31,7 +31,7 @@ export default function DoNotSellPanel() {
   const mailBody = encodeURIComponent(
     `Please opt me out of the sale/sharing of my personal information and targeted advertising.\n\nEmail on my account: ${email}\nState I live in: ${state}${isAgent ? "\nI'm an authorised agent submitting this on someone else's behalf." : ""}`,
   );
-  const mailtoHref = `mailto:help@remotelyjobs.example?subject=${encodeURIComponent("Do not sell or share my personal information")}&body=${mailBody}`;
+  const mailtoHref = `mailto:info@remotejobfeed.com?subject=${encodeURIComponent("Do not sell or share my personal information")}&body=${mailBody}`;
 
   return (
     <div>

@@ -21,7 +21,7 @@ export default function EditorialStandardsPage() {
       </ul>
       <p>
         Spot a mistake, or something that&apos;s gone stale?{" "}
-        <a href="mailto:help@remotelyjobs.example" className="text-accent hover:underline">
+        <a href="mailto:info@remotejobfeed.com" className="text-accent hover:underline">
           Tell us
         </a>{" "}
         and we&apos;ll fix it.

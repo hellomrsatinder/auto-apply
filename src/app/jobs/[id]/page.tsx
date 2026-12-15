@@ -18,8 +18,9 @@ import { slugify } from "@/lib/blogContent";
 import type { Job } from "@/lib/types";
 import type { JobSkillsJoin } from "@/lib/matching";
 import { detectEmploymentType, detectSeniorityLevel } from "@/lib/jobFacts";
+import { describeApplyDestination } from "@/lib/applyDestination";
 
-const SUPPORT_EMAIL = "help@remotelyjobs.example";
+const SUPPORT_EMAIL = "info@remotejobfeed.com";
 
 const EMPLOYMENT_TYPE_LABEL: Record<NonNullable<Job["employment_type"]>, string> = {
   full_time: "Full-time",
@@ -203,6 +204,8 @@ export default async function JobDetailPage({
     },
   };
 
+  const applyDestination = describeApplyDestination(job.apply_url || job.external_url, job.company_name);
+
   const companyInitials = job.company_name
     .split(/\s+/)
     .filter(Boolean)
@@ -332,7 +335,7 @@ export default async function JobDetailPage({
                       </form>
                     ) : (
                       <>
-                        {job.apply_method === "external_link" && (
+                        {job.apply_method === "external_link" && applyDestination && (
                           <a
                             href={job.apply_url || job.external_url}
                             target="_blank"
@@ -344,7 +347,7 @@ export default async function JobDetailPage({
                               <path d="M10 14 21 3" />
                               <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
                             </svg>
-                            Apply on company site
+                            {applyDestination.label}
                           </a>
                         )}
                         <form action={applyToJob.bind(null, job.id)}>
@@ -431,14 +434,16 @@ export default async function JobDetailPage({
                 >
                   Generate my CV
                 </Link>
-                <a
-                  href={job.external_url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="text-sm font-medium text-accent underline underline-offset-2 hover:no-underline"
-                >
-                  Apply on {job.company_name}&apos;s site ↗
-                </a>
+                {applyDestination && (
+                  <a
+                    href={job.external_url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="text-sm font-medium text-accent underline underline-offset-2 hover:no-underline"
+                  >
+                    {applyDestination.label} ↗
+                  </a>
+                )}
               </div>
             </div>
           </div>

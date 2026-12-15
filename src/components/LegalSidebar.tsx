@@ -29,7 +29,7 @@ export default function LegalSidebar({ current, toc }: { current: string; toc: s
         </ul>
         <p className="mt-2 px-2 text-xs text-foreground/50">
           Questions?{" "}
-          <a href="mailto:help@remotelyjobs.example" className="text-accent hover:underline">
+          <a href="mailto:info@remotejobfeed.com" className="text-accent hover:underline">
             Contact us
           </a>
         </p>

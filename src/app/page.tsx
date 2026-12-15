@@ -10,34 +10,48 @@ import VerifiedTeamsScroller, { type HiringCompany } from "@/components/home/Ver
 import AiToolsSection from "@/components/home/AiToolsSection";
 import FeatureGrid from "@/components/home/FeatureGrid";
 import StatsBar from "@/components/home/StatsBar";
-import BrowseByLocation from "@/components/home/BrowseByLocation";
+import BrowseByLocation, { BROWSE_LOCATIONS } from "@/components/home/BrowseByLocation";
 import HiringCta from "@/components/home/HiringCta";
 import CareerGuides, { type CareerGuidePost } from "@/components/home/CareerGuides";
 import NewsletterCta from "@/components/home/NewsletterCta";
 import { extractMaxSalaryValue } from "@/lib/salary";
-import { COUNTRIES } from "@/lib/eligibility";
+import { COUNTRIES, isLikelyEligible, isWorldwideRegion, matchesRegionBucket } from "@/lib/eligibility";
 import type { JobCategory } from "@/lib/types";
 
 export const revalidate = 60;
 
-// Static categories + counts from the home page design — intentionally not
-// wired to live data, per product decision. Shown in full regardless of
-// which categories currently exist in the job_categories table.
-const CATEGORY_DESIGN_LIST: { name: string; count: number; matchNames: string[] }[] = [
-  { name: "Software engineering", count: 12480, matchNames: ["software engineering", "engineering"] },
-  { name: "Customer support", count: 6215, matchNames: ["customer support", "support"] },
-  { name: "Design", count: 3904, matchNames: ["design"] },
-  { name: "Marketing", count: 4118, matchNames: ["marketing"] },
-  { name: "Data & AI", count: 3377, matchNames: ["data & ai", "data and ai"] },
-  { name: "Sales", count: 2960, matchNames: ["sales"] },
-  { name: "People & HR", count: 1412, matchNames: ["people & hr", "people and hr"] },
-  { name: "Operations", count: 2086, matchNames: ["operations"] },
+// Fixed category list from the home page design, shown in full regardless
+// of which categories currently exist in the job_categories table - but
+// each one's count below is always the real count of active jobs matching
+// it, never a placeholder number.
+const CATEGORY_DESIGN_LIST: { name: string; matchNames: string[] }[] = [
+  { name: "Software engineering", matchNames: ["software engineering", "engineering"] },
+  { name: "Customer support", matchNames: ["customer support", "support"] },
+  { name: "Design", matchNames: ["design"] },
+  { name: "Marketing", matchNames: ["marketing"] },
+  { name: "Data & AI", matchNames: ["data & ai", "data and ai"] },
+  { name: "Sales", matchNames: ["sales"] },
+  { name: "People & HR", matchNames: ["people & hr", "people and hr"] },
+  { name: "Operations", matchNames: ["operations"] },
 ];
 
 export default async function Home() {
   const supabase = await createClient();
 
-  const [{ data: categories }, { data: guides }, { data: salaryJobs }] = await Promise.all([
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+
+  const [
+    { data: categories },
+    { data: guides },
+    { data: salaryJobs },
+    { count: activeJobCount },
+    { count: jobsWithSalaryCount },
+    { count: newJobsTodayCount },
+    { data: activeCompanyRows },
+    { data: activeJobsForCategoryCount },
+    { data: activeJobRegions },
+  ] = await Promise.all([
     supabase.from("job_categories").select("id,name").order("name"),
     supabase
       .from("blog_posts")
@@ -52,7 +66,25 @@ export default async function Home() {
       .not("salary_range", "is", null)
       .order("posted_at", { ascending: false })
       .limit(300),
+    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase
+      .from("jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active")
+      .not("salary_range", "is", null),
+    supabase
+      .from("jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active")
+      .gte("posted_at", todayStart.toISOString()),
+    supabase.from("jobs").select("company_name").eq("status", "active"),
+    supabase.from("jobs").select("title,category_id").eq("status", "active"),
+    supabase.from("jobs").select("region_restriction").eq("status", "active"),
   ]);
+
+  const liveJobCount = activeJobCount ?? 0;
+  const companiesHiringCount = new Set((activeCompanyRows ?? []).map((j) => j.company_name.trim().toLowerCase())).size;
+  const salaryShownPct = liveJobCount > 0 ? Math.round(((jobsWithSalaryCount ?? 0) / liveJobCount) * 100) : 0;
 
   type GuideRow = {
     title: string;
@@ -127,16 +159,37 @@ export default async function Home() {
   }
 
   const liveCategories = (categories as JobCategory[] | null) ?? [];
+  const categoryJobRows = (activeJobsForCategoryCount ?? []) as { title: string; category_id: string | null }[];
   const categoryBreakdown = CATEGORY_DESIGN_LIST.map((c) => {
     const match = liveCategories.find((cat) => c.matchNames.includes(cat.name.toLowerCase()));
-    return { id: match?.id ?? null, name: c.name, count: c.count };
+    const count = match
+      ? categoryJobRows.filter((j) => j.category_id === match.id).length
+      : categoryJobRows.filter((j) => {
+          const haystack = j.title.toLowerCase();
+          return c.matchNames.some((m) => haystack.includes(m));
+        }).length;
+    return { id: match?.id ?? null, name: c.name, count };
   });
 
+  const regionRows = (activeJobRegions ?? []) as { region_restriction: string | null }[];
+  const CONTINENT_BUCKETS: Record<string, string> = { Europe: "europe", "Latin America": "latin-america" };
+  const locationCounts: Record<string, number> = Object.fromEntries(
+    BROWSE_LOCATIONS.map((loc) => {
+      const bucket = CONTINENT_BUCKETS[loc.label];
+      const count = bucket
+        ? regionRows.filter((j) => matchesRegionBucket(j.region_restriction, bucket)).length
+        : loc.country === null
+          ? regionRows.filter((j) => isWorldwideRegion(j.region_restriction)).length
+          : regionRows.filter((j) => isLikelyEligible(j.region_restriction, loc.country)).length;
+      return [loc.label, count];
+    }),
+  );
+
   const statsBarData = [
-    { label: "live remote jobs", value: "48,213" },
-    { label: "new jobs today", value: "1,920" },
-    { label: "verified employers", value: "9,400" },
-    { label: "of jobs show a salary", value: "100%" },
+    { label: "live remote jobs", value: liveJobCount.toLocaleString() },
+    { label: "new jobs today", value: (newJobsTodayCount ?? 0).toLocaleString() },
+    { label: "companies hiring", value: companiesHiringCount.toLocaleString() },
+    { label: "of jobs show a salary", value: `${salaryShownPct}%` },
   ];
 
   return (
@@ -148,7 +201,7 @@ export default async function Home() {
               <span className="rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-bold text-success-foreground uppercase">
                 Live
               </span>
-              48,213 remote jobs, checked today
+              {liveJobCount.toLocaleString()} remote jobs, checked today
             </span>
             <h1
               style={{ animationDelay: "80ms" }}
@@ -313,7 +366,7 @@ export default async function Home() {
 
       <HowItWorks />
 
-      <BrowseByLocation />
+      <BrowseByLocation counts={locationCounts} />
 
       <StatsBar stats={statsBarData} />
 

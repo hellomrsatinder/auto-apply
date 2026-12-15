@@ -153,7 +153,7 @@ export default async function JobAppliedPage({ params }: { params: Promise<{ id:
             <h2 className="text-sm font-semibold text-accent">Stay safe</h2>
             <p className="mt-1 text-xs text-foreground/60">
               Real employers never ask you to pay or share bank logins. If anyone does,{" "}
-              <a href="mailto:help@remotelyjobs.example?subject=Reporting%20a%20job" className="underline">
+              <a href="mailto:info@remotejobfeed.com?subject=Reporting%20a%20job" className="underline">
                 report it
               </a>
               .

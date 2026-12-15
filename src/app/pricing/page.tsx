@@ -7,14 +7,22 @@ export const metadata = {
   description: "Simple pricing for job seekers on Remotely Jobs.",
 };
 
+// Every row below reflects what an account can actually do today - there is
+// no Free/Pro enforcement yet (the plans/billing tables exist but nothing
+// assigns or checks them), so every feature that works at all currently
+// works the same, unlimited, on every account. Only `preview: true` rows
+// are genuinely not built - everything else here is live and testable
+// through its real entry point right now, even though the Free/Pro split
+// shown is what it would become once billing exists, not what's enforced
+// today.
 const COMPARE_ROWS: { feature: string; free: string; pro: string; preview?: boolean }[] = [
   { feature: "Search every remote job", free: "✓", pro: "✓" },
   { feature: "Jobs filtered to your country", free: "✓", pro: "✓" },
   { feature: "Quick apply (you confirm each)", free: "✓", pro: "✓" },
-  { feature: "Job alerts", free: "Daily digest", pro: "Instant", preview: true },
-  { feature: "Match score per job", free: "5 a day", pro: "Unlimited", preview: true },
-  { feature: "Tailored CV & cover letter", free: "2 a month", pro: "Unlimited", preview: true },
-  { feature: "Interview Coach practice", free: "1 session", pro: "Unlimited", preview: true },
+  { feature: "Job alerts", free: "Unlimited for now", pro: "Unlimited for now" },
+  { feature: "Match score per job", free: "Unlimited for now", pro: "Unlimited for now" },
+  { feature: "Tailored CV & cover letter", free: "Unlimited for now", pro: "Unlimited for now" },
+  { feature: "Interview Coach practice", free: "Unlimited for now", pro: "Unlimited for now" },
   { feature: "Salary insights by country", free: "Basic", pro: "Full", preview: true },
   { feature: "Ads", free: "On free pages", pro: "None" },
 ];
@@ -36,9 +44,10 @@ export default function PricingPage() {
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight">Simple pricing for job seekers</h1>
           <p className="mt-2 max-w-xl text-sm text-foreground/60">
-            Start free. Upgrade when you want unlimited AI help. Applying to jobs is always free. Rows
-            marked (preview) describe features that don&apos;t exist yet — nothing here can actually be
-            purchased.
+            There&apos;s only one real plan today: every feature below (except rows marked (preview),
+            which aren&apos;t built yet) is free and unlimited on every account. The Free/Pro split and
+            pricing shown are what we&apos;re planning to charge for later — nothing here can actually
+            be purchased yet.
           </p>
         </div>
       </div>
@@ -82,7 +91,7 @@ export default function PricingPage() {
             <li>
               Employers never charge you to apply, on any plan.{" "}
               <a
-                href="mailto:help@remotelyjobs.example?subject=Someone%20asked%20me%20to%20pay%20to%20apply"
+                href="mailto:info@remotejobfeed.com?subject=Someone%20asked%20me%20to%20pay%20to%20apply"
                 className="text-accent underline underline-offset-2 hover:no-underline"
               >
                 Report anyone who asks
