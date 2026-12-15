@@ -1,7 +1,7 @@
 import Link from "next/link";
 import CookieSettingsLink from "./CookieSettingsLink";
 
-const SUPPORT_EMAIL = "help@remotelyjobs.example";
+const SUPPORT_EMAIL = "info@remotejobfeed.com";
 
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
   {
@@ -50,9 +50,6 @@ export default function Footer() {
             Remote Job Feed
           </Link>
           <p className="mt-3 max-w-xs text-sm">Remote-only roles, matched to your skills.</p>
-          <p className="mt-3 text-xs text-sidebar-foreground/70">
-            [YOUR COMPANY NAME] · [YOUR BUSINESS ADDRESS]
-          </p>
           <Link href={`mailto:${SUPPORT_EMAIL}`} className="mt-1 block text-xs transition-colors hover:text-white">
             {SUPPORT_EMAIL}
           </Link>
