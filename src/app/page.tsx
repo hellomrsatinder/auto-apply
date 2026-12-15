@@ -5,14 +5,15 @@ import HowItWorks from "@/components/home/HowItWorks";
 import CategoryBreakdown from "@/components/home/CategoryBreakdown";
 import FAQSection from "@/components/home/FAQSection";
 import FinalCta from "@/components/home/FinalCta";
-import TopPayingBoard, { type TopPayingJob } from "@/components/home/TopPayingBoard";
+import LatestJobsBoard, { type LatestJob } from "@/components/home/LatestJobsBoard";
 import VerifiedTeamsScroller, { type HiringCompany } from "@/components/home/VerifiedTeamsScroller";
-import CopilotWalkthrough from "@/components/home/CopilotWalkthrough";
+import AiToolsSection from "@/components/home/AiToolsSection";
 import FeatureGrid from "@/components/home/FeatureGrid";
 import StatsBar from "@/components/home/StatsBar";
 import BrowseByLocation from "@/components/home/BrowseByLocation";
 import LearnAndGrow, { type LearnPost } from "@/components/home/LearnAndGrow";
 import HiringCta from "@/components/home/HiringCta";
+import NewsletterCta from "@/components/home/NewsletterCta";
 import { extractMaxSalaryValue } from "@/lib/salary";
 import { COUNTRIES } from "@/lib/eligibility";
 import type { JobCategory } from "@/lib/types";
@@ -95,9 +96,7 @@ export default async function Home() {
     .filter((j) => j.salaryValue > 0)
     .sort((a, b) => b.salaryValue - a.salaryValue);
 
-  const topPayingJobs: TopPayingJob[] = salaryRankedJobs.slice(0, 12);
-  const topPayingMinThreshold =
-    topPayingJobs.length > 0 ? topPayingJobs[Math.min(5, topPayingJobs.length - 1)].salaryValue : 0;
+  const topPayingJobs: LatestJob[] = salaryRankedJobs.slice(0, 12);
 
   // "Verified remote teams hiring this week": the highest-paying active
   // listing per company, deduped, highest first.
@@ -129,14 +128,10 @@ export default async function Home() {
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-accent px-4 py-16 text-white sm:py-20 lg:py-24">
-        <div
-          aria-hidden
-          className="animate-blob pointer-events-none absolute -top-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-white/10 blur-3xl"
-        />
+      <section className="relative overflow-hidden bg-background px-4 py-16 sm:py-20 lg:py-24">
         <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 lg:grid-cols-[1fr_380px]">
           <div className="text-center lg:text-left">
-            <span className="animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
+            <span className="animate-fade-in-up inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1 text-xs font-medium text-foreground/70">
               <span className="rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-bold text-success-foreground uppercase">
                 Live
               </span>
@@ -146,11 +141,11 @@ export default async function Home() {
               style={{ animationDelay: "80ms" }}
               className="animate-fade-in-up mt-5 text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl"
             >
-              Remote jobs you can <span className="text-white/90">actually take.</span>
+              Remote jobs you can <span className="text-accent">actually take.</span>
             </h1>
             <p
               style={{ animationDelay: "160ms" }}
-              className="animate-fade-in-up mx-auto mt-5 max-w-xl text-base text-white/75 lg:mx-0"
+              className="animate-fade-in-up mx-auto mt-5 max-w-xl text-base text-muted lg:mx-0"
             >
               Every job is checked to be fully remote, shows the salary, and tells you which
               countries can apply. No pay-to-apply scams.
@@ -160,7 +155,7 @@ export default async function Home() {
               action="/jobs"
               method="GET"
               style={{ animationDelay: "220ms" }}
-              className="animate-fade-in-up mx-auto mt-7 flex max-w-xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-xl sm:flex-row lg:mx-0"
+              className="animate-fade-in-up mx-auto mt-7 flex max-w-xl flex-col gap-2 rounded-2xl border border-border bg-white p-2 shadow-sm sm:flex-row lg:mx-0"
             >
               <label className="flex flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-foreground/70">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
@@ -202,7 +197,7 @@ export default async function Home() {
             </form>
             <div
               style={{ animationDelay: "260ms" }}
-              className="animate-fade-in-up mx-auto mt-3 flex max-w-xl flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-xs text-white/60 lg:mx-0 lg:justify-start"
+              className="animate-fade-in-up mx-auto mt-3 flex max-w-xl flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-xs text-muted lg:mx-0 lg:justify-start"
             >
               <span>Popular:</span>
               {["Customer support", "Frontend developer", "Product designer", "Data analyst", "Virtual assistant"].map(
@@ -210,7 +205,7 @@ export default async function Home() {
                   <Link
                     key={term}
                     href={`/jobs?q=${encodeURIComponent(term)}`}
-                    className="rounded-full border border-white/15 px-2.5 py-1 hover:border-white/30 hover:text-white"
+                    className="rounded-full border border-border px-2.5 py-1 hover:border-accent/30 hover:text-accent"
                   >
                     {term}
                   </Link>
@@ -220,15 +215,15 @@ export default async function Home() {
 
             <div
               style={{ animationDelay: "320ms" }}
-              className="animate-fade-in-up mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 border-t border-white/10 pt-6 lg:justify-start"
+              className="animate-fade-in-up mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 border-t border-border pt-6 lg:justify-start"
             >
               {[
                 { label: "Free to search and apply" },
                 { label: "Salary on every job" },
                 { label: "Jobs filtered to your country" },
               ].map((s) => (
-                <div key={s.label} className="flex items-center gap-1.5 text-xs text-white/70">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-success-bg">
+                <div key={s.label} className="flex items-center gap-1.5 text-xs text-foreground/70">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-success-foreground">
                     <path d="M20 6L9 17l-5-5" />
                   </svg>
                   {s.label}
@@ -238,52 +233,49 @@ export default async function Home() {
           </div>
 
           <div className="relative mt-4 hidden lg:mt-0 lg:block">
-            <div
-              aria-hidden
-              className="absolute -inset-6 rounded-[2rem] bg-white/5 blur-2xl"
-            />
-            <span className="absolute -top-8 right-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/60">
-              Matches for you · Open to: Philippines
-            </span>
-            <div className="relative flex flex-col gap-3">
-              <JobMatchCard
-                initials="BP"
-                title="Customer Support Lead"
-                company="Brightpath Learning"
-                salary="$38k – $46k"
-                matchPercent={92}
-                eligibilityLabel="You can apply from your country"
-              />
-              <JobMatchCard
-                initials="OP"
-                title="Fraud Analyst"
-                company="OrbitPay"
-                salary="$40k – $52k"
-                matchPercent={86}
-                eligibilityLabel="You can apply from your country"
-              />
-              <JobMatchCard
-                initials="KP"
-                title="Operations Coordinator"
-                company="Kitepost"
-                salary="$30k – $36k"
-                matchPercent={81}
-                eligibilityLabel="You can apply from your country"
-              />
-            </div>
-            <div className="relative mt-4 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.5a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1z" />
-                </svg>
-                Scam-checked
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />
-                </svg>
-                CV tailored in 1 click
-              </span>
+            <div className="rounded-[1.75rem] border border-border bg-background p-4">
+              <span className="text-xs font-medium text-muted">Matches for you · Open to: Philippines</span>
+              <div className="relative mt-3 flex flex-col gap-3">
+                <JobMatchCard
+                  initials="BP"
+                  title="Customer Support Lead"
+                  company="Brightpath Learning"
+                  salary="$38k – $46k"
+                  matchPercent={92}
+                  eligibilityLabel="You can apply from your country"
+                  featured
+                />
+                <JobMatchCard
+                  initials="OP"
+                  title="Fraud Analyst"
+                  company="OrbitPay"
+                  salary="$40k – $52k"
+                  matchPercent={86}
+                  eligibilityLabel="You can apply from your country"
+                />
+                <JobMatchCard
+                  initials="KP"
+                  title="Operations Coordinator"
+                  company="Kitepost"
+                  salary="$30k – $36k"
+                  matchPercent={81}
+                  eligibilityLabel="You can apply from your country"
+                />
+              </div>
+              <div className="relative mt-4 flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground/70">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.5a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1z" />
+                  </svg>
+                  Scam-checked
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground/70">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />
+                  </svg>
+                  CV tailored in 1 click
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -292,20 +284,16 @@ export default async function Home() {
       <VerifiedTeamsScroller companies={hiringCompanies} />
 
       {topPayingJobs.length > 0 && (
-        <TopPayingBoard
-          jobs={topPayingJobs}
-          minThreshold={topPayingMinThreshold}
-          totalWithSalary={salaryRankedJobs.length}
-        />
+        <LatestJobsBoard jobs={topPayingJobs} totalWithSalary={salaryRankedJobs.length} />
       )}
 
       {categoryBreakdown.length > 0 && (
-        <CategoryBreakdown categories={categoryBreakdown} totalJobs={48213} />
+        <CategoryBreakdown categories={categoryBreakdown} />
       )}
 
       <FeatureGrid />
 
-      <CopilotWalkthrough />
+      <AiToolsSection />
 
       <HowItWorks />
 
@@ -319,6 +307,7 @@ export default async function Home() {
 
       <FAQSection />
       <FinalCta jobCount={48213} />
+      <NewsletterCta />
     </div>
   );
 }

@@ -2,33 +2,34 @@ import Link from "next/link";
 
 export default function FinalCta({ jobCount }: { jobCount: number }) {
   return (
-    <section className="bg-accent px-4 py-16 text-white sm:px-6">
-      <div className="mx-auto max-w-2xl text-center">
-        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Your next remote job starts here
+    <section className="px-4 py-16 sm:px-6">
+      <div className="mx-auto max-w-2xl rounded-3xl bg-background px-6 py-12 text-center sm:px-10">
+        <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+          Your next remote job is already posted
         </h2>
-        <p className="mt-3 text-white/75">
-          {jobCount > 0
-            ? `${jobCount.toLocaleString()} remote jobs are live right now.`
-            : "New remote jobs are published regularly."}{" "}
-          Filter by skill and apply in one click where it&apos;s supported.
+        <p className="mt-3 text-muted">
+          Create a free account to see jobs open to your country and get new matches by email.
+          {jobCount > 0 && ` ${jobCount.toLocaleString()} remote jobs are live right now.`}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/signup"
-            className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-white/90 hover:shadow-md"
+            className="rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
           >
-            Start free
+            Create free account
           </Link>
           <Link
             href="/jobs"
-            className="rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            className="rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-white"
           >
             Browse jobs
           </Link>
         </div>
+        <p className="mt-4 text-xs text-muted">
+          Free for job seekers. Employers can never charge you to apply.
+        </p>
       </div>
-      <p className="mx-auto mt-10 max-w-2xl text-center text-xs text-white/60">
+      <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted">
         Remote Job Feed is open to everyone. Employers can&apos;t filter candidates by age, gender,
         race, religion, disability, family status or other protected characteristics. Remote Job
         Feed is a job platform, not an employer or recruitment agency, and doesn&apos;t guarantee

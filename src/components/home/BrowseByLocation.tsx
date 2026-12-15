@@ -29,17 +29,18 @@ export default function BrowseByLocation() {
             Employers tell us where they can legally hire. Pick where you live.
           </p>
         </div>
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-8 flex flex-wrap gap-3">
           {LOCATIONS.map((loc) => (
             <Link
               key={loc.label}
               href={loc.country ? `/jobs?country=${encodeURIComponent(loc.country)}` : "/jobs"}
-              className="animate-fade-in-up flex flex-col gap-1 rounded-xl border border-black/[0.06] bg-white px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
+              className="animate-fade-in-up flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2.5 transition-all hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
             >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent">
+                <path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
+              </svg>
               <span className="text-sm font-medium text-foreground">{loc.label}</span>
-              <span className="text-xs text-foreground/40">
-                {loc.count.toLocaleString()} jobs
-              </span>
+              <span className="text-sm text-foreground/40">{loc.count.toLocaleString()}</span>
             </Link>
           ))}
         </div>

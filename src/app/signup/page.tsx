@@ -18,9 +18,9 @@ const VALUE_PROPS = [
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; as?: string }>;
+  searchParams: Promise<{ error?: string; as?: string; email?: string; location?: string }>;
 }) {
-  const { error, as } = await searchParams;
+  const { error, as, email, location } = await searchParams;
   const hiring = as === "hiring";
 
   return (
@@ -104,6 +104,7 @@ export default async function SignupPage({
                     type="email"
                     name="email"
                     required
+                    defaultValue={email ?? ""}
                     className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
                   />
                 </div>
@@ -122,7 +123,7 @@ export default async function SignupPage({
                   <label className="mb-1 block text-xs font-medium text-foreground/50">Country you live in</label>
                   <select
                     name="location"
-                    defaultValue=""
+                    defaultValue={location ?? ""}
                     className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
                   >
                     <option value="">Choose a country</option>
