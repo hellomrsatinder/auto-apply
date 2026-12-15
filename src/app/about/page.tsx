@@ -120,8 +120,7 @@ export default async function AboutPage() {
 
         <div className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
           <p className="text-sm text-foreground/60">
-            [YOUR COMPANY NAME] · Registered in [COUNTRY], company number [NUMBER] · [REGISTERED
-            ADDRESS] · VAT [NUMBER]
+            Remotejobfeed · Mohali, Punjab 160071, India
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a

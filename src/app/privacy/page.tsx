@@ -65,9 +65,9 @@ export default function PrivacyPage() {
 
           <h2 id="s1">1. Who we are</h2>
           <p>
-            Remotely Jobs is run by [YOUR COMPANY NAME], registered at [YOUR BUSINESS ADDRESS]
-            (company number [REGISTRATION NUMBER]). We are the data controller for the information
-            described here. Contact our privacy team at{" "}
+            Remotely Jobs is run by Remotejobfeed, registered at Mohali, Punjab 160071, India. We
+            are the data controller for the information described here. Contact our privacy team
+            at{" "}
             <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a>.
           </p>
 

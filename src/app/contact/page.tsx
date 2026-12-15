@@ -73,9 +73,9 @@ export default function ContactPage() {
 
           <div className="rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
             <p className="font-semibold">Postal address</p>
-            <p className="mt-1 text-sm text-foreground/60">[YOUR COMPANY NAME]</p>
-            <p className="text-sm text-foreground/60">[STREET ADDRESS]</p>
-            <p className="text-sm text-foreground/60">[CITY, POSTCODE, COUNTRY]</p>
+            <p className="mt-1 text-sm text-foreground/60">Remotejobfeed</p>
+            <p className="text-sm text-foreground/60">Mohali, Punjab 160071</p>
+            <p className="text-sm text-foreground/60">India</p>
           </div>
 
           <div className="rounded-xl border border-black/[0.06] bg-white p-4 shadow-sm">
