@@ -3,6 +3,7 @@ import Parser from "rss-parser";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enrichCompany, exaFindCareerPage, hasAnyActiveProviderKey } from "@/lib/enrichment/providers";
 import { guessCareerPageUrl } from "@/lib/enrichment/careerPage";
+import { detectEmploymentType, detectSeniorityLevel, type EmploymentType } from "@/lib/jobFacts";
 
 type SourceStats = {
   fetched: number;
@@ -112,47 +113,6 @@ function repairMojibake(text: string): string {
   return result;
 }
 
-// Order matters: check the more specific/rarer terms first so e.g. "contract"
-// isn't missed because "full-time" also appears somewhere in a long posting.
-// Null (not a default) when nothing matches - there's no reasonable default
-// for a job's real employment type.
-const EMPLOYMENT_TYPE_PATTERNS: { type: NonNullable<ScrapedJobFacts["employmentType"]>; pattern: RegExp }[] = [
-  { type: "internship", pattern: /\binternships?\b|\bintern\b/i },
-  { type: "contract", pattern: /\bcontractors?\b|\bcontract(?:ing)?\b|\bfreelance\b/i },
-  { type: "part_time", pattern: /\bpart[\s-]?time\b/i },
-  { type: "full_time", pattern: /\bfull[\s-]?time\b/i },
-];
-
-function detectEmploymentType(text: string): ScrapedJobFacts["employmentType"] {
-  for (const { type, pattern } of EMPLOYMENT_TYPE_PATTERNS) {
-    if (pattern.test(text)) return type;
-  }
-  return null;
-}
-
-// Checked against the title only, most-senior-sounding first, so "Staff"
-// and "Principal" aren't misclassified as "senior" just because that word
-// also shows up. Also null (not a default) when the title gives no signal.
-const SENIORITY_PATTERNS: { level: NonNullable<ScrapedJobFacts["seniorityLevel"]>; pattern: RegExp }[] = [
-  { level: "principal", pattern: /\bprincipal\b/i },
-  { level: "staff", pattern: /\bstaff\b/i },
-  { level: "lead", pattern: /\blead\b/i },
-  { level: "senior", pattern: /\bsenior\b|\bsr\.?\b/i },
-  { level: "junior", pattern: /\bjunior\b|\bjr\.?\b|\bentry[\s-]?level\b/i },
-  { level: "mid", pattern: /\bmid[\s-]?level\b/i },
-];
-
-function detectSeniorityLevel(title: string): ScrapedJobFacts["seniorityLevel"] {
-  for (const { level, pattern } of SENIORITY_PATTERNS) {
-    if (pattern.test(title)) return level;
-  }
-  return null;
-}
-
-type ScrapedJobFacts = {
-  employmentType: "full_time" | "part_time" | "contract" | "internship" | null;
-  seniorityLevel: "junior" | "mid" | "senior" | "lead" | "staff" | "principal" | null;
-};
 
 function splitTitle(raw: string) {
   const idx = raw.indexOf(": ");
@@ -312,7 +272,7 @@ type NormalizedItem = {
   _region?: string | null;
   _applicantCount?: number | null;
   _applyUrl?: string | null;
-  _employmentType?: ScrapedJobFacts["employmentType"];
+  _employmentType?: EmploymentType;
 };
 
 // Looks at the actual response instead of trusting the source's `type`
@@ -353,7 +313,7 @@ function mapRemoteOkRow(row: Record<string, unknown>): NormalizedItem {
 // preferred over regex-sniffing the description whenever it's present.
 // "freelance"/"temporary" have no exact match in our 4-value enum; the
 // closest real equivalent is "contract", not a guess at something new.
-function mapRemotiveJobType(raw: unknown): ScrapedJobFacts["employmentType"] {
+function mapRemotiveJobType(raw: unknown): EmploymentType {
   if (typeof raw !== "string") return null;
   const normalized = raw.toLowerCase().replace(/[\s-]/g, "_");
   if (normalized === "full_time") return "full_time";

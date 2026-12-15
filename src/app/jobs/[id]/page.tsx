@@ -9,6 +9,7 @@ import JobDescription from "@/components/JobDescription";
 import JobShareCard from "@/components/JobShareCard";
 import JobMatchCard from "@/components/JobMatchCard";
 import JobAlertsBanner from "@/components/JobAlertsBanner";
+import JobContentTabs from "@/components/JobContentTabs";
 import { applyToJob } from "./actions";
 import { avatarColor, initials } from "@/lib/avatar";
 import { formatRelativeTime } from "@/lib/salary";
@@ -16,6 +17,7 @@ import { isWorldwideRegion, isLikelyEligible } from "@/lib/eligibility";
 import { slugify } from "@/lib/blogContent";
 import type { Job } from "@/lib/types";
 import type { JobSkillsJoin } from "@/lib/matching";
+import { detectEmploymentType, detectSeniorityLevel } from "@/lib/jobFacts";
 
 const SUPPORT_EMAIL = "help@remotelyjobs.example";
 
@@ -166,6 +168,13 @@ export default async function JobDetailPage({
   const careerPageUrl = job.companies?.career_page_url ?? null;
   const contactEmail = recruiterContact?.email ?? null;
   const companyVerified = job.companies?.verification_status === "verified";
+  // employment_type/seniority_level columns aren't live in the database yet
+  // (the migration adding them hasn't been applied) - derive the same
+  // signal live from this job's own real title/description as a stand-in,
+  // using the identical detection the scraper will persist once that
+  // migration lands, so this is never touched once the real column exists.
+  const employmentType = job.employment_type ?? detectEmploymentType(`${job.title} ${job.description}`);
+  const seniorityLevel = job.seniority_level ?? detectSeniorityLevel(job.title);
   const hiresLabel = (() => {
     const regions = (companyActiveJobs ?? []).map((j) => j.region_restriction);
     if (regions.length === 0) return null;
@@ -228,8 +237,8 @@ export default async function JobDetailPage({
         <span className="text-foreground/70">{job.title}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        <div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px] lg:grid-rows-[auto_auto_1fr]">
+        <div className="lg:col-start-1 lg:col-span-2 lg:row-start-1">
           <div className="animate-fade-in-up rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-4">
@@ -282,6 +291,31 @@ export default async function JobDetailPage({
                     <path d="M8.6 10.5l6.8-3.9M8.6 13.5l6.8 3.9" />
                   </svg>
                 </a>
+                {contactEmail ? (
+                  <a
+                    href={`mailto:${contactEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="M3 7l9 6 9-6" />
+                    </svg>
+                    Apply by email
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="No employer email on file for this job yet"
+                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-black/10 px-4 py-2.5 text-sm font-medium text-foreground/30"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="M3 7l9 6 9-6" />
+                    </svg>
+                    Apply by email
+                  </button>
+                )}
                 {job.apply_method === "platform_form" ? (
                   <form action={applyToJob.bind(null, job.id)}>
                     <button
@@ -294,50 +328,23 @@ export default async function JobDetailPage({
                       Apply now
                     </button>
                   </form>
-                ) : job.apply_method === "email" ? (
-                  <>
-                    <a
-                      href={
-                        contactEmail
-                          ? `mailto:${contactEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`
-                          : job.apply_url || job.external_url
-                      }
-                      {...(!contactEmail && { target: "_blank", rel: "noopener noreferrer nofollow" })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="5" width="18" height="14" rx="2" />
-                        <path d="M3 7l9 6 9-6" />
-                      </svg>
-                      Apply by email
-                    </a>
-                    <form action={applyToJob.bind(null, job.id)}>
-                      <button
-                        type="submit"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M5 13l4 4L19 7" />
-                        </svg>
-                        Mark as applied
-                      </button>
-                    </form>
-                  </>
                 ) : (
                   <>
-                    <a
-                      href={job.apply_url || job.external_url}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M14 3h7v7" />
-                        <path d="M10 14 21 3" />
-                        <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
-                      </svg>
-                      Apply on company site
-                    </a>
+                    {job.apply_method === "external_link" && (
+                      <a
+                        href={job.apply_url || job.external_url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M14 3h7v7" />
+                          <path d="M10 14 21 3" />
+                          <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+                        </svg>
+                        Apply on company site
+                      </a>
+                    )}
                     <form action={applyToJob.bind(null, job.id)}>
                       <button
                         type="submit"
@@ -367,16 +374,16 @@ export default async function JobDetailPage({
                   {job.region_restriction || `${job.location_type} · Worldwide`}
                 </p>
               </div>
-              {job.employment_type && (
+              {employmentType && (
                 <div className="rounded-xl bg-background px-3 py-2.5">
                   <p className="text-xs text-foreground/40">Job type</p>
-                  <p className="mt-0.5 text-sm font-semibold">{EMPLOYMENT_TYPE_LABEL[job.employment_type]}</p>
+                  <p className="mt-0.5 text-sm font-semibold">{EMPLOYMENT_TYPE_LABEL[employmentType]}</p>
                 </div>
               )}
-              {job.seniority_level && (
+              {seniorityLevel && (
                 <div className="rounded-xl bg-background px-3 py-2.5">
                   <p className="text-xs text-foreground/40">Level</p>
-                  <p className="mt-0.5 text-sm font-semibold">{SENIORITY_LABEL[job.seniority_level]}</p>
+                  <p className="mt-0.5 text-sm font-semibold">{SENIORITY_LABEL[seniorityLevel]}</p>
                 </div>
               )}
               {job.expires_at && (
@@ -421,111 +428,21 @@ export default async function JobDetailPage({
               </div>
             </div>
           </div>
-
-          {job.summary && (
-            <div className="animate-fade-in-up mt-6 rounded-2xl bg-background p-5">
-              <h2 className="text-sm font-semibold">The role in 30 seconds</h2>
-              <p className="mt-2 text-sm whitespace-pre-line text-foreground/70">{job.summary}</p>
-            </div>
-          )}
-
-          <div className="mt-6">
-            <AdSlot slot="job-detail-top" />
-          </div>
-
-          <article className="prose prose-sm mt-6 max-w-none">
-            <JobDescription text={job.description} />
-          </article>
-
-          {(companyWebsite || careerPageUrl || contactEmail) && (
-            <div className="mt-6 flex flex-wrap gap-3 rounded-lg border border-black/[0.06] bg-surface px-4 py-3 text-sm">
-              <span className="font-medium text-foreground/70">About {job.company_name}:</span>
-              {companyWebsite && (
-                <a href={companyWebsite} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                  Website ↗
-                </a>
-              )}
-              {careerPageUrl && (
-                <a href={careerPageUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                  Career page ↗
-                </a>
-              )}
-              {contactEmail && (
-                <a href={`mailto:${contactEmail}`} className="text-accent hover:underline">
-                  {contactEmail}
-                </a>
-              )}
-            </div>
-          )}
-
-          <p className="mt-6 border-t border-black/[0.06] pt-4 text-xs text-foreground/40">
-            {job.source_id ? "Sourced from a partner job feed" : `Posted directly by ${job.company_name}`} · first
-            seen {new Date(job.posted_at).toLocaleDateString()} ·{" "}
-            <Link href="/trust-safety#before-live" className="text-accent hover:underline">
-              How we check jobs
-            </Link>{" "}
-            ·{" "}
-            <a
-              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Reporting job: ${job.title}`)}`}
-              className="text-danger-foreground hover:underline"
-            >
-              Report this job
-            </a>
-          </p>
         </div>
 
-        <aside className="flex flex-col gap-4">
+        {job.summary && (
+          <div className="animate-fade-in-up rounded-2xl bg-background p-5 lg:col-start-1 lg:row-start-2">
+            <h2 className="text-sm font-semibold">The role in 30 seconds</h2>
+            <p className="mt-2 text-sm whitespace-pre-line text-foreground/70">{job.summary}</p>
+          </div>
+        )}
+
+        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-start-2 lg:row-span-2">
           <JobMatchCard jobId={job.id} jobSkillsJoin={job.job_skills ?? []} />
 
           <div id="share" className="scroll-mt-20">
             <JobShareCard title={`${job.title} at ${job.company_name}`} />
           </div>
-
-          {job.company_id && (
-            <div className="animate-fade-in-up rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm">
-              <div className="flex items-center gap-3">
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${avatarColor(job.company_name)}`}
-                >
-                  {companyInitials}
-                </span>
-                <div>
-                  <p className="font-medium text-foreground">{job.company_name}</p>
-                  <p className="text-xs text-foreground/50">
-                    {[job.companies?.industry, job.companies?.team_size && `${job.companies.team_size} people`]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-col gap-1.5 text-sm">
-                {job.companies?.country && (
-                  <div className="flex justify-between">
-                    <span className="text-foreground/50">Based in</span>
-                    <span className="font-medium">{job.companies.country}</span>
-                  </div>
-                )}
-                {hiresLabel && (
-                  <div className="flex justify-between">
-                    <span className="text-foreground/50">Hiring from</span>
-                    <span className="font-medium">{hiresLabel}</span>
-                  </div>
-                )}
-                {openJobsCount != null && (
-                  <div className="flex justify-between">
-                    <span className="text-foreground/50">Open jobs</span>
-                    <span className="font-medium">{openJobsCount}</span>
-                  </div>
-                )}
-              </div>
-              <Link
-                href={`/companies?q=${encodeURIComponent(job.company_name)}`}
-                className="mt-3 block text-sm font-medium text-accent hover:underline"
-              >
-                About {job.company_name} →
-              </Link>
-            </div>
-          )}
 
           <AdSlot slot="job-detail-sidebar" />
 
@@ -542,6 +459,109 @@ export default async function JobDetailPage({
             </p>
           </div>
         </aside>
+
+        <div className="lg:col-start-1 lg:row-start-3">
+          <JobContentTabs
+            overview={
+              <>
+                <AdSlot slot="job-detail-top" />
+
+                <article className="prose prose-sm mt-6 max-w-none">
+                  <JobDescription text={job.description} />
+                </article>
+              </>
+            }
+            company={
+              <div className="animate-fade-in-up rounded-2xl bg-background p-5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white ${avatarColor(job.company_name)}`}
+                  >
+                    {companyInitials}
+                  </span>
+                  <div>
+                    <p className="font-semibold text-foreground">{job.company_name}</p>
+                    <p className="text-sm text-foreground/60">
+                      {[job.companies?.industry, job.companies?.team_size && `${job.companies.team_size} people`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  {companyVerified && (
+                    <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent">
+                      ✓ Verified employer
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {job.companies?.country && (
+                    <div className="rounded-xl bg-white px-3 py-2.5">
+                      <p className="text-xs text-foreground/40">Based in</p>
+                      <p className="mt-0.5 text-sm font-semibold">{job.companies.country}</p>
+                    </div>
+                  )}
+                  {hiresLabel && (
+                    <div className="rounded-xl bg-white px-3 py-2.5">
+                      <p className="text-xs text-foreground/40">Hiring from</p>
+                      <p className="mt-0.5 text-sm font-semibold">{hiresLabel}</p>
+                    </div>
+                  )}
+                  {openJobsCount != null && (
+                    <div className="rounded-xl bg-white px-3 py-2.5">
+                      <p className="text-xs text-foreground/40">Open jobs</p>
+                      <p className="mt-0.5 text-sm font-semibold">{openJobsCount}</p>
+                    </div>
+                  )}
+                </div>
+
+                {(companyWebsite || careerPageUrl || contactEmail) && (
+                  <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                    {companyWebsite && (
+                      <a href={companyWebsite} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                        Website ↗
+                      </a>
+                    )}
+                    {careerPageUrl && (
+                      <a href={careerPageUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                        Career page ↗
+                      </a>
+                    )}
+                    {contactEmail && (
+                      <a href={`mailto:${contactEmail}`} className="text-accent hover:underline">
+                        {contactEmail}
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {job.company_id && (
+                  <Link
+                    href={`/companies?q=${encodeURIComponent(job.company_name)}`}
+                    className="mt-4 inline-block text-sm font-medium text-accent hover:underline"
+                  >
+                    See all jobs at {job.company_name} →
+                  </Link>
+                )}
+              </div>
+            }
+          />
+
+          <p className="mt-6 border-t border-black/[0.06] pt-4 text-xs text-foreground/40">
+            {job.source_id ? "Sourced from a partner job feed" : `Posted directly by ${job.company_name}`} · first
+            seen {new Date(job.posted_at).toLocaleDateString()} ·{" "}
+            <Link href="/trust-safety#before-live" className="text-accent hover:underline">
+              How we check jobs
+            </Link>{" "}
+            ·{" "}
+            <a
+              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Reporting job: ${job.title}`)}`}
+              className="text-danger-foreground hover:underline"
+            >
+              Report this job
+            </a>
+          </p>
+        </div>
       </div>
 
       {(similarJobs ?? []).length > 0 && (
