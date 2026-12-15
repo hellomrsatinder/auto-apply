@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   generateImpersonationLink,
+  setUserPlan,
   setUserRole,
   suspendUser,
   unsuspendUser,
@@ -86,6 +87,8 @@ export default function UserRow({
   fullName,
   role,
   plan,
+  planId,
+  plans,
   isSuspended,
   suspendedReason,
   createdAt,
@@ -98,6 +101,8 @@ export default function UserRow({
   fullName: string | null;
   role: UserRole;
   plan: string;
+  planId: string | null;
+  plans: { id: string; name: string }[];
   isSuspended: boolean;
   suspendedReason: string | null;
   createdAt: string;
@@ -168,7 +173,25 @@ export default function UserRow({
           ))}
         </select>
       </td>
-      <td className="py-3 pr-4 text-foreground/70">{plan}</td>
+      <td className="py-3 pr-4 text-foreground/70">
+        {role === "job_seeker" ? (
+          <select
+            defaultValue={planId ?? ""}
+            disabled={pending}
+            onChange={(e) => startTransition(() => setUserPlan(id, e.target.value || null))}
+            className="-mx-1 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-sm transition-colors hover:bg-black/[0.03] focus:border-accent focus:bg-white focus:outline-none"
+          >
+            <option value="">Free (no plan)</option>
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          plan
+        )}
+      </td>
       <td className={`py-3 pr-4 font-medium ${verificationColor}`}>{verificationLabel}</td>
       <td className="py-3 pr-4">
         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${isSuspended ? "bg-slate-200 text-slate-600" : "bg-success-bg text-success-foreground"}`}>

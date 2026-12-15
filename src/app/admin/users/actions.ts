@@ -55,6 +55,29 @@ export async function unsuspendUser(userId: string) {
   revalidatePath("/admin/users");
 }
 
+// A job seeker has at most one active subscription at a time - clearing the
+// old one before inserting (rather than updating in place) keeps history of
+// past plan changes in the subscriptions table instead of overwriting it.
+export async function setUserPlan(jobSeekerId: string, planId: string | null) {
+  const { adminId } = await requireSuperAdmin();
+  const supabase = createAdminClient();
+
+  const { error: clearError } = await supabase
+    .from("subscriptions")
+    .update({ status: "cancelled", end_date: new Date().toISOString() })
+    .eq("job_seeker_id", jobSeekerId)
+    .eq("status", "active");
+  if (clearError) throw new Error(clearError.message);
+
+  if (planId) {
+    const { error } = await supabase.from("subscriptions").insert({ job_seeker_id: jobSeekerId, plan_id: planId, status: "active" });
+    if (error) throw new Error(error.message);
+  }
+
+  await logAdminAction(adminId, "set_user_plan", "user", jobSeekerId, { planId });
+  revalidatePath("/admin/users");
+}
+
 export async function verifyCompany(companyId: string) {
   const { adminId } = await requireSuperAdmin();
   const supabase = createAdminClient();

@@ -16,7 +16,7 @@ export default async function AdminUsersPage({
   const params = await searchParams;
   const supabase = createAdminClient();
 
-  const [{ data: authUsers }, { data: profiles }, { data: companies }, { data: subscriptions }, { data: auditLog }] = await Promise.all([
+  const [{ data: authUsers }, { data: profiles }, { data: companies }, { data: subscriptions }, { data: allPlans }, { data: auditLog }] = await Promise.all([
     supabase.auth.admin.listUsers({ page: 1, perPage: 500 }),
     supabase
       .from("profiles")
@@ -25,8 +25,9 @@ export default async function AdminUsersPage({
     supabase.from("companies").select("id, verification_status"),
     supabase
       .from("subscriptions")
-      .select("job_seeker_id, status, plan:plans(name)")
+      .select("job_seeker_id, plan_id, status, plan:plans(name)")
       .eq("status", "active"),
+    supabase.from("plans").select("id, name").order("price_cents", { ascending: true }),
     supabase
       .from("admin_audit_log")
       .select("id, action, target_type, detail, created_at, profiles(full_name)")
@@ -43,6 +44,8 @@ export default async function AdminUsersPage({
       return [s.job_seeker_id, plan?.name ?? null];
     }),
   );
+  const planIdByJobSeekerId = new Map((subscriptions ?? []).map((s) => [s.job_seeker_id, s.plan_id]));
+  const plans = allPlans ?? [];
 
   function planLabel(role: UserRole, jobSeekerId: string) {
     if (role === "job_seeker") return planNameByJobSeekerId.get(jobSeekerId) ?? "Free";
@@ -58,6 +61,7 @@ export default async function AdminUsersPage({
       fullName: p.full_name,
       role: p.role as UserRole,
       plan: planLabel(p.role as UserRole, p.id),
+      planId: planIdByJobSeekerId.get(p.id) ?? null,
       isSuspended: p.is_suspended,
       suspendedReason: p.suspended_reason,
       createdAt: p.created_at,
@@ -199,7 +203,7 @@ export default async function AdminUsersPage({
           </thead>
           <tbody>
             {pageRows.map((r) => (
-              <UserRow key={r.id} {...r} />
+              <UserRow key={r.id} {...r} plans={plans} />
             ))}
             {pageRows.length === 0 && (
               <tr>

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import ApiKeysPanel, { type ProviderKeyRow } from "./ApiKeysPanel";
 import AiProviderKeysPanel, { type AiProviderKeyRow } from "./AiProviderKeysPanel";
+import PlansPanel, { type PlanRow } from "./PlansPanel";
 
 const SETTINGS_SECTIONS = [
   { key: "general", label: "General" },
@@ -67,6 +68,23 @@ export default async function SettingsPage({
     }));
   }
 
+  let plans: PlanRow[] = [];
+  if (tab === "plans") {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("plans")
+      .select("id, name, price_cents, billing_cycle, auto_apply_limit, requires_own_ai_key")
+      .order("price_cents", { ascending: true });
+    plans = (data ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      priceCents: p.price_cents,
+      billingCycle: p.billing_cycle,
+      autoApplyLimit: p.auto_apply_limit,
+      requiresOwnAiKey: p.requires_own_ai_key,
+    }));
+  }
+
   return (
     <div>
       <p className="text-sm text-foreground/50">Overview / Settings</p>
@@ -109,6 +127,8 @@ export default async function SettingsPage({
             <ApiKeysPanel keys={apiKeys} />
           ) : tab === "ai-providers" ? (
             <AiProviderKeysPanel keys={aiKeys} />
+          ) : tab === "plans" ? (
+            <PlansPanel plans={plans} />
           ) : (
             <div className="flex flex-col items-start gap-2">
               <h2 className="text-base font-semibold tracking-tight">
