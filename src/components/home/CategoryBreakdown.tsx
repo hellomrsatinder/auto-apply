@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { COUNTRIES } from "@/lib/eligibility";
 
 export default function CategoryBreakdown({
   categories,
@@ -10,21 +9,17 @@ export default function CategoryBreakdown({
 }) {
   if (categories.length === 0) return null;
 
-  const today = new Date().toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-
   return (
     <section id="fresh-jobs" className="scroll-mt-20 bg-background px-4 py-16 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Fresh remote jobs, every day
+            <span className="text-xs font-semibold tracking-wide text-accent uppercase">
+              Browse by category
+            </span>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Find your field
             </h2>
-            <p className="mt-1 text-xs text-foreground/40">Live counts · updated {today}</p>
           </div>
           <Link
             href="/jobs"
@@ -45,25 +40,6 @@ export default function CategoryBreakdown({
               <span className="text-foreground/40">{c.count}</span>
             </Link>
           ))}
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-foreground/50">Jobs open to people in</span>
-          {COUNTRIES.slice(0, 9).map((country) => (
-            <Link
-              key={country}
-              href={`/jobs?country=${encodeURIComponent(country)}`}
-              className="rounded-full border border-black/10 px-3 py-1 text-sm text-foreground/70 transition-colors hover:border-accent/30 hover:text-accent"
-            >
-              {country}
-            </Link>
-          ))}
-          <Link
-            href="/jobs"
-            className="rounded-full border border-black/10 px-3 py-1 text-sm text-foreground/70 transition-colors hover:border-accent/30 hover:text-accent"
-          >
-            Anywhere
-          </Link>
         </div>
       </div>
     </section>
