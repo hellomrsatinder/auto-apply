@@ -1,3 +1,5 @@
+import { avatarColor } from "@/lib/avatar";
+
 export type JobMatchCardProps = {
   initials: string;
   title: string;
@@ -8,7 +10,7 @@ export type JobMatchCardProps = {
   featured?: boolean;
 };
 
-const RADIUS = 20;
+const RADIUS = 24;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function JobMatchCard({
@@ -24,40 +26,45 @@ export default function JobMatchCard({
 
   return (
     <div
-      className={`animate-fade-in-up rounded-2xl bg-white p-4 text-left shadow-sm ${
+      className={`animate-fade-in-up rounded-2xl bg-white p-5 text-left shadow-sm ${
         featured ? "border-2 border-accent" : "border border-border"
       }`}
     >
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
+      <div className="flex items-center gap-4">
+        <span
+          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold text-white ${avatarColor(company)}`}
+        >
           {initials}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-foreground">{title}</h3>
-          <p className="truncate text-sm text-muted">
+          <h3 className="truncate text-xl font-extrabold text-foreground">{title}</h3>
+          <p className="truncate text-base text-muted">
             {company}
             {salary ? ` · ${salary}` : ""}
           </p>
-          <span className="mt-1 inline-block rounded-full bg-success-bg px-2 py-0.5 text-xs font-medium text-success-foreground">
+          <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-success-foreground">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
             {eligibilityLabel}
           </span>
         </div>
-        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center">
-          <svg width="44" height="44" viewBox="0 0 44 44" className="-rotate-90">
-            <circle cx="22" cy="22" r={RADIUS} fill="none" stroke="var(--border)" strokeWidth="4" />
+        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+          <svg width="56" height="56" viewBox="0 0 56 56" className="-rotate-90">
+            <circle cx="28" cy="28" r={RADIUS} fill="none" stroke="var(--border)" strokeWidth="5" />
             <circle
-              cx="22"
-              cy="22"
+              cx="28"
+              cy="28"
               r={RADIUS}
               fill="none"
               stroke="var(--accent)"
-              strokeWidth="4"
+              strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
               strokeDashoffset={CIRCUMFERENCE * (1 - progress)}
             />
           </svg>
-          <span className="absolute text-xs font-bold text-foreground">{matchPercent}%</span>
+          <span className="absolute text-base font-extrabold text-foreground">{matchPercent}%</span>
         </div>
       </div>
     </div>

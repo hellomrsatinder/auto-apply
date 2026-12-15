@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function FinalCta({ jobCount }: { jobCount: number }) {
+export default function FinalCta() {
   return (
     <section className="px-4 py-16 sm:px-6">
       <div className="mx-auto max-w-2xl rounded-3xl bg-background px-6 py-12 text-center sm:px-10">
@@ -9,7 +9,6 @@ export default function FinalCta({ jobCount }: { jobCount: number }) {
         </h2>
         <p className="mt-3 text-muted">
           Create a free account to see jobs open to your country and get new matches by email.
-          {jobCount > 0 && ` ${jobCount.toLocaleString()} remote jobs are live right now.`}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
@@ -29,12 +28,6 @@ export default function FinalCta({ jobCount }: { jobCount: number }) {
           Free for job seekers. Employers can never charge you to apply.
         </p>
       </div>
-      <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted">
-        Remote Job Feed is open to everyone. Employers can&apos;t filter candidates by age, gender,
-        race, religion, disability, family status or other protected characteristics. Remote Job
-        Feed is a job platform, not an employer or recruitment agency, and doesn&apos;t guarantee
-        interviews or job offers.
-      </p>
     </section>
   );
 }

@@ -18,7 +18,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 export default function CategoryBreakdown({
   categories,
 }: {
-  categories: { id: string; name: string; count: number }[];
+  categories: { id: string | null; name: string; count: number }[];
 }) {
   if (categories.length === 0) return null;
 
@@ -46,8 +46,8 @@ export default function CategoryBreakdown({
         <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map((c) => (
             <Link
-              key={c.id}
-              href={`/jobs?category=${c.id}`}
+              key={c.name}
+              href={c.id ? `/jobs?category=${c.id}` : `/jobs?q=${encodeURIComponent(c.name)}`}
               className="animate-fade-in-up flex items-center gap-3 rounded-xl border border-border bg-white px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">

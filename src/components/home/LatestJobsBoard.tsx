@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatRelativeTime } from "@/lib/salary";
-import { isWorldwideRegion } from "@/lib/eligibility";
 import { avatarColor, initials } from "@/lib/avatar";
 
 export type LatestJob = {
@@ -101,17 +100,16 @@ export default function LatestJobsBoard({
                 <p className="mt-0.5 text-sm text-muted">
                   {job.company_name} · {formatRelativeTime(job.posted_at)}
                 </p>
-                <p className="mt-1.5 text-base font-bold text-foreground">{job.salary_range}</p>
               </div>
-              <span
-                className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  isWorldwideRegion(job.region_restriction)
-                    ? "bg-success-bg text-success-foreground"
-                    : "bg-background text-foreground/70"
-                }`}
-              >
-                {isWorldwideRegion(job.region_restriction) ? "Anywhere" : job.region_restriction}
-              </span>
+              <div className="flex shrink-0 items-center gap-6">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+                  </svg>
+                  Anywhere
+                </span>
+                <p className="text-lg font-bold text-foreground">{job.salary_range}</p>
+              </div>
             </Link>
           ))}
         </div>

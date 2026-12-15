@@ -11,8 +11,8 @@ import AiToolsSection from "@/components/home/AiToolsSection";
 import FeatureGrid from "@/components/home/FeatureGrid";
 import StatsBar from "@/components/home/StatsBar";
 import BrowseByLocation from "@/components/home/BrowseByLocation";
-import LearnAndGrow, { type LearnPost } from "@/components/home/LearnAndGrow";
 import HiringCta from "@/components/home/HiringCta";
+import CareerGuides, { type CareerGuidePost } from "@/components/home/CareerGuides";
 import NewsletterCta from "@/components/home/NewsletterCta";
 import { extractMaxSalaryValue } from "@/lib/salary";
 import { COUNTRIES } from "@/lib/eligibility";
@@ -20,22 +20,19 @@ import type { JobCategory } from "@/lib/types";
 
 export const revalidate = 60;
 
-// Static counts from the home page design — intentionally not wired to live
-// data, per product decision.
-const CATEGORY_DESIGN_COUNTS: Record<string, number> = {
-  "software engineering": 12480,
-  engineering: 12480,
-  "customer support": 6215,
-  support: 6215,
-  design: 3904,
-  marketing: 4118,
-  "data & ai": 3377,
-  "data and ai": 3377,
-  sales: 2960,
-  "people & hr": 1412,
-  "people and hr": 1412,
-  operations: 2086,
-};
+// Static categories + counts from the home page design — intentionally not
+// wired to live data, per product decision. Shown in full regardless of
+// which categories currently exist in the job_categories table.
+const CATEGORY_DESIGN_LIST: { name: string; count: number; matchNames: string[] }[] = [
+  { name: "Software engineering", count: 12480, matchNames: ["software engineering", "engineering"] },
+  { name: "Customer support", count: 6215, matchNames: ["customer support", "support"] },
+  { name: "Design", count: 3904, matchNames: ["design"] },
+  { name: "Marketing", count: 4118, matchNames: ["marketing"] },
+  { name: "Data & AI", count: 3377, matchNames: ["data & ai", "data and ai"] },
+  { name: "Sales", count: 2960, matchNames: ["sales"] },
+  { name: "People & HR", count: 1412, matchNames: ["people & hr", "people and hr"] },
+  { name: "Operations", count: 2086, matchNames: ["operations"] },
+];
 
 export default async function Home() {
   const supabase = await createClient();
@@ -44,10 +41,10 @@ export default async function Home() {
     supabase.from("job_categories").select("id,name").order("name"),
     supabase
       .from("blog_posts")
-      .select("title, slug, category, content")
+      .select("title, slug, category, content, profiles(full_name)")
       .eq("status", "published")
       .order("published_at", { ascending: false })
-      .limit(2),
+      .limit(3),
     supabase
       .from("jobs")
       .select("id,title,company_name,salary_range,location_type,region_restriction,posted_at,job_categories(name)")
@@ -57,13 +54,29 @@ export default async function Home() {
       .limit(300),
   ]);
 
-  const learnPosts: LearnPost[] = (guides ?? []).map((g) => {
-    const wordCount = (g.content ?? "").trim().split(/\s+/).filter(Boolean).length;
+  type GuideRow = {
+    title: string;
+    slug: string;
+    category: string | null;
+    content: string | null;
+    profiles: { full_name: string | null } | { full_name: string | null }[] | null;
+  };
+
+  const guideRows = (guides ?? []) as unknown as GuideRow[];
+
+  function guideReadMinutes(content: string | null) {
+    const wordCount = (content ?? "").trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(wordCount / 200));
+  }
+
+  const careerGuidePosts: CareerGuidePost[] = guideRows.slice(0, 3).map((g) => {
+    const author = Array.isArray(g.profiles) ? g.profiles[0] : g.profiles;
     return {
       slug: g.slug,
       title: g.title,
       category: g.category,
-      readMinutes: Math.max(1, Math.round(wordCount / 200)),
+      readMinutes: guideReadMinutes(g.content),
+      authorName: author?.full_name ?? "Remotely Jobs team",
     };
   });
 
@@ -113,11 +126,11 @@ export default async function Home() {
     if (hiringCompanies.length >= 12) break;
   }
 
-  const categoryBreakdown = ((categories as JobCategory[] | null) ?? [])
-    .map((c) => ({ id: c.id, name: c.name, count: CATEGORY_DESIGN_COUNTS[c.name.toLowerCase()] ?? 0 }))
-    .filter((c) => c.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 8);
+  const liveCategories = (categories as JobCategory[] | null) ?? [];
+  const categoryBreakdown = CATEGORY_DESIGN_LIST.map((c) => {
+    const match = liveCategories.find((cat) => c.matchNames.includes(cat.name.toLowerCase()));
+    return { id: match?.id ?? null, name: c.name, count: c.count };
+  });
 
   const statsBarData = [
     { label: "live remote jobs", value: "48,213" },
@@ -129,7 +142,7 @@ export default async function Home() {
   return (
     <div>
       <section className="relative overflow-hidden bg-background px-4 py-16 sm:py-20 lg:py-24">
-        <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 lg:grid-cols-[1fr_380px]">
+        <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 lg:grid-cols-[1fr_460px]">
           <div className="text-center lg:text-left">
             <span className="animate-fade-in-up inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1 text-xs font-medium text-foreground/70">
               <span className="rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-bold text-success-foreground uppercase">
@@ -233,9 +246,12 @@ export default async function Home() {
           </div>
 
           <div className="relative mt-4 hidden lg:mt-0 lg:block">
-            <div className="rounded-[1.75rem] border border-border bg-background p-4">
-              <span className="text-xs font-medium text-muted">Matches for you · Open to: Philippines</span>
-              <div className="relative mt-3 flex flex-col gap-3">
+            <div className="rounded-[1.75rem] border border-border bg-background p-6">
+              <div className="flex items-center justify-between">
+                <span className="text-lg font-bold text-foreground">Matches for you</span>
+                <span className="text-base text-muted">Open to: Anywhere</span>
+              </div>
+              <div className="relative mt-4 flex flex-col gap-4">
                 <JobMatchCard
                   initials="BP"
                   title="Customer Support Lead"
@@ -303,10 +319,10 @@ export default async function Home() {
 
       <HiringCta />
 
-      <LearnAndGrow posts={learnPosts} />
+      <CareerGuides posts={careerGuidePosts} />
 
       <FAQSection />
-      <FinalCta jobCount={48213} />
+      <FinalCta />
       <NewsletterCta />
     </div>
   );

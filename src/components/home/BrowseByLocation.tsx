@@ -16,7 +16,7 @@ const LOCATIONS: { label: string; country: string | null; count: number }[] = [
 
 export default function BrowseByLocation() {
   return (
-    <section className="bg-background px-4 py-16 sm:px-6">
+    <section className="bg-white px-4 py-16 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <div className="max-w-xl">
           <span className="text-xs font-semibold tracking-wide text-accent uppercase">
