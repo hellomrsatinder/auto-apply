@@ -47,7 +47,7 @@ export default function Footer() {
                 <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
               </svg>
             </span>
-            Remotely Jobs
+            Remote Job Feed
           </Link>
           <p className="mt-3 max-w-xs text-sm">Remote-only roles, matched to your skills.</p>
           <p className="mt-3 text-xs text-sidebar-foreground/70">
@@ -108,7 +108,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-[1280px] px-4 py-5 text-sm sm:px-6">
-          &copy; {new Date().getFullYear()} Remotely Jobs. Remote jobs only.
+          &copy; {new Date().getFullYear()} Remote Job Feed. Remote jobs only.
         </p>
       </div>
     </footer>

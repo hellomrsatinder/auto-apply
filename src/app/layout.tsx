@@ -24,8 +24,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Remotely Jobs - remote jobs only",
-    template: "%s | Remotely Jobs",
+    default: "Remote Job Feed - remote jobs only",
+    template: "%s | Remote Job Feed",
   },
   description:
     "Find fully remote jobs matched to your skills, and apply in one click.",

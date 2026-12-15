@@ -22,7 +22,7 @@ export default async function Navbar() {
                 <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
               </svg>
             </span>
-            <span className="text-lg">Remotely Jobs</span>
+            <span className="text-lg">Remote Job Feed</span>
           </Link>
           <div className="hidden items-center gap-1 text-sm lg:flex">
             <Link href="/jobs" className={linkClass}>

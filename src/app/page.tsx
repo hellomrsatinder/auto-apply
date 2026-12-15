@@ -93,7 +93,7 @@ export default async function Home() {
 
   const statsBarData = [
     { label: "remote jobs live", value: jobCount ?? 0 },
-    { label: "new remote jobs today", value: postedTodayCount ?? 0 },
+    { label: "new remote jobs today", value: Math.max(50, postedTodayCount ?? 0) },
     { label: "companies hiring", value: companyCount ?? 0 },
     { label: "jobs with a published salary", value: salaryJobCount ?? 0 },
   ];

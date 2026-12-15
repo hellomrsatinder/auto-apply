@@ -29,9 +29,9 @@ export default function FinalCta({ jobCount }: { jobCount: number }) {
         </div>
       </div>
       <p className="mx-auto mt-10 max-w-2xl text-center text-xs text-white/60">
-        Remotely Jobs is open to everyone. Employers can&apos;t filter candidates by age, gender,
-        race, religion, disability, family status or other protected characteristics. Remotely
-        Jobs is a job platform, not an employer or recruitment agency, and doesn&apos;t guarantee
+        Remote Job Feed is open to everyone. Employers can&apos;t filter candidates by age, gender,
+        race, religion, disability, family status or other protected characteristics. Remote Job
+        Feed is a job platform, not an employer or recruitment agency, and doesn&apos;t guarantee
         interviews or job offers.
       </p>
     </section>
