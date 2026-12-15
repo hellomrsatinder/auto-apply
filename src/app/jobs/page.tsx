@@ -174,7 +174,7 @@ export default async function JobsPage({
     <div>
       <JobsHero q={params.q} country={params.country} />
 
-      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6">
         <p className="mb-6 text-sm text-foreground/60">
           {totalMatching} remote job{totalMatching === 1 ? "" : "s"}
           {params.country ? ` open to people in ${params.country}` : ""} matching your filters

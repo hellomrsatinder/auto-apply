@@ -59,7 +59,7 @@ export default function TopPayingBoard({
 
   return (
     <section className="bg-sidebar px-4 py-16 text-white sm:px-6">
-      <div className="mx-auto max-w-[1440px]">
+      <div className="mx-auto max-w-[1280px]">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div>
             <span className="inline-block rounded-full bg-warning-bg px-3 py-1 text-xs font-bold tracking-wide text-warning-foreground uppercase">

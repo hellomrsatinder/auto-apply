@@ -215,7 +215,7 @@ export default function DashboardShell({
           </button>
           <h1 className="text-base font-semibold tracking-tight">{current?.label ?? "Dashboard"}</h1>
         </header>
-        <main className="animate-fade-in mx-auto max-w-[1440px] p-4 sm:p-8">{children}</main>
+        <main className="animate-fade-in mx-auto max-w-[1280px] p-4 sm:p-8">{children}</main>
       </div>
     </div>
   );
