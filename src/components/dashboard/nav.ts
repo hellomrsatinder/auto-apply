@@ -70,6 +70,7 @@ export function getJobSeekerNav(badges: SeekerNavBadges = {}): NavItem[] {
     { href: "/dashboard/interview", label: "Interview Coach", d: ICONS.mic, section: "Grow" },
     { href: "/dashboard/learn", label: "Learn", d: ICONS.book },
     { href: "/dashboard/analytics", label: "Search analytics", d: ICONS.chart },
+    { href: "/dashboard/settings", label: "Settings", d: ICONS.sliders },
   ];
 }
 
