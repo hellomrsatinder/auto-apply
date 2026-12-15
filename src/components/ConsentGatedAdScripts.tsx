@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Script from "next/script";
-import { hasAdConsent } from "./CookieBanner";
+import { hasAdConsent } from "@/lib/consent";
 
 // Google's EU User Consent Policy (and GDPR/ePrivacy generally) require
 // consent *before* advertising/measurement cookies are set - so these only

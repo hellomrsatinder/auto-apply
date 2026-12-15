@@ -25,5 +25,5 @@ export async function applyToJob(jobId: string) {
   }
 
   revalidatePath(`/jobs/${jobId}`);
-  redirect(`/jobs/${jobId}?applied=1`);
+  redirect(`/jobs/${jobId}/applied`);
 }

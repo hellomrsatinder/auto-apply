@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/currentUser";
+import HiringPersonHome from "./HiringPersonHome";
 
 export const metadata = { title: "Dashboard" };
 
@@ -62,10 +63,8 @@ export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData?.user) redirect("/login?next=/dashboard");
-  // No seeker-shaped home for this role - Messages is the only page built
-  // for hiring_person so far.
   const { role } = await getCurrentUser();
-  if (role === "hiring_person") redirect("/dashboard/messages");
+  if (role === "hiring_person") return <HiringPersonHome userId={userData.user.id} />;
 
   const [{ data: profile }, { data: applications }, { count: savedCount }] = await Promise.all([
     supabase

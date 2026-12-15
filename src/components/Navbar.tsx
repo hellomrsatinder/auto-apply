@@ -28,17 +28,20 @@ export default async function Navbar() {
             <Link href="/jobs" className={linkClass}>
               Remote jobs
             </Link>
-            <Link href="/#how-it-works" className={linkClass}>
-              Features
+            <Link href="/companies" className={linkClass}>
+              Companies
+            </Link>
+            <Link href="/salaries" className={linkClass}>
+              Salaries
             </Link>
             <Link href="/blog" className={linkClass}>
-              Learn
+              Career guides
             </Link>
-            <Link href="/signup" className={linkClass}>
+            <Link href="/pricing" className={linkClass}>
+              Pricing
+            </Link>
+            <Link href="/signup?as=hiring" className={linkClass}>
               For employers
-            </Link>
-            <Link href="/#faq" className={linkClass}>
-              FAQ
             </Link>
             {user && !isStaff && (
               <Link href="/dashboard" className={linkClass}>

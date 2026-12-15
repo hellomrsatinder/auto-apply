@@ -1,26 +1,44 @@
-// Placeholder ad unit. Wire up a real AdSense ad slot once the site has
-// been approved: set NEXT_PUBLIC_ADSENSE_CLIENT_ID and pass a real
-// `slot` id (from the AdSense dashboard) as a prop. Until then this
-// renders nothing in production and a neutral placeholder in dev, so the
-// layout never ships a broken/empty ad unit that AdSense would flag.
+"use client";
+
+import { useEffect, useRef } from "react";
+
+declare global {
+  interface Window {
+    adsbygoogle?: unknown[];
+  }
+}
+
+// Real AdSense ad unit. Renders nothing until both NEXT_PUBLIC_ADSENSE_CLIENT_ID
+// is set and `slot` is the real numeric ad-unit ID from the AdSense dashboard
+// (not a descriptive label) - a malformed or placeholder slot would just be a
+// broken ad request, which AdSense policy flags. The push({}) call is required
+// per <ins> instance for Google's script to actually request and render an ad
+// into it; without it the tag just sits empty forever. ConsentGatedAdScripts
+// only loads adsbygoogle.js after cookie consent, but pushing to the queue
+// array before that script has loaded is safe - Google's script drains any
+// already-queued pushes once it runs.
 export default function AdSlot({ slot }: { slot: string }) {
   const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const insRef = useRef<HTMLModElement>(null);
+  const pushed = useRef(false);
+  const isRealSlotId = /^\d+$/.test(slot);
 
-  if (!client) {
-    if (process.env.NODE_ENV === "production") return null;
-    return (
-      <div className="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-black/10 bg-surface px-4 text-center text-xs text-foreground/40">
-        <span className="font-semibold tracking-wide uppercase">Advertisement</span>
-        <span>
-          Ad unit ({slot}) · loads only after the visitor accepts cookies · set
-          NEXT_PUBLIC_ADSENSE_CLIENT_ID to enable
-        </span>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!client || !isRealSlotId || pushed.current) return;
+    pushed.current = true;
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch {
+      // adsbygoogle.js isn't loaded (no consent yet, blocked, or offline) -
+      // nothing to recover from here, the queued push is simply dropped.
+    }
+  }, [client, isRealSlotId]);
+
+  if (!client || !isRealSlotId) return null;
 
   return (
     <ins
+      ref={insRef}
       className="adsbygoogle block"
       style={{ display: "block" }}
       data-ad-client={client}

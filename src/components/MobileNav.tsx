@@ -43,32 +43,39 @@ export default function MobileNav({
               Remote jobs
             </Link>
             <Link
-              href="/#how-it-works"
+              href="/companies"
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
-              Features
+              Companies
+            </Link>
+            <Link
+              href="/salaries"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Salaries
             </Link>
             <Link
               href="/blog"
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
-              Learn
+              Career guides
             </Link>
             <Link
-              href="/signup"
+              href="/pricing"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
+            >
+              Pricing
+            </Link>
+            <Link
+              href="/signup?as=hiring"
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
             >
               For employers
-            </Link>
-            <Link
-              href="/#faq"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2 text-foreground/70 hover:bg-black/[0.04] hover:text-foreground"
-            >
-              FAQ
             </Link>
             {isAuthed ? (
               <>

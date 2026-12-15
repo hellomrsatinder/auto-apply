@@ -74,7 +74,12 @@ export function getJobSeekerNav(badges: SeekerNavBadges = {}): NavItem[] {
 }
 
 export function getHiringPersonNav(badges: SeekerNavBadges = {}): NavItem[] {
-  return [{ href: "/dashboard/messages", label: "Messages", d: ICONS.mail, badge: badges.messages, badgeColor: "red" }];
+  return [
+    { href: "/dashboard", label: "Dashboard", d: ICONS.grid },
+    { href: "/dashboard#job-posts", label: "Job posts", d: ICONS.briefcase },
+    { href: "/dashboard#applicants", label: "Applicants", d: ICONS.users },
+    { href: "/dashboard/messages", label: "Messages", d: ICONS.mail, badge: badges.messages, badgeColor: "red" },
+  ];
 }
 
 export function getDashboardNav(role: UserRole | null, badges?: SeekerNavBadges): NavItem[] {

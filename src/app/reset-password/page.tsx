@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { updatePassword } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
 
-export const metadata = { title: "Reset password" };
+export const metadata = { title: "Set a new password" };
 
 export default async function ResetPasswordPage({
   searchParams,
@@ -9,6 +11,12 @@ export default async function ResetPasswordPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/forgot-password");
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
@@ -27,9 +35,10 @@ export default async function ResetPasswordPage({
               name="password"
               autoComplete="new-password"
               required
-              minLength={6}
+              minLength={10}
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
+            <p className="mt-1 text-xs text-foreground/40">At least 10 characters.</p>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/50">Confirm new password</label>
@@ -38,15 +47,15 @@ export default async function ResetPasswordPage({
               name="confirm_password"
               autoComplete="new-password"
               required
-              minLength={6}
+              minLength={10}
               className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
             />
           </div>
           <SubmitButton
-            pendingText="Updating…"
+            pendingText="Saving…"
             className="mt-1 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
           >
-            Update password
+            Save new password
           </SubmitButton>
         </form>
       </div>
