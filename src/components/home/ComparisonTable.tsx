@@ -33,7 +33,7 @@ export default function ComparisonTable() {
             <tr className="border-b border-black/[0.06] text-left text-xs font-semibold tracking-wide text-foreground/40 uppercase">
               <th className="px-4 py-3 sm:px-6">Step</th>
               <th className="px-4 py-3 sm:px-6">On your own</th>
-              <th className="px-4 py-3 sm:px-6">With Remotely Jobs</th>
+              <th className="px-4 py-3 sm:px-6">With Remote Job Feed</th>
             </tr>
           </thead>
           <tbody>

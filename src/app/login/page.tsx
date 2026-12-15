@@ -82,7 +82,7 @@ export default async function LoginPage({
             </SubmitButton>
           </form>
           <p className="mt-5 text-sm text-foreground/60">
-            New to Remotely Jobs?{" "}
+            New to Remote Job Feed?{" "}
             <Link href="/signup" className="font-medium text-accent underline-offset-2 hover:underline">
               Create a free account
             </Link>

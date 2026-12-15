@@ -40,6 +40,17 @@ export default async function ResetPasswordPage({
             />
             <p className="mt-1 text-xs text-foreground/40">At least 10 characters.</p>
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/50">Confirm new password</label>
+            <input
+              type="password"
+              name="confirm_password"
+              autoComplete="new-password"
+              required
+              minLength={10}
+              className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm transition-colors focus:border-accent focus:outline-none"
+            />
+          </div>
           <SubmitButton
             pendingText="Saving…"
             className="mt-1 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"

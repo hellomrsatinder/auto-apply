@@ -8,9 +8,9 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
       <div className="animate-fade-in-up w-full max-w-sm rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">Reset your password</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Forgot password?</h1>
         <p className="mt-2 text-sm text-foreground/60">
-          Enter your account email and we&apos;ll send you a link to set a new password.
+          Enter your email and we&apos;ll send you a link to reset your password.
         </p>
         <form action={requestPasswordReset} className="mt-6 flex flex-col gap-4">
           <div>
@@ -24,15 +24,16 @@ export default function ForgotPasswordPage() {
             />
           </div>
           <SubmitButton
-            pendingText="Sending…"
+            pendingText="Sending link…"
             className="mt-1 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
           >
             Send reset link
           </SubmitButton>
         </form>
         <p className="mt-5 text-sm text-foreground/60">
+          Remembered it?{" "}
           <Link href="/login" className="font-medium text-accent underline-offset-2 hover:underline">
-            ← Back to sign in
+            Log in
           </Link>
         </p>
       </div>

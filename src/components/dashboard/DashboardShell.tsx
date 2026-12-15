@@ -68,7 +68,7 @@ export default function DashboardShell({
               </svg>
             </span>
             <span className="flex flex-col">
-              <span className={`text-lg font-bold leading-tight ${light ? "text-foreground" : ""}`}>Remotely Jobs</span>
+              <span className={`text-lg font-bold leading-tight ${light ? "text-foreground" : ""}`}>Remote Job Feed</span>
               <span className={`text-xs capitalize ${light ? "text-muted" : "text-sidebar-foreground"}`}>{user.role.replace(/_/g, " ")}</span>
             </span>
           </Link>
@@ -215,7 +215,7 @@ export default function DashboardShell({
           </button>
           <h1 className="text-base font-semibold tracking-tight">{current?.label ?? "Dashboard"}</h1>
         </header>
-        <main className="animate-fade-in mx-auto max-w-6xl p-4 sm:p-8">{children}</main>
+        <main className="animate-fade-in mx-auto max-w-[1280px] p-4 sm:p-8">{children}</main>
       </div>
     </div>
   );

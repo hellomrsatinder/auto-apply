@@ -1,6 +1,6 @@
 const FAQS: { q: string; a: string }[] = [
   {
-    q: "Is Remotely Jobs free for job seekers?",
+    q: "Is Remote Job Feed free for job seekers?",
     a: "Yes. Browsing listings, filtering, and applying are all free — no account needed to look around, a free account to apply and track applications.",
   },
   {
@@ -51,11 +51,11 @@ const FAQS: { q: string; a: string }[] = [
 
 export default function FAQSection() {
   return (
-    <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-16 sm:px-6">
+    <section id="faq" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16 sm:px-6">
       <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
         Questions, answered
       </h2>
-      <div className="mt-8 flex flex-col gap-3">
+      <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start">
         {FAQS.map((f) => (
           <details
             key={f.q}

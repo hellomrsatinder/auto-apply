@@ -5,6 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function updatePassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirm_password") ?? "");
+
+  if (password !== confirmPassword) {
+    redirect(`/reset-password?error=${encodeURIComponent("Passwords don't match")}`);
+  }
 
   const supabase = await createClient();
   const {
@@ -19,5 +24,5 @@ export async function updatePassword(formData: FormData) {
     redirect(`/reset-password?error=${encodeURIComponent(error.message)}`);
   }
 
-  redirect("/dashboard?passwordReset=1");
+  redirect("/dashboard");
 }

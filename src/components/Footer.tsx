@@ -3,7 +3,7 @@ import CookieSettingsLink from "./CookieSettingsLink";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/blogContent";
 
-const SUPPORT_EMAIL = "help@remotelyjobs.example";
+const SUPPORT_EMAIL = "info@remotejobfeed.com";
 
 const TRUST_BADGES = [
   {
@@ -98,7 +98,7 @@ export default async function Footer() {
 
   return (
     <footer className="mt-auto bg-sidebar text-sidebar-foreground">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:grid-cols-6">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:grid-cols-6">
         <div className="col-span-2 sm:col-span-3 lg:col-span-1">
           <Link href="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-white">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent">
@@ -106,12 +106,9 @@ export default async function Footer() {
                 <path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16" />
               </svg>
             </span>
-            Remotely Jobs
+            Remote Job Feed
           </Link>
           <p className="mt-3 max-w-xs text-sm">Remote-only roles, matched to your skills.</p>
-          <p className="mt-3 text-xs text-sidebar-foreground/70">
-            [YOUR COMPANY NAME] · [YOUR BUSINESS ADDRESS]
-          </p>
           <Link href={`mailto:${SUPPORT_EMAIL}`} className="mt-1 block text-xs transition-colors hover:text-white">
             {SUPPORT_EMAIL}
           </Link>
@@ -180,7 +177,7 @@ export default async function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <ul className="mx-auto grid max-w-[1280px] grid-cols-1 gap-4 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           {TRUST_BADGES.map((badge) => (
             <li key={badge.title} className="flex items-start gap-2.5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-accent-soft">
@@ -197,11 +194,11 @@ export default async function Footer() {
         </ul>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm sm:px-6">
-          &copy; {new Date().getFullYear()} Remotely Jobs. Remote jobs only.
+        <p className="mx-auto max-w-[1280px] px-4 py-5 text-sm sm:px-6">
+          &copy; {new Date().getFullYear()} Remote Job Feed. Remote jobs only.
         </p>
-        <p className="mx-auto max-w-6xl px-4 pb-5 text-xs text-sidebar-foreground/50 sm:px-6">
-          Remotely Jobs is a job platform, not an employer or recruitment agency, and doesn&apos;t
+        <p className="mx-auto max-w-[1280px] px-4 pb-5 text-xs text-sidebar-foreground/50 sm:px-6">
+          Remote Job Feed is a job platform, not an employer or recruitment agency, and doesn&apos;t
           guarantee interviews or offers. Jobs from partner feeds link back to the original
           posting. Sponsored listings are always labelled — today they&apos;re set by us directly,
           not purchased. Salaries shown are the ranges employers posted. Company names appear as

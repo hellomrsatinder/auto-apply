@@ -28,5 +28,5 @@ export async function signUp(formData: FormData) {
     redirect(`/signup?error=${encodeURIComponent(error.message)}`);
   }
 
-  redirect("/signup/check-email");
+  redirect(`/signup/check-email?email=${encodeURIComponent(email)}`);
 }
