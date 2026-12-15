@@ -138,7 +138,7 @@ export default async function Home() {
           aria-hidden
           className="animate-blob pointer-events-none absolute -top-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-white/10 blur-3xl"
         />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_380px]">
+        <div className="relative mx-auto grid max-w-[1440px] items-center gap-12 lg:grid-cols-[1fr_380px]">
           <div className="text-center lg:text-left">
             <span className="animate-fade-in-up inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
               AI job search copilot · remote jobs only

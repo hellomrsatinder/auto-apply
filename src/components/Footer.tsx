@@ -39,7 +39,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
 export default function Footer() {
   return (
     <footer className="mt-auto bg-sidebar text-sidebar-foreground">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6 lg:grid-cols-5">
         <div className="col-span-2 sm:col-span-3 lg:col-span-1">
           <Link href="/" className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-white">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent">
@@ -107,7 +107,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm sm:px-6">
+        <p className="mx-auto max-w-[1440px] px-4 py-5 text-sm sm:px-6">
           &copy; {new Date().getFullYear()} Remotely Jobs. Remote jobs only.
         </p>
       </div>

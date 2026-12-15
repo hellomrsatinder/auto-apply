@@ -14,7 +14,7 @@ export default async function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-md">
-      <nav className="relative mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+      <nav className="relative mx-auto flex max-w-[1440px] items-center justify-between px-4 py-4 sm:px-6">
         <div className="flex items-center gap-7">
           <Link href="/" className="flex items-center gap-2.5 text-base font-bold tracking-tight">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent">
