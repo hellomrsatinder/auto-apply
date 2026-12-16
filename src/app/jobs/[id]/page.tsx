@@ -214,7 +214,7 @@ export default async function JobDetailPage({
     .join("");
 
   return (
-    <div className="mx-auto max-w-[1420px] px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
