@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
   // leaves it as a plain require() so Vercel's file tracing packages the
   // right platform binary with the function.
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
+  // pdfjs-dist's Node path dynamically imports "./pdf.worker.mjs" next to
+  // pdf.mjs at runtime (a "fake worker" fallback, since there's no real
+  // Worker in Node) - a dynamic import with a runtime-computed path isn't
+  // statically traceable, so Vercel's file tracing drops it from the
+  // deployed function unless explicitly included here.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+  },
   turbopack: {
     rules: {
       "*.css": {
