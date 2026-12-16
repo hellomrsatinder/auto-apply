@@ -6,6 +6,15 @@ const nextConfig: NextConfig = {
   // off for now - most pages here read per-request Supabase/auth state, and
   // that experimental model needs every dynamic read explicitly annotated.
   // Not worth the risk for a first pass; revisit once the app is stable.
+  //
+  // pdfjs-dist (via pdf-parse, used for CV text extraction) needs its
+  // optional @napi-rs/canvas native binary to polyfill DOMMatrix/Path2D/
+  // ImageData under Node. Bundling it through webpack/turbopack loses that
+  // native binary on Vercel's build (it works locally only because the
+  // darwin binary happens to be resolvable there) - keeping it external
+  // leaves it as a plain require() so Vercel's file tracing packages the
+  // right platform binary with the function.
+  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
   turbopack: {
     rules: {
       "*.css": {
