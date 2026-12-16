@@ -12,9 +12,33 @@ export type EmailConnectionStatus = {
 };
 
 const COMMON_HOSTS = [
-  { label: "Gmail", host: "smtp.gmail.com", port: 587 },
-  { label: "Outlook / Microsoft 365", host: "smtp.office365.com", port: 587 },
-  { label: "Yahoo", host: "smtp.mail.yahoo.com", port: 587 },
+  {
+    label: "Gmail",
+    host: "smtp.gmail.com",
+    port: 587,
+    guideUrl: "https://myaccount.google.com/apppasswords",
+    guideLabel: "Create a Gmail app password",
+    helpUrl: "https://support.google.com/accounts/answer/185833",
+    note: "Needs 2-Step Verification turned on first - the app passwords page won't appear otherwise.",
+  },
+  {
+    label: "Outlook / Microsoft 365",
+    host: "smtp.office365.com",
+    port: 587,
+    guideUrl: "https://account.live.com/proofs/manage",
+    guideLabel: "Manage Microsoft account security",
+    helpUrl: "https://support.microsoft.com/en-us/account-billing/how-to-get-and-use-app-passwords-5896ed9b-4263-e681-128a-a6f2979a7944",
+    note: "Personal Outlook.com/Hotmail accounts: Microsoft disabled app-password sign-in for sending mail in September 2024, so this will likely fail. A Microsoft 365 work/school account can still work, but only if your admin has SMTP AUTH enabled for your mailbox.",
+  },
+  {
+    label: "Yahoo",
+    host: "smtp.mail.yahoo.com",
+    port: 587,
+    guideUrl: "https://login.yahoo.com/account/security",
+    guideLabel: "Create a Yahoo app password",
+    helpUrl: "https://help.yahoo.com/kb/SLN15241.html",
+    note: "Needs 2-step verification turned on first, under \"Generate app password\" in Account security.",
+  },
 ];
 
 export default function EmailConnectionPanel({
@@ -29,6 +53,7 @@ export default function EmailConnectionPanel({
   const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [autoApplyPending, startAutoApplyTransition] = useTransition();
+  const [selectedProvider, setSelectedProvider] = useState<(typeof COMMON_HOSTS)[number] | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   function handleToggleAutoApply(enabled: boolean) {
@@ -144,13 +169,37 @@ export default function EmailConnectionPanel({
                   const portInput = formRef.current?.elements.namedItem("smtpPort") as HTMLInputElement | null;
                   if (hostInput) hostInput.value = h.host;
                   if (portInput) portInput.value = String(h.port);
+                  setSelectedProvider(h);
                 }}
-                className="rounded-full border border-black/10 px-3 py-1 text-xs transition-colors hover:bg-black/[0.03]"
+                className={`rounded-full border px-3 py-1 text-xs transition-colors hover:bg-black/[0.03] ${
+                  selectedProvider?.host === h.host ? "border-accent bg-accent-soft text-accent" : "border-black/10"
+                }`}
               >
                 {h.label}
               </button>
             ))}
           </div>
+          {selectedProvider && (
+            <div className="rounded-lg border border-black/[0.06] bg-white px-3 py-2 text-xs text-foreground/60">
+              <p>
+                Need an app password?{" "}
+                <a
+                  href={selectedProvider.guideUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-accent hover:underline"
+                >
+                  {selectedProvider.guideLabel} ↗
+                </a>{" "}
+                (
+                <a href={selectedProvider.helpUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  full guide
+                </a>
+                )
+              </p>
+              {selectedProvider.note && <p className="mt-1">{selectedProvider.note}</p>}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr]">
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground/50">SMTP host</label>
