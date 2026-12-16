@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { generateText } from "@/lib/ai/providers";
 import { extractResumeText } from "@/lib/resumeText";
+import { startOfCurrentMonthIso, parseJsonLoose } from "./cvHelpers";
 
-async function requireSeeker() {
+export async function requireSeeker() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data?.user) redirect("/login?next=/dashboard/cv");
@@ -36,7 +37,7 @@ export async function removeSkill(skillId: string) {
   revalidatePath("/dashboard/cv");
 }
 
-export async function uploadResume(formData: FormData): Promise<{ error?: string }> {
+export async function uploadResume(formData: FormData): Promise<{ error?: string; path?: string }> {
   const { supabase, userId } = await requireSeeker();
   const file = formData.get("file") as File | null;
   if (!file || file.size === 0) return { error: "Choose a file first." };
@@ -59,7 +60,7 @@ export async function uploadResume(formData: FormData): Promise<{ error?: string
 
   revalidatePath("/dashboard/cv");
   revalidatePath("/dashboard");
-  return {};
+  return { path };
 }
 
 export async function getResumeDownloadUrl(storagePath: string): Promise<string | null> {
@@ -124,29 +125,6 @@ export type CvTailorResult = {
   generationsLimit: number;
 };
 
-function startOfCurrentMonthIso(): string {
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCHours(0, 0, 0, 0);
-  return d.toISOString();
-}
-
-// Models sometimes wrap JSON in a code fence or add a stray sentence
-// before/after it despite being told not to - this strips fencing and
-// takes the outermost {...} span before parsing, rather than failing on
-// output that's otherwise perfectly valid JSON.
-function parseJsonLoose(raw: string): unknown | null {
-  const withoutFence = raw.replace(/```json|```/gi, "").trim();
-  const start = withoutFence.indexOf("{");
-  const end = withoutFence.lastIndexOf("}");
-  if (start === -1 || end === -1 || end < start) return null;
-  try {
-    return JSON.parse(withoutFence.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
-
 function clampScore(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return 0;
@@ -185,9 +163,12 @@ export async function tailorCvForJob(
     };
   }
 
-  const [{ data: profile }, { data: job }] = await Promise.all([
+  const [{ data: profile }, { data: job }, { data: education }, { data: experience }, { data: projects }] = await Promise.all([
     storagePath ? Promise.resolve({ data: { resume_url: storagePath } }) : supabase.from("profiles").select("resume_url").eq("id", userId).single(),
     supabase.from("jobs").select("title, company_name, description").eq("id", jobId).maybeSingle(),
+    supabase.from("profile_education").select("school, degree, period").eq("job_seeker_id", userId),
+    supabase.from("profile_experience").select("company, title, period, description").eq("job_seeker_id", userId),
+    supabase.from("profile_projects").select("name, description, period").eq("job_seeker_id", userId),
   ]);
   if (!job) return { ok: false, note: "Job not found." };
   if (!profile?.resume_url) {
@@ -207,11 +188,36 @@ export async function tailorCvForJob(
     };
   }
 
+  // Structured sections saved via the "Auto-fill from my CV" review flow -
+  // same source document as resumeText below, just pre-separated into
+  // clean sections instead of whatever shape the raw text happens to be
+  // in. Additive only: omitted entirely when the seeker hasn't saved any.
+  const structuredSections = [
+    education?.length
+      ? `Education (structured):\n${education.map((e) => `- ${[e.school, e.degree, e.period].filter(Boolean).join(", ")}`).join("\n")}`
+      : null,
+    experience?.length
+      ? `Experience (structured):\n${experience
+          .map((e) => `- ${[e.title, e.company, e.period].filter(Boolean).join(", ")}${e.description ? `: ${e.description}` : ""}`)
+          .join("\n")}`
+      : null,
+    projects?.length
+      ? `Recent projects (structured):\n${projects
+          .map((p) => `- ${[p.name, p.period].filter(Boolean).join(", ")}${p.description ? `: ${p.description}` : ""}`)
+          .join("\n")}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
   const prompt = [
     `Job: ${job.title} at ${job.company_name}`,
     `Job description: ${job.description?.slice(0, 2000) ?? ""}`,
     `Candidate's current CV, verbatim:\n${resumeText.slice(0, 6000)}`,
-  ].join("\n\n");
+    structuredSections || null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   const raw = await generateText(prompt, {
     system: [

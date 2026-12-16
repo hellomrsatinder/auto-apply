@@ -34,7 +34,10 @@ export default async function OnboardingCvPage() {
           later from your dashboard.
         </p>
         <div className="mt-6">
-          <OnboardingCvUpload existingFilename={profile?.resume_url ? (latestVersion?.filename ?? "Your CV") : null} />
+          <OnboardingCvUpload
+            existingFilename={profile?.resume_url ? (latestVersion?.filename ?? "Your CV") : null}
+            existingPath={profile?.resume_url ?? null}
+          />
         </div>
         <Link
           href="/onboarding/alerts"
