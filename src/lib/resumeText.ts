@@ -19,7 +19,8 @@ export async function extractResumeText(bytes: Uint8Array, filename: string): Pr
       const { value } = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
       return value.trim() || null;
     }
-  } catch {
+  } catch (err) {
+    console.error("extractResumeText failed", filename, err);
     return null;
   }
   return null;
