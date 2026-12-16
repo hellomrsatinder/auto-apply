@@ -76,7 +76,7 @@ export default function InterviewSession() {
     startTransition(async () => {
       const result = await getInterviewFeedback(question.text, transcript);
       if (result) setFeedback(result);
-      else setNote("No AI provider key is configured yet - add one in admin settings to use this.");
+      else setNote("No AI provider key is configured yet - add one in Settings to use this.");
     });
   }
 

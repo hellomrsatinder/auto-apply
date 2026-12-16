@@ -79,6 +79,11 @@ async function notifyRecipientsByEmail(conversationId: string, senderId: string,
 // wording - never throws, returns null if no AI provider key is configured
 // or generation fails, so the caller falls back to sending the original text.
 export async function improveWording(draft: string): Promise<string | null> {
+  // Not userId-gated: this is shared between job seekers and hiring-person
+  // accounts, and BYOK plan gating only applies to job seekers (see
+  // src/lib/ai/providers.ts) - a hiring-person account has no subscription
+  // row to look up and would otherwise always get forced into a BYOK path
+  // it has no Settings UI to satisfy.
   await requireUser();
   const text = draft.trim();
   if (!text) return null;

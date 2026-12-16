@@ -18,5 +18,6 @@ export async function getInterviewFeedback(question: string, transcript: string)
     system:
       "You are an interview coach. Give brief, specific feedback (3-5 short bullet points) on structure, clarity, " +
       "and content for this answer to this question. Be constructive and direct. Plain text, no markdown headers.",
+    userId: data.user.id,
   });
 }

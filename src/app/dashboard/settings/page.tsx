@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/currentUser";
 import { createAdminClient } from "@/lib/supabase/admin";
 import EmailConnectionPanel, { type EmailConnectionStatus } from "./EmailConnectionPanel";
+import AiKeyPanel, { type UserAiKeyRow } from "./AiKeyPanel";
 
 export const metadata = { title: "Settings" };
 
@@ -12,19 +13,24 @@ function maskUsername(username: string) {
   return `${visible}${"•".repeat(Math.max(3, local.length - visible.length))}@${domain}`;
 }
 
+function maskKey(apiKey: string) {
+  return `••••••••${apiKey.slice(-4)}`;
+}
+
 export default async function DashboardSettingsPage() {
   const { user, role } = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard/settings");
   if (role !== "job_seeker") redirect("/dashboard");
 
   const admin = createAdminClient();
-  const [{ data: connection }, { data: profile }] = await Promise.all([
+  const [{ data: connection }, { data: profile }, { data: subscription }] = await Promise.all([
     admin
       .from("user_email_connections")
       .select("smtp_host, smtp_username, is_verified")
       .eq("job_seeker_id", user.id)
       .maybeSingle(),
     admin.from("profiles").select("auto_apply_enabled").eq("id", user.id).single(),
+    admin.from("subscriptions").select("plans(requires_own_ai_key)").eq("job_seeker_id", user.id).eq("status", "active").maybeSingle(),
   ]);
 
   const emailStatus: EmailConnectionStatus | null = connection
@@ -36,6 +42,21 @@ export default async function DashboardSettingsPage() {
       }
     : null;
 
+  // No active subscription = the most restrictive default (BYOK required),
+  // same convention used for auto_apply_limit elsewhere.
+  const plan = Array.isArray(subscription?.plans) ? subscription.plans[0] : subscription?.plans;
+  const requiresOwnAiKey = plan?.requires_own_ai_key ?? true;
+
+  let aiKeys: UserAiKeyRow[] = [];
+  if (requiresOwnAiKey) {
+    const { data } = await admin
+      .from("user_ai_keys")
+      .select("id, provider, api_key, created_at")
+      .eq("job_seeker_id", user.id)
+      .order("created_at", { ascending: false });
+    aiKeys = (data ?? []).map((k) => ({ id: k.id, provider: k.provider, maskedKey: maskKey(k.api_key), createdAt: k.created_at }));
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
@@ -44,6 +65,12 @@ export default async function DashboardSettingsPage() {
       <div className="mt-5 rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
         <EmailConnectionPanel status={emailStatus} autoApplyEnabled={profile?.auto_apply_enabled ?? false} />
       </div>
+
+      {requiresOwnAiKey && (
+        <div className="mt-5 rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
+          <AiKeyPanel keys={aiKeys} />
+        </div>
+      )}
     </div>
   );
 }

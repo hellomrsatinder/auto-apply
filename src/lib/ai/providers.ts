@@ -45,6 +45,32 @@ async function disableApiKey(id: string) {
   await supabase.from("ai_provider_credentials").update({ is_active: false }).eq("id", id);
 }
 
+// No active subscription = the most restrictive default (BYOK required),
+// same convention already used for auto_apply_limit defaulting to 0 with
+// no subscription row.
+async function seekerRequiresOwnKey(userId: string): Promise<boolean> {
+  const supabase = createAdminClient();
+  const { data: subscription } = await supabase
+    .from("subscriptions")
+    .select("plans(requires_own_ai_key)")
+    .eq("job_seeker_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+  const plan = Array.isArray(subscription?.plans) ? subscription.plans[0] : subscription?.plans;
+  return plan?.requires_own_ai_key ?? true;
+}
+
+async function getActiveUserApiKeys(userId: string): Promise<{ provider: AiProvider; api_key: string }[]> {
+  const supabase = createAdminClient();
+  const { data } = await supabase
+    .from("user_ai_keys")
+    .select("provider, api_key")
+    .eq("job_seeker_id", userId)
+    .eq("is_active", true)
+    .order("created_at");
+  return (data ?? []) as { provider: AiProvider; api_key: string }[];
+}
+
 export async function hasAnyActiveAiProviderKey(): Promise<boolean> {
   const supabase = createAdminClient();
   const { count } = await supabase
@@ -102,7 +128,27 @@ async function openaiGenerate(apiKey: string, prompt: string, system?: string): 
 // tailoring, Interview Coach feedback) instead of company data. Returns
 // null if nothing is configured or every key failed - callers must show a
 // "add an AI provider key in Settings" state rather than fake output.
-export async function generateText(prompt: string, opts?: { system?: string }): Promise<string | null> {
+//
+// `opts.userId`, when given, makes this plan-aware: a job seeker whose
+// plan has `requires_own_ai_key` (the default with no subscription row)
+// tries only their own `user_ai_keys` and never falls through to the
+// shared admin pool - BYOK plans must never bill the shared keys.
+export async function generateText(prompt: string, opts?: { system?: string; userId?: string }): Promise<string | null> {
+  if (opts?.userId && (await seekerRequiresOwnKey(opts.userId))) {
+    const userKeys = await getActiveUserApiKeys(opts.userId);
+    for (const key of userKeys) {
+      const result =
+        key.provider === "anthropic"
+          ? await anthropicGenerate(key.api_key, prompt, opts?.system)
+          : await openaiGenerate(key.api_key, prompt, opts?.system);
+      // A bad/exhausted key here is the seeker's own account, not ours to
+      // manage - skip it rather than disabling it the way the shared pool's
+      // keys get disabled below.
+      if (result && !("exhausted" in result)) return result.text;
+    }
+    return null;
+  }
+
   for (const provider of ["anthropic", "openai"] as const) {
     const keys = await getActiveApiKeys(provider);
     for (const key of keys) {

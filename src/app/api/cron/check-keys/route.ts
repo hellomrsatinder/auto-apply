@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { applyKeyCheckResult, checkApiKey } from "@/lib/sources/keyHealth";
 import { testProviderKey, type EnrichmentProvider } from "@/lib/enrichment/providers";
+import { sendDueFollowUps } from "@/lib/followUps";
 
 export const maxDuration = 60;
 
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  const runStartedAt = Date.now();
   const supabase = createAdminClient();
   const { data: keys, error } = await supabase.from("source_api_keys").select("id, api_key, sources(base_url)");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -60,5 +62,24 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, checked: results.length, results, providerChecked: providerResults.length, providerResults });
+  // Follow-ups are scheduled days out, so once a day is plenty - appended
+  // here instead of its own cron job (the Hobby plan already has two).
+  // Bounded slice of the shared 60s maxDuration, same defensive pattern as
+  // the scrape cron's alert/auto-apply matching steps.
+  let followUps: { sent: number; cancelled: number } | { error: string };
+  try {
+    const followUpsDeadline = Math.min(runStartedAt + 55_000, Date.now() + 8_000);
+    followUps = await sendDueFollowUps(followUpsDeadline);
+  } catch (err) {
+    followUps = { error: err instanceof Error ? err.message : "Follow-up send failed" };
+  }
+
+  return NextResponse.json({
+    ok: true,
+    checked: results.length,
+    results,
+    providerChecked: providerResults.length,
+    providerResults,
+    followUps,
+  });
 }

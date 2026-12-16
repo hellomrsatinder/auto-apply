@@ -111,7 +111,7 @@ export default function TailorWizard({
     startCoverLetterTransition(async () => {
       const result = await tailorForJob(jobId);
       if (result.draft) setCoverLetterDraft(result.draft);
-      else setCoverLetterNote(result.note ?? "No AI provider key is configured yet - add one in admin settings to use this.");
+      else setCoverLetterNote(result.note ?? "No AI provider key is configured yet - add one in Settings to use this.");
     });
   }
 

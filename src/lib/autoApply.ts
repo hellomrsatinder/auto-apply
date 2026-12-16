@@ -125,6 +125,7 @@ export async function matchAutoApply(deadline: number): Promise<{ processed: num
           "Write a concise, specific job-application email body (3 short paragraphs) for this candidate, to " +
           "be sent directly to the hiring contact. No placeholders like [Company Name] - use the real values " +
           "given. Plain text, no markdown, no subject line in the body.",
+        userId: seeker.id,
       });
       if (!draft) continue;
 

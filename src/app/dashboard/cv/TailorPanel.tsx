@@ -23,7 +23,7 @@ export default function TailorPanel({
     startTransition(async () => {
       const result = await tailorForJob(jobId);
       if (result.draft) setDraft(result.draft);
-      else setNote(result.note ?? "No AI provider key is configured yet - add one in admin settings to use this.");
+      else setNote(result.note ?? "No AI provider key is configured yet - add one in Settings to use this.");
     });
   }
 

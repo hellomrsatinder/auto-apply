@@ -100,6 +100,7 @@ export async function tailorForJob(jobId: string): Promise<{ draft: string | nul
     system:
       "Write a concise, specific 3-paragraph cover letter for this candidate applying to this job, based only on " +
       "the details given. No placeholders like [Company Name] - use the real values provided. Plain text, no markdown.",
+    userId,
   });
   return { draft };
 }
@@ -229,8 +230,9 @@ export async function tailorCvForJob(
       "estimate after all suggestions are applied - the sum of each suggestion's points should roughly equal",
       "tailoredScore minus originalScore.",
     ].join(" "),
+    userId,
   });
-  if (!raw) return { ok: false, note: "No AI provider key is configured yet - add one in admin settings to use this." };
+  if (!raw) return { ok: false, note: "No AI provider key is configured yet - add one in Settings to use this." };
 
   const parsed = parseJsonLoose(raw) as
     | { originalScore?: unknown; tailoredScore?: unknown; suggestions?: unknown }
