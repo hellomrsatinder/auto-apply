@@ -1,6 +1,7 @@
 import Link from "next/link";
-import PricingCards from "@/components/PricingCards";
+import DynamicPricingCards, { type PricingPlan } from "@/components/DynamicPricingCards";
 import JobAlertsBanner from "@/components/JobAlertsBanner";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Pricing for job seekers",
@@ -27,7 +28,26 @@ const COMPARE_ROWS: { feature: string; free: string; pro: string; preview?: bool
   { feature: "Ads", free: "On free pages", pro: "None" },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const supabase = await createClient();
+  const [{ data: planRows }, { data: userData }] = await Promise.all([
+    supabase
+      .from("plans")
+      .select("id, name, price_cents, billing_cycle, tagline, feature_points, stripe_price_id")
+      .order("price_cents", { ascending: true }),
+    supabase.auth.getUser(),
+  ]);
+  const plans: PricingPlan[] = (planRows ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    priceCents: p.price_cents,
+    billingCycle: p.billing_cycle,
+    tagline: p.tagline,
+    featurePoints: Array.isArray(p.feature_points) ? (p.feature_points as string[]) : [],
+    hasStripePrice: !!p.stripe_price_id,
+  }));
+  const anyPlanLive = plans.some((p) => p.priceCents > 0 && p.hasStripePrice);
+
   return (
     <div>
       <div className="border-b border-black/[0.06] bg-white px-4 py-10 sm:px-6">
@@ -39,21 +59,24 @@ export default function PricingPage() {
             <span>›</span>
             <span className="text-foreground/70">Pricing</span>
           </nav>
-          <span className="inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent uppercase">
-            Preview — not live yet
+          <span
+            className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase ${
+              anyPlanLive ? "bg-success-bg text-success-foreground" : "bg-accent-soft text-accent"
+            }`}
+          >
+            {anyPlanLive ? "Live" : "Preview — not live yet"}
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight">Simple pricing for job seekers</h1>
           <p className="mt-2 max-w-xl text-sm text-foreground/60">
-            There&apos;s only one real plan today: every feature below (except rows marked (preview),
-            which aren&apos;t built yet) is free and unlimited on every account. The Free/Pro split and
-            pricing shown are what we&apos;re planning to charge for later — nothing here can actually
-            be purchased yet.
+            {anyPlanLive
+              ? "Subscribing below charges a real card through Stripe. The feature comparison underneath still reflects what's actually enforced today, not every limit shown as sold."
+              : "There's only one real plan today: every feature below (except rows marked (preview), which aren't built yet) is free and unlimited on every account. The prices shown are what we're planning to charge for later — nothing here can actually be purchased yet."}
           </p>
         </div>
       </div>
 
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <PricingCards />
+        <DynamicPricingCards plans={plans} isLoggedIn={!!userData?.user} />
 
         <div className="mt-10 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm">
           <h2 className="px-6 pt-6 font-semibold text-foreground">Compare plans</h2>

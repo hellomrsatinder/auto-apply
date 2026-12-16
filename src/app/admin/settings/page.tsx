@@ -1,7 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getAppSetting } from "@/lib/appSettings";
 import ApiKeysPanel, { type ProviderKeyRow } from "./ApiKeysPanel";
 import AiProviderKeysPanel, { type AiProviderKeyRow } from "./AiProviderKeysPanel";
 import PlansPanel, { type PlanRow } from "./PlansPanel";
+import JobsRemotePolicyPanel from "./JobsRemotePolicyPanel";
+import QuickApplyCvBuilderPanel from "./QuickApplyCvBuilderPanel";
 
 const SETTINGS_SECTIONS = [
   { key: "general", label: "General" },
@@ -73,7 +76,9 @@ export default async function SettingsPage({
     const supabase = createAdminClient();
     const { data } = await supabase
       .from("plans")
-      .select("id, name, price_cents, billing_cycle, auto_apply_limit, requires_own_ai_key")
+      .select(
+        "id, name, price_cents, billing_cycle, auto_apply_limit, email_apply_limit, requires_own_ai_key, tagline, feature_points, stripe_price_id",
+      )
       .order("price_cents", { ascending: true });
     plans = (data ?? []).map((p) => ({
       id: p.id,
@@ -81,9 +86,18 @@ export default async function SettingsPage({
       priceCents: p.price_cents,
       billingCycle: p.billing_cycle,
       autoApplyLimit: p.auto_apply_limit,
+      emailApplyLimit: p.email_apply_limit,
       requiresOwnAiKey: p.requires_own_ai_key,
+      tagline: p.tagline,
+      featurePoints: Array.isArray(p.feature_points) ? (p.feature_points as string[]) : [],
+      stripePriceId: p.stripe_price_id,
     }));
   }
+
+  const jobsRemotePolicy =
+    tab === "jobs" ? await getAppSetting(createAdminClient(), "jobs_remote_policy") : null;
+  const quickApplySettings =
+    tab === "quick-apply" ? await getAppSetting(createAdminClient(), "quick_apply_cv_builder") : null;
 
   return (
     <div>
@@ -129,6 +143,10 @@ export default async function SettingsPage({
             <AiProviderKeysPanel keys={aiKeys} />
           ) : tab === "plans" ? (
             <PlansPanel plans={plans} />
+          ) : tab === "jobs" && jobsRemotePolicy ? (
+            <JobsRemotePolicyPanel policy={jobsRemotePolicy} />
+          ) : tab === "quick-apply" && quickApplySettings ? (
+            <QuickApplyCvBuilderPanel settings={quickApplySettings} />
           ) : (
             <div className="flex flex-col items-start gap-2">
               <h2 className="text-base font-semibold tracking-tight">

@@ -4,6 +4,21 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireJobsManager } from "@/lib/manage/guard";
+import { getAppSetting } from "@/lib/appSettings";
+
+// Enforces the site's remote-only promise (Settings > Jobs & remote
+// policy > "Allow hybrid/onsite listings") at the one point a job
+// actually reaches job seekers: going active. Does nothing for every
+// other status, so a hybrid/onsite job can still be drafted/reviewed.
+async function assertRemotePolicyAllows(supabase: ReturnType<typeof createAdminClient>, status: string, locationType: string) {
+  if (status !== "active" || locationType === "remote") return;
+  const { allowHybridListings } = await getAppSetting(supabase, "jobs_remote_policy");
+  if (!allowHybridListings) {
+    throw new Error(
+      `This site only lists fully remote jobs - a ${locationType} job can't go active. Turn on "Allow hybrid/onsite listings" in Settings first if that's changed.`,
+    );
+  }
+}
 
 function textOrNull(value: FormDataEntryValue | null) {
   const s = String(value ?? "").trim();
@@ -29,8 +44,10 @@ function jobFields(formData: FormData) {
 export async function createJob(formData: FormData) {
   await requireJobsManager();
   const supabase = createAdminClient();
+  const fields = jobFields(formData);
+  await assertRemotePolicyAllows(supabase, fields.status, fields.location_type);
 
-  const { error } = await supabase.from("jobs").insert(jobFields(formData));
+  const { error } = await supabase.from("jobs").insert(fields);
   if (error) throw new Error(error.message);
 
   revalidatePath("/manage");
@@ -40,8 +57,10 @@ export async function createJob(formData: FormData) {
 export async function updateJob(id: string, formData: FormData) {
   await requireJobsManager();
   const supabase = createAdminClient();
+  const fields = jobFields(formData);
+  await assertRemotePolicyAllows(supabase, fields.status, fields.location_type);
 
-  const { error } = await supabase.from("jobs").update(jobFields(formData)).eq("id", id);
+  const { error } = await supabase.from("jobs").update(fields).eq("id", id);
   if (error) throw new Error(error.message);
 
   revalidatePath("/manage");
@@ -52,6 +71,11 @@ export async function updateJob(id: string, formData: FormData) {
 export async function quickSetStatus(id: string, status: string) {
   await requireJobsManager();
   const supabase = createAdminClient();
+
+  if (status === "active") {
+    const { data: job } = await supabase.from("jobs").select("location_type").eq("id", id).maybeSingle();
+    await assertRemotePolicyAllows(supabase, status, job?.location_type ?? "remote");
+  }
 
   const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
   if (error) throw new Error(error.message);
@@ -64,7 +88,17 @@ export async function bulkSetStatus(ids: string[], status: string) {
   if (ids.length === 0) return;
   const supabase = createAdminClient();
 
-  const { error } = await supabase.from("jobs").update({ status }).in("id", ids);
+  let targetIds = ids;
+  if (status === "active") {
+    const { allowHybridListings } = await getAppSetting(supabase, "jobs_remote_policy");
+    if (!allowHybridListings) {
+      const { data: jobs } = await supabase.from("jobs").select("id, location_type").in("id", ids);
+      targetIds = (jobs ?? []).filter((j) => j.location_type === "remote").map((j) => j.id);
+      if (targetIds.length === 0) return;
+    }
+  }
+
+  const { error } = await supabase.from("jobs").update({ status }).in("id", targetIds);
   if (error) throw new Error(error.message);
 
   revalidatePath("/manage");

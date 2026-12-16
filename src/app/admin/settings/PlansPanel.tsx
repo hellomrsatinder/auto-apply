@@ -9,7 +9,11 @@ export type PlanRow = {
   priceCents: number;
   billingCycle: string;
   autoApplyLimit: number;
+  emailApplyLimit: number;
   requiresOwnAiKey: boolean;
+  tagline: string | null;
+  featurePoints: string[];
+  stripePriceId: string | null;
 };
 
 function formatPrice(cents: number, cycle: string) {
@@ -43,7 +47,9 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
         <p className="mt-1 text-sm text-foreground/60">
           Job seeker plans. &quot;Requires own AI key&quot; means seekers on that plan must add their own
           Anthropic/OpenAI key in Settings — CV tailoring and Interview Coach won&apos;t use the shared admin pool
-          for them. Assign a seeker to a plan from the Users page.
+          for them. The tagline and feature points are shown on the public /pricing page. A monthly plan with a
+          Stripe price ID gets a real &quot;Subscribe&quot; button there; without one it&apos;s display-only. Assign a
+          seeker to a plan from the Users page once they&apos;ve subscribed.
         </p>
       </div>
 
@@ -53,8 +59,10 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
             <tr className="border-b border-black/[0.06] text-xs tracking-wide text-foreground/40 uppercase">
               <th className="px-3 py-2 font-medium">Name</th>
               <th className="px-3 py-2 font-medium">Price</th>
-              <th className="px-3 py-2 font-medium">Auto-apply limit</th>
+              <th className="px-3 py-2 font-medium">Auto-apply</th>
+              <th className="px-3 py-2 font-medium">Email-apply</th>
               <th className="px-3 py-2 font-medium">Own AI key?</th>
+              <th className="px-3 py-2 font-medium">Stripe</th>
               <th className="px-3 py-2 font-medium">Actions</th>
             </tr>
           </thead>
@@ -62,11 +70,8 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
             {plans.map((p) =>
               editingId === p.id ? (
                 <tr key={p.id} className="border-b border-black/[0.04] bg-surface last:border-b-0">
-                  <td colSpan={5} className="px-3 py-3">
-                    <form
-                      action={(fd) => handleUpdate(p.id, fd)}
-                      className="grid grid-cols-1 gap-2 sm:grid-cols-[1.2fr_0.8fr_0.8fr_1fr_auto_auto] sm:items-end"
-                    >
+                  <td colSpan={7} className="px-3 py-3">
+                    <form action={(fd) => handleUpdate(p.id, fd)} className="space-y-3">
                       <PlanFields plan={p} />
                       <div className="flex gap-1.5">
                         <button
@@ -89,9 +94,13 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
                 </tr>
               ) : (
                 <tr key={p.id} className="border-b border-black/[0.04] last:border-b-0">
-                  <td className="px-3 py-2 font-medium text-foreground">{p.name}</td>
+                  <td className="px-3 py-2 font-medium text-foreground">
+                    {p.name}
+                    {p.tagline && <div className="text-xs font-normal text-foreground/50">{p.tagline}</div>}
+                  </td>
                   <td className="px-3 py-2 text-foreground/70">{formatPrice(p.priceCents, p.billingCycle)}</td>
                   <td className="px-3 py-2 text-foreground/70">{p.autoApplyLimit}/mo</td>
+                  <td className="px-3 py-2 text-foreground/70">{p.emailApplyLimit}/mo</td>
                   <td className="px-3 py-2">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -99,6 +108,15 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
                       }`}
                     >
                       {p.requiresOwnAiKey ? "Required" : "Not required"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        p.stripePriceId ? "bg-success-bg text-success-foreground" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {p.stripePriceId ? "Linked" : "Not linked"}
                     </span>
                   </td>
                   <td className="px-3 py-2">
@@ -127,7 +145,7 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
             )}
             {plans.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-5 text-center text-sm text-foreground/60">
+                <td colSpan={7} className="px-3 py-5 text-center text-sm text-foreground/60">
                   No plans configured yet — create one below.
                 </td>
               </tr>
@@ -138,21 +156,15 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
 
       <div className="rounded-xl border border-black/[0.06] bg-surface p-4">
         <h3 className="text-sm font-semibold tracking-tight">New plan</h3>
-        <form
-          ref={formRef}
-          action={handleCreate}
-          className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1.2fr_0.8fr_0.8fr_1fr_auto]"
-        >
+        <form ref={formRef} action={handleCreate} className="mt-3 space-y-3">
           <PlanFields />
-          <div className="flex items-end">
-            <button
-              type="submit"
-              disabled={pending}
-              className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover disabled:opacity-50 sm:w-auto"
-            >
-              Create plan
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={pending}
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-sm transition-all hover:bg-accent-hover disabled:opacity-50"
+          >
+            Create plan
+          </button>
         </form>
       </div>
     </div>
@@ -162,53 +174,100 @@ export default function PlansPanel({ plans }: { plans: PlanRow[] }) {
 function PlanFields({ plan }: { plan?: PlanRow }) {
   return (
     <>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50">Name</label>
+          <input
+            type="text"
+            name="name"
+            required
+            defaultValue={plan?.name}
+            placeholder="e.g. Free, Basic, Pro"
+            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50">Price ($)</label>
+          <input
+            type="number"
+            name="priceDollars"
+            min={0}
+            step="0.01"
+            defaultValue={plan ? plan.priceCents / 100 : 0}
+            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50">Billing</label>
+          <select
+            name="billingCycle"
+            defaultValue={plan?.billingCycle ?? "monthly"}
+            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm"
+          >
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <label className="flex items-center gap-2 self-end pb-2 text-xs text-foreground/70">
+          <input
+            type="checkbox"
+            name="requiresOwnAiKey"
+            defaultChecked={plan?.requiresOwnAiKey ?? true}
+            className="h-4 w-4 rounded border-black/20 accent-accent"
+          />
+          Requires own AI key
+        </label>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50">Auto-apply limit/mo</label>
+          <input
+            type="number"
+            name="autoApplyLimit"
+            min={0}
+            defaultValue={plan?.autoApplyLimit ?? 0}
+            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-foreground/50">Email-apply limit/mo</label>
+          <input
+            type="number"
+            name="emailApplyLimit"
+            min={0}
+            defaultValue={plan?.emailApplyLimit ?? 0}
+            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-xs font-medium text-foreground/50">Stripe price ID</label>
+          <input
+            type="text"
+            name="stripePriceId"
+            placeholder="price_..."
+            defaultValue={plan?.stripePriceId ?? ""}
+            className="w-full rounded-md border border-black/10 bg-white px-3 py-2 font-mono text-sm focus:border-accent focus:outline-none"
+          />
+        </div>
+      </div>
       <div>
-        <label className="mb-1 block text-xs font-medium text-foreground/50">Name</label>
+        <label className="mb-1 block text-xs font-medium text-foreground/50">Tagline (shown on /pricing)</label>
         <input
           type="text"
-          name="name"
-          required
-          defaultValue={plan?.name}
-          placeholder="e.g. Free, Basic, Pro"
+          name="tagline"
+          placeholder="e.g. For a focused, faster job search"
+          defaultValue={plan?.tagline ?? ""}
           className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-medium text-foreground/50">Price ($)</label>
-        <input
-          type="number"
-          name="priceDollars"
-          min={0}
-          step="0.01"
-          defaultValue={plan ? plan.priceCents / 100 : 0}
+        <label className="mb-1 block text-xs font-medium text-foreground/50">Feature points (one per line, shown on /pricing)</label>
+        <textarea
+          name="featurePoints"
+          rows={4}
+          placeholder={"Unlimited job search\n10 auto-applies per month\nPriority support"}
+          defaultValue={plan?.featurePoints?.join("\n") ?? ""}
           className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
         />
       </div>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-foreground/50">Billing</label>
-        <select
-          name="billingCycle"
-          defaultValue={plan?.billingCycle ?? "monthly"}
-          className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm"
-        >
-          <option value="monthly">Monthly</option>
-          <option value="yearly">Yearly</option>
-        </select>
-      </div>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-foreground/50">Auto-apply limit/mo</label>
-        <input
-          type="number"
-          name="autoApplyLimit"
-          min={0}
-          defaultValue={plan?.autoApplyLimit ?? 0}
-          className="w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none"
-        />
-      </div>
-      <label className="flex items-center gap-2 self-end pb-2 text-xs text-foreground/70">
-        <input type="checkbox" name="requiresOwnAiKey" defaultChecked={plan?.requiresOwnAiKey ?? true} className="h-4 w-4 rounded border-black/20 accent-accent" />
-        Requires own AI key
-      </label>
     </>
   );
 }

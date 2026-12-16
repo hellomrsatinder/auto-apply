@@ -7,58 +7,55 @@ import { logAdminAction } from "@/lib/admin/audit";
 
 const BILLING_CYCLES = ["monthly", "yearly"] as const;
 
-export async function createPlan(formData: FormData) {
-  const { adminId } = await requireSuperAdmin();
-
+function planFields(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const priceDollars = Number(formData.get("priceDollars") ?? 0) || 0;
   const billingCycle = String(formData.get("billingCycle") ?? "monthly");
   const autoApplyLimit = Math.max(0, Math.round(Number(formData.get("autoApplyLimit") ?? 0) || 0));
+  const emailApplyLimit = Math.max(0, Math.round(Number(formData.get("emailApplyLimit") ?? 0) || 0));
   const requiresOwnAiKey = formData.get("requiresOwnAiKey") === "on";
+  const tagline = String(formData.get("tagline") ?? "").trim() || null;
+  const featurePoints = String(formData.get("featurePoints") ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const stripePriceId = String(formData.get("stripePriceId") ?? "").trim() || null;
   if (!name) throw new Error("Give the plan a name.");
 
+  return {
+    name,
+    price_cents: Math.round(priceDollars * 100),
+    billing_cycle: (BILLING_CYCLES as readonly string[]).includes(billingCycle) ? billingCycle : "monthly",
+    auto_apply_limit: autoApplyLimit,
+    email_apply_limit: emailApplyLimit,
+    requires_own_ai_key: requiresOwnAiKey,
+    tagline,
+    feature_points: featurePoints,
+    stripe_price_id: stripePriceId,
+  };
+}
+
+export async function createPlan(formData: FormData) {
+  const { adminId } = await requireSuperAdmin();
+  const fields = planFields(formData);
+
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("plans")
-    .insert({
-      name,
-      price_cents: Math.round(priceDollars * 100),
-      billing_cycle: (BILLING_CYCLES as readonly string[]).includes(billingCycle) ? billingCycle : "monthly",
-      auto_apply_limit: autoApplyLimit,
-      requires_own_ai_key: requiresOwnAiKey,
-    })
-    .select("id")
-    .single();
+  const { data, error } = await supabase.from("plans").insert(fields).select("id").single();
   if (error) throw new Error(error.message);
 
-  await logAdminAction(adminId, "create_plan", "plans", data.id, { name });
+  await logAdminAction(adminId, "create_plan", "plans", data.id, { name: fields.name });
   revalidatePath("/admin/settings");
 }
 
 export async function updatePlan(id: string, formData: FormData) {
   const { adminId } = await requireSuperAdmin();
-
-  const name = String(formData.get("name") ?? "").trim();
-  const priceDollars = Number(formData.get("priceDollars") ?? 0) || 0;
-  const billingCycle = String(formData.get("billingCycle") ?? "monthly");
-  const autoApplyLimit = Math.max(0, Math.round(Number(formData.get("autoApplyLimit") ?? 0) || 0));
-  const requiresOwnAiKey = formData.get("requiresOwnAiKey") === "on";
-  if (!name) throw new Error("Give the plan a name.");
+  const fields = planFields(formData);
 
   const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("plans")
-    .update({
-      name,
-      price_cents: Math.round(priceDollars * 100),
-      billing_cycle: (BILLING_CYCLES as readonly string[]).includes(billingCycle) ? billingCycle : "monthly",
-      auto_apply_limit: autoApplyLimit,
-      requires_own_ai_key: requiresOwnAiKey,
-    })
-    .eq("id", id);
+  const { error } = await supabase.from("plans").update(fields).eq("id", id);
   if (error) throw new Error(error.message);
 
-  await logAdminAction(adminId, "update_plan", "plans", id, { name });
+  await logAdminAction(adminId, "update_plan", "plans", id, { name: fields.name });
   revalidatePath("/admin/settings");
 }
 

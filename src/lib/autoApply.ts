@@ -1,13 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { scoreJob, flattenJobSkills, type JobSkillsJoin } from "@/lib/matching";
 import { generateText } from "@/lib/ai/providers";
+import { getAppSetting } from "@/lib/appSettings";
 
 const MAX_SEEKERS_PER_RUN = 25;
 const MAX_JOBS_TO_CONSIDER = 30;
-// A deliberately high bar - these emails go out to a real recruiter, not
-// just show up in a feed, so a loose/irrelevant match is worse here than
-// in matchJobAlerts.
-const MIN_MATCH_PCT = 50;
 
 function startOfCurrentMonthIso(): string {
   const d = new Date();
@@ -20,6 +17,11 @@ function startOfCurrentMonthIso(): string {
 // as matchJobAlerts - only queues drafts for review, never sends anything.
 export async function matchAutoApply(deadline: number): Promise<{ processed: number; queued: number }> {
   const supabase = createAdminClient();
+  // A deliberately high bar by default - these emails go out to a real
+  // recruiter, not just show up in a feed, so a loose/irrelevant match is
+  // worse here than in matchJobAlerts. Admin-tunable: Settings > Jobs &
+  // remote policy.
+  const { minMatchPctForAutoApply: MIN_MATCH_PCT } = await getAppSetting(supabase, "jobs_remote_policy");
 
   const { data: seekers } = await supabase
     .from("profiles")

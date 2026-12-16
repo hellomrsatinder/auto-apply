@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { generateText } from "@/lib/ai/providers";
 import { extractResumeText } from "@/lib/resumeText";
+import { getAppSetting } from "@/lib/appSettings";
 import { startOfCurrentMonthIso, parseJsonLoose } from "./cvHelpers";
 
 export async function requireSeeker() {
@@ -106,8 +107,6 @@ export async function tailorForJob(jobId: string): Promise<{ draft: string | nul
   return { draft };
 }
 
-const CV_GENERATIONS_LIMIT = 3;
-
 export type CvSuggestion = {
   title: string;
   detail: string;
@@ -149,12 +148,15 @@ export async function tailorCvForJob(
 ): Promise<{ ok: true; result: CvTailorResult } | { ok: false; note: string }> {
   const { supabase, userId } = await requireSeeker();
 
-  const { count } = await supabase
-    .from("cv_generations")
-    .select("id", { count: "exact", head: true })
-    .eq("job_seeker_id", userId)
-    .eq("kind", "cv")
-    .gte("created_at", startOfCurrentMonthIso());
+  const [{ count }, { cvTailorMonthlyLimit: CV_GENERATIONS_LIMIT }] = await Promise.all([
+    supabase
+      .from("cv_generations")
+      .select("id", { count: "exact", head: true })
+      .eq("job_seeker_id", userId)
+      .eq("kind", "cv")
+      .gte("created_at", startOfCurrentMonthIso()),
+    getAppSetting(supabase, "quick_apply_cv_builder"),
+  ]);
   const generationsThisMonth = count ?? 0;
   if (generationsThisMonth >= CV_GENERATIONS_LIMIT) {
     return {

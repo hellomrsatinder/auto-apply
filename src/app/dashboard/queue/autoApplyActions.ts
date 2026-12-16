@@ -11,6 +11,13 @@ const FOLLOW_UP_DAYS = 5;
 // getResumeDownloadUrl's 60s (built for an immediate same-page click).
 const RESUME_LINK_EXPIRY_SECONDS = 60 * 60 * 24 * 7;
 
+function startOfCurrentMonthIso(): string {
+  const d = new Date();
+  d.setUTCDate(1);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.toISOString();
+}
+
 async function requireSeeker() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
@@ -50,6 +57,24 @@ export async function approveAndSendAutoApply(id: string): Promise<{ ok: boolean
     .eq("job_seeker_id", userId)
     .maybeSingle();
   if (!item || item.status !== "pending") return { ok: false, message: "This draft is no longer pending." };
+
+  const { data: subscription } = await admin
+    .from("subscriptions")
+    .select("plans(email_apply_limit)")
+    .eq("job_seeker_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+  const plan = Array.isArray(subscription?.plans) ? subscription.plans[0] : subscription?.plans;
+  const emailApplyLimit = plan?.email_apply_limit ?? 0;
+  const { count: sentThisMonth } = await admin
+    .from("auto_apply_queue")
+    .select("id", { count: "exact", head: true })
+    .eq("job_seeker_id", userId)
+    .eq("status", "sent")
+    .gte("sent_at", startOfCurrentMonthIso());
+  if ((sentThisMonth ?? 0) >= emailApplyLimit) {
+    return { ok: false, message: `You've sent all ${emailApplyLimit} applications your plan allows this month - they reset next month.` };
+  }
 
   const [{ data: connection }, { data: profile }] = await Promise.all([
     admin

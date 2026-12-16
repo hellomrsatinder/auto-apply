@@ -5,8 +5,7 @@ import { requireSeeker } from "./actions";
 import { parseJsonLoose, startOfCurrentMonthIso } from "./cvHelpers";
 import { generateText } from "@/lib/ai/providers";
 import { extractResumeText } from "@/lib/resumeText";
-
-const EXTRACT_LIMIT = 5;
+import { getAppSetting } from "@/lib/appSettings";
 
 export type ExtractedEducation = { school: string; degree: string; period: string };
 export type ExtractedExperience = { company: string; title: string; period: string; description: string };
@@ -33,12 +32,15 @@ export async function extractResumeDetails(
 ): Promise<{ ok: true; result: ExtractedDetails } | { ok: false; note: string }> {
   const { supabase, userId } = await requireSeeker();
 
-  const { count } = await supabase
-    .from("cv_generations")
-    .select("id", { count: "exact", head: true })
-    .eq("job_seeker_id", userId)
-    .eq("kind", "extract")
-    .gte("created_at", startOfCurrentMonthIso());
+  const [{ count }, { cvAutoFillMonthlyLimit: EXTRACT_LIMIT }] = await Promise.all([
+    supabase
+      .from("cv_generations")
+      .select("id", { count: "exact", head: true })
+      .eq("job_seeker_id", userId)
+      .eq("kind", "extract")
+      .gte("created_at", startOfCurrentMonthIso()),
+    getAppSetting(supabase, "quick_apply_cv_builder"),
+  ]);
   if ((count ?? 0) >= EXTRACT_LIMIT) {
     return { ok: false, note: `You've used all ${EXTRACT_LIMIT} free CV auto-fills this month - they reset next month.` };
   }
