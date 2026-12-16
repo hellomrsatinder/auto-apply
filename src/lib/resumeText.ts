@@ -1,3 +1,4 @@
+import "./domMatrixPolyfill";
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
 
