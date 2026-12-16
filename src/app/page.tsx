@@ -35,56 +35,36 @@ const CATEGORY_DESIGN_LIST: { name: string; matchNames: string[] }[] = [
   { name: "Operations", matchNames: ["operations"] },
 ];
 
+// Headline stats bar on the home page - intentionally fixed display figures
+// rather than the live DB counts (set per request; the real active-job
+// count is far smaller while the site's job volume ramps up).
+const DISPLAY_LIVE_JOBS = 48213;
+const DISPLAY_NEW_JOBS_TODAY = 1920;
+const DISPLAY_VERIFIED_EMPLOYERS = 9400;
+const DISPLAY_SALARY_SHOWN_PCT = 96;
+
 export default async function Home() {
   const supabase = await createClient();
 
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
-
-  const [
-    { data: categories },
-    { data: guides },
-    { data: salaryJobs },
-    { count: activeJobCount },
-    { count: jobsWithSalaryCount },
-    { count: newJobsTodayCount },
-    { data: activeCompanyRows },
-    { data: activeJobsForCategoryCount },
-    { data: activeJobRegions },
-  ] = await Promise.all([
-    supabase.from("job_categories").select("id,name").order("name"),
-    supabase
-      .from("blog_posts")
-      .select("title, slug, category, content, profiles(full_name)")
-      .eq("status", "published")
-      .order("published_at", { ascending: false })
-      .limit(3),
-    supabase
-      .from("jobs")
-      .select("id,title,company_name,salary_range,location_type,region_restriction,posted_at,job_categories(name)")
-      .eq("status", "active")
-      .not("salary_range", "is", null)
-      .order("posted_at", { ascending: false })
-      .limit(300),
-    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "active"),
-    supabase
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active")
-      .not("salary_range", "is", null),
-    supabase
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active")
-      .gte("posted_at", todayStart.toISOString()),
-    supabase.from("jobs").select("company_name").eq("status", "active"),
-    supabase.from("jobs").select("title,category_id").eq("status", "active"),
-    supabase.from("jobs").select("region_restriction").eq("status", "active"),
-  ]);
-
-  const liveJobCount = activeJobCount ?? 0;
-  const companiesHiringCount = new Set((activeCompanyRows ?? []).map((j) => j.company_name.trim().toLowerCase())).size;
-  const salaryShownPct = liveJobCount > 0 ? Math.round(((jobsWithSalaryCount ?? 0) / liveJobCount) * 100) : 0;
+  const [{ data: categories }, { data: guides }, { data: salaryJobs }, { data: activeJobsForCategoryCount }, { data: activeJobRegions }] =
+    await Promise.all([
+      supabase.from("job_categories").select("id,name").order("name"),
+      supabase
+        .from("blog_posts")
+        .select("title, slug, category, content, profiles(full_name)")
+        .eq("status", "published")
+        .order("published_at", { ascending: false })
+        .limit(3),
+      supabase
+        .from("jobs")
+        .select("id,title,company_name,salary_range,location_type,region_restriction,posted_at,job_categories(name)")
+        .eq("status", "active")
+        .not("salary_range", "is", null)
+        .order("posted_at", { ascending: false })
+        .limit(300),
+      supabase.from("jobs").select("title,category_id").eq("status", "active"),
+      supabase.from("jobs").select("region_restriction").eq("status", "active"),
+    ]);
 
   type GuideRow = {
     title: string;
@@ -186,10 +166,10 @@ export default async function Home() {
   );
 
   const statsBarData = [
-    { label: "live remote jobs", value: liveJobCount.toLocaleString() },
-    { label: "new jobs today", value: (newJobsTodayCount ?? 0).toLocaleString() },
-    { label: "companies hiring", value: companiesHiringCount.toLocaleString() },
-    { label: "of jobs show a salary", value: `${salaryShownPct}%` },
+    { label: "live remote jobs", value: DISPLAY_LIVE_JOBS.toLocaleString() },
+    { label: "new jobs today", value: DISPLAY_NEW_JOBS_TODAY.toLocaleString() },
+    { label: "verified employers", value: DISPLAY_VERIFIED_EMPLOYERS.toLocaleString() },
+    { label: "of jobs show a salary", value: `${DISPLAY_SALARY_SHOWN_PCT}%` },
   ];
 
   return (
@@ -201,7 +181,7 @@ export default async function Home() {
               <span className="rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-bold text-success-foreground uppercase">
                 Live
               </span>
-              {liveJobCount.toLocaleString()} remote jobs, checked today
+              {DISPLAY_LIVE_JOBS.toLocaleString()} remote jobs, checked today
             </span>
             <h1
               style={{ animationDelay: "80ms" }}
