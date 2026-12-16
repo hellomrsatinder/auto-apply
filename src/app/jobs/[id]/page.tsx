@@ -434,7 +434,7 @@ export default async function JobDetailPage({
                 >
                   Generate my CV
                 </Link>
-                {applyDestination && (
+                {viewerData?.user && applyDestination && (
                   <a
                     href={job.external_url}
                     target="_blank"
