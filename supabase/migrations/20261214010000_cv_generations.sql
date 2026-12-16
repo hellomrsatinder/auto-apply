@@ -12,3 +12,4 @@ create policy "cv_generations_select_own" on cv_generations for select using (au
 create policy "cv_generations_insert_own" on cv_generations for insert with check (auth.uid() = job_seeker_id);
 
 create index cv_generations_job_seeker_id_created_at_idx on cv_generations (job_seeker_id, created_at);
+grant select, insert on cv_generations to authenticated;
