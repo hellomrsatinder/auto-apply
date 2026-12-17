@@ -125,12 +125,18 @@ export default async function PricingPage() {
             {anyPlanLive ? (
               <>
                 <li>
-                  Paid plans renew automatically every month at the price shown, until you cancel. Manage or cancel
-                  any time from{" "}
-                  <Link href="/dashboard/settings" className="text-accent underline underline-offset-2 hover:no-underline">
-                    Settings
-                  </Link>{" "}
-                  — it opens Stripe&apos;s billing page, where you can also update your card and see invoices.
+                  Paid plans renew automatically every month at the price shown, until you cancel.{" "}
+                  {stripeMode === "unconfigured"
+                    ? "Checkout isn't wired up on this deploy yet, so subscribing isn't possible right now."
+                    : (
+                      <>
+                        Manage or cancel any time from{" "}
+                        <Link href="/dashboard/settings" className="text-accent underline underline-offset-2 hover:no-underline">
+                          Settings
+                        </Link>{" "}
+                        — it opens Stripe&apos;s billing page, where you can also update your card and see invoices.
+                      </>
+                    )}
                 </li>
                 <li>Prices shown don&apos;t include any VAT or sales tax your country charges — you&apos;ll see the exact total on Stripe&apos;s checkout page before you pay.</li>
                 <li>EU and UK customers can cancel within 14 days of subscribing for a full refund — email us to request one.</li>
