@@ -20,7 +20,7 @@ export async function signUp(formData: FormData) {
       // confirmation flow gives us an authenticated session RLS will accept
       // a profiles update from (handle_new_user only sets full_name/role).
       data: { full_name: fullName, location: location || null },
-      emailRedirectTo: `${siteUrl}/auth/callback?next=/onboarding/role`,
+      emailRedirectTo: `${siteUrl}/auth/callback?next=/onboarding`,
     },
   });
 

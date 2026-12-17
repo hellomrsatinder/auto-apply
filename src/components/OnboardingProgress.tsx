@@ -1,18 +1,26 @@
 import Link from "next/link";
 
-const STEPS = ["Your role", "Where you work", "Your CV", "Job alerts"];
+const STEPS = [
+  "Your work",
+  "Where you can work",
+  "Pay and job type",
+  "Your CV",
+  "Your profile",
+  "Alerts and privacy",
+  "Choose your plan",
+];
 
-export default function OnboardingProgress({ step }: { step: 1 | 2 | 3 | 4 }) {
+export default function OnboardingProgress({ step }: { step: 1 | 2 | 3 | 4 | 5 | 6 | 7 }) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <ol className="flex items-center gap-2">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <ol className="flex flex-wrap items-center gap-1">
         {STEPS.map((label, i) => {
           const n = i + 1;
           const state = n === step ? "current" : n < step ? "done" : "upcoming";
           return (
-            <li key={label} className="flex items-center gap-2">
+            <li key={label} className="flex items-center gap-1" title={label}>
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
+                className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-medium ${
                   state === "done"
                     ? "bg-accent text-accent-foreground"
                     : state === "current"
@@ -22,7 +30,7 @@ export default function OnboardingProgress({ step }: { step: 1 | 2 | 3 | 4 }) {
               >
                 {state === "done" ? "✓" : n}
               </span>
-              {i < STEPS.length - 1 && <span className="h-px w-4 bg-black/10" />}
+              {i < STEPS.length - 1 && <span className="h-px w-2.5 bg-black/10" />}
             </li>
           );
         })}

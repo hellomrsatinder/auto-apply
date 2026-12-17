@@ -14,7 +14,7 @@ type AlertRow = {
   category_id: string | null;
   min_match_pct: number | null;
   min_salary_cents: number | null;
-  frequency: "instant" | "daily" | "weekly";
+  frequency: "instant" | "daily" | "twice_weekly" | "weekly";
   last_notified_at: string | null;
 };
 
@@ -23,6 +23,7 @@ function isDue(alert: AlertRow): boolean {
   if (alert.frequency === "instant") return true;
   const hoursSince = (Date.now() - new Date(alert.last_notified_at).getTime()) / 3_600_000;
   if (alert.frequency === "daily") return hoursSince >= 22;
+  if (alert.frequency === "twice_weekly") return hoursSince >= 24 * 3.5;
   return hoursSince >= 24 * 6.5; // weekly
 }
 

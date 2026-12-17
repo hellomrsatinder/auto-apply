@@ -70,7 +70,7 @@ export default async function SignupPage({
           ) : (
             <>
               <form action={signInWithGoogle}>
-                <input type="hidden" name="next" value="/onboarding/role" />
+                <input type="hidden" name="next" value="/onboarding" />
                 <input type="hidden" name="from" value="/signup" />
                 <button
                   type="submit"

@@ -3,10 +3,14 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const FREQUENCIES = ["instant", "daily", "weekly"] as const;
+const FREQUENCIES = ["daily", "twice_weekly", "weekly"] as const;
 
-export async function finishOnboardingWithAlert(formData: FormData) {
-  const frequency = String(formData.get("frequency") ?? "");
+export async function saveAlertsAndPrivacy(formData: FormData) {
+  const frequency = String(formData.get("frequency") ?? "off");
+  const appNotifications = formData.get("app_notifications") === "on";
+  const weeklyDigest = formData.get("weekly_digest") === "on";
+  const careerTips = formData.get("career_tips") === "on";
+  const partnerOffers = formData.get("partner_offers") === "on";
 
   const supabase = await createClient();
   const {
@@ -14,16 +18,33 @@ export async function finishOnboardingWithAlert(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  if ((FREQUENCIES as readonly string[]).includes(frequency)) {
-    await supabase.from("job_alerts").insert({
-      job_seeker_id: user.id,
-      name: "All new jobs",
-      frequency,
-    });
+  const wantsAlert = (FREQUENCIES as readonly string[]).includes(frequency);
+
+  const { data: existingAlert } = await supabase
+    .from("job_alerts")
+    .select("id")
+    .eq("job_seeker_id", user.id)
+    .eq("name", "All new jobs")
+    .maybeSingle();
+
+  if (existingAlert) {
     await supabase
-      .from("notification_preferences")
-      .upsert({ profile_id: user.id, event_type: "job_alert", email: true }, { onConflict: "profile_id,event_type" });
+      .from("job_alerts")
+      .update(wantsAlert ? { frequency, is_active: true } : { is_active: false })
+      .eq("id", existingAlert.id);
+  } else if (wantsAlert) {
+    await supabase.from("job_alerts").insert({ job_seeker_id: user.id, name: "All new jobs", frequency, is_active: true });
   }
 
-  redirect("/dashboard");
+  await supabase.from("notification_preferences").upsert(
+    [
+      { profile_id: user.id, event_type: "job_alert", email: wantsAlert, in_app: appNotifications },
+      { profile_id: user.id, event_type: "weekly_digest", email: weeklyDigest, in_app: weeklyDigest },
+      { profile_id: user.id, event_type: "career_tips", email: careerTips },
+      { profile_id: user.id, event_type: "partner_offers", email: partnerOffers },
+    ],
+    { onConflict: "profile_id,event_type" },
+  );
+
+  redirect("/onboarding/plan");
 }

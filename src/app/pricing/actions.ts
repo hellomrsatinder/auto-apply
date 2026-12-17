@@ -5,15 +5,21 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripeClient } from "@/lib/stripe";
 
+function withParam(path: string, key: string, value: string) {
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}${key}=${value}`;
+}
+
 // Starts (or resumes) a monthly Stripe Checkout session for a seeker
 // subscribing to a plan, then redirects them to Stripe's hosted page.
 // The actual plan switch happens in the webhook once they pay - never
 // here, since the browser redirect to Stripe can be interrupted or
-// abandoned at any point.
-export async function startPlanCheckout(planId: string) {
+// abandoned at any point. `returnTo` lets a caller other than /pricing
+// (e.g. the onboarding wizard) land back on its own page afterward.
+export async function startPlanCheckout(planId: string, returnTo = "/pricing") {
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
-  if (!userData?.user) redirect(`/login?next=/pricing`);
+  if (!userData?.user) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
   const userId = userData.user.id;
   const userEmail = userData.user.email;
 
@@ -44,8 +50,8 @@ export async function startPlanCheckout(planId: string) {
     mode: "subscription",
     customer: customerId,
     line_items: [{ price: plan.stripe_price_id, quantity: 1 }],
-    success_url: `${siteUrl}/pricing?checkout=success`,
-    cancel_url: `${siteUrl}/pricing?checkout=cancelled`,
+    success_url: `${siteUrl}${withParam(returnTo, "checkout", "success")}`,
+    cancel_url: `${siteUrl}${withParam(returnTo, "checkout", "cancelled")}`,
     client_reference_id: userId,
     metadata: { job_seeker_id: userId, plan_id: plan.id },
     subscription_data: { metadata: { job_seeker_id: userId, plan_id: plan.id } },
