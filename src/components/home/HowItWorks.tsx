@@ -7,7 +7,7 @@ const STEPS = [
   {
     step: "Step 2",
     title: "Pick jobs that fit",
-    body: "See salary, time zone and a match score on every job before you click.",
+    body: "See a match score and which countries can apply on every job, plus time zone and salary details whenever the employer gave them.",
   },
   {
     step: "Step 3",
