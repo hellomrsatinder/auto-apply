@@ -9,15 +9,19 @@ import SkillsEditor from "@/app/dashboard/cv/SkillsEditor";
 
 export const metadata = { title: "Check your profile" };
 
-function profileStrength(signals: { headline: boolean; bio: boolean; skills: boolean; resume: boolean; history: boolean }) {
+function profileStrength(signals: { headline: boolean; bio: boolean; skillsCount: number; resume: boolean; history: boolean }) {
+  const skillsOk = signals.skillsCount >= 3;
   const missing: string[] = [];
   if (!signals.headline) missing.push("a headline");
-  if (!signals.skills) missing.push("2 more skills");
+  if (!skillsOk) {
+    const remaining = 3 - signals.skillsCount;
+    missing.push(`${remaining} more skill${remaining === 1 ? "" : "s"}`);
+  }
   if (!signals.bio) missing.push("a short bio");
   if (!signals.resume) missing.push("your CV");
   if (!signals.history) missing.push("your education or experience");
 
-  const pct = Object.values(signals).filter(Boolean).length * 20;
+  const pct = ([signals.headline, signals.bio, skillsOk, signals.resume, signals.history].filter(Boolean).length) * 20;
   const label = pct >= 100 ? "Excellent" : pct >= 80 ? "Strong" : pct >= 60 ? "Good" : pct >= 40 ? "Getting there" : "Starting out";
   const hint = missing.length > 0 ? `Add ${missing.slice(0, 2).join(" and ")} to reach ${Math.min(100, pct + 20)}%.` : "Your profile is complete.";
   return { pct, label, hint };
@@ -46,7 +50,7 @@ export default async function OnboardingProfilePage() {
   const strength = profileStrength({
     headline: !!profile?.headline,
     bio: !!profile?.bio,
-    skills: mySkills.length >= 3,
+    skillsCount: mySkills.length,
     resume: !!profile?.resume_url,
     history: (educationCount ?? 0) > 0 || (experienceCount ?? 0) > 0,
   });

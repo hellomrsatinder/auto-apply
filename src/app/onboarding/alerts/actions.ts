@@ -36,15 +36,16 @@ export async function saveAlertsAndPrivacy(formData: FormData) {
     await supabase.from("job_alerts").insert({ job_seeker_id: user.id, name: "All new jobs", frequency, is_active: true });
   }
 
-  await supabase.from("notification_preferences").upsert(
+  const { error: notifError } = await supabase.from("notification_preferences").upsert(
     [
       { profile_id: user.id, event_type: "job_alert", email: wantsAlert, in_app: appNotifications },
       { profile_id: user.id, event_type: "weekly_digest", email: weeklyDigest, in_app: weeklyDigest },
-      { profile_id: user.id, event_type: "career_tips", email: careerTips },
-      { profile_id: user.id, event_type: "partner_offers", email: partnerOffers },
+      { profile_id: user.id, event_type: "career_tips", email: careerTips, in_app: false },
+      { profile_id: user.id, event_type: "partner_offers", email: partnerOffers, in_app: false },
     ],
     { onConflict: "profile_id,event_type" },
   );
+  if (notifError) throw new Error(notifError.message);
 
   redirect("/onboarding/plan");
 }

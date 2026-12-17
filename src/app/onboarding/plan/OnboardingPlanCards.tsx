@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { startPlanCheckout } from "@/app/pricing/actions";
 
 export type OnboardingPlan = {
@@ -30,6 +31,7 @@ export default function OnboardingPlanCards({ plans }: { plans: OnboardingPlan[]
       try {
         await startPlanCheckout(planId, "/onboarding/done");
       } catch (e) {
+        unstable_rethrow(e);
         setError(e instanceof Error ? e.message : "Couldn't start checkout.");
         setPendingId(null);
       }

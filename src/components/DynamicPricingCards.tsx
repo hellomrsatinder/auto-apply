@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, unstable_rethrow } from "next/navigation";
 import { startPlanCheckout } from "@/app/pricing/actions";
 
 export type PricingPlan = {
@@ -33,6 +33,7 @@ export default function DynamicPricingCards({ plans, isLoggedIn }: { plans: Pric
       try {
         await startPlanCheckout(planId);
       } catch (e) {
+        unstable_rethrow(e);
         setError(e instanceof Error ? e.message : "Couldn't start checkout.");
       } finally {
         setPendingId(null);
