@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { savePay } from "./actions";
-import OnboardingProgress from "@/components/OnboardingProgress";
+import OnboardingShell from "@/components/OnboardingShell";
 import SubmitButton from "@/components/SubmitButton";
-import { ChipGroup, ChipMultiGroup, CheckboxRow } from "@/components/OnboardingChips";
+import { ChipGroup, ChipMultiGroup, ToggleRow } from "@/components/OnboardingChips";
 
 export const metadata = { title: "Pay and job type" };
 
@@ -32,9 +32,9 @@ const JOB_TYPES = [
 ];
 
 const COMPANY_SIZES = [
-  { value: "startup", label: "Startup 1-50" },
-  { value: "growing", label: "Growing 51-500" },
-  { value: "large", label: "Large 500+" },
+  { value: "startup", label: "Startup (1-50)" },
+  { value: "growing", label: "Growing (51-500)" },
+  { value: "large", label: "Large (500+)" },
 ];
 
 export default async function OnboardingPayPage() {
@@ -54,24 +54,25 @@ export default async function OnboardingPayPage() {
     SALARY_FLOORS.find((f) => f.cents === (profile?.min_salary_cents ?? null))?.value ?? "any";
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
-      <div className="animate-fade-in-up w-full max-w-md rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm">
-        <OnboardingProgress step={3} />
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-warning-bg text-warning-foreground">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 .8 3 2-1.3 2-3 2-3 1-3 2.5 1.3 2.5 3 2.5 3-1 3-2.5" />
-          </svg>
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">Pay and job type</h1>
-        <p className="mt-2 text-sm text-foreground/60">We&apos;ll put jobs that meet your pay first.</p>
-        <form action={savePay} className="mt-6 flex flex-col gap-5">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Currency</label>
+    <OnboardingShell step={3}>
+      <div className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-semibold text-accent">Step 3 of 7</span>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.6px] text-foreground">Pay and job type</h1>
+        <p className="m-0 max-w-[620px] text-base leading-relaxed text-muted">
+          We&apos;ll put jobs that meet your pay first. You can change this any time.
+        </p>
+      </div>
+
+      <form action={savePay} className="flex flex-col gap-[26px]">
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">What&apos;s the lowest yearly salary you&apos;d accept?</span>
+          <span className="text-[13px] text-muted">Before tax. We&apos;ll still show jobs a little below this, marked clearly.</span>
+          <div className="flex flex-wrap items-center gap-3">
             <select
+              aria-label="Currency"
               name="currency"
               defaultValue={profile?.currency ?? "USD"}
-              className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm transition-colors focus:border-accent focus:outline-none"
+              className="w-[120px] rounded-[10px] border border-input-border bg-white px-[13px] py-3 text-sm font-normal text-foreground focus:border-accent focus:outline-none"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -79,38 +80,48 @@ export default async function OnboardingPayPage() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Lowest yearly salary you&apos;d accept</label>
             <ChipGroup name="min_salary" options={SALARY_FLOORS} defaultValue={salaryFloorValue} />
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">What type of work?</label>
-            <ChipMultiGroup name="job_types" options={JOB_TYPES} defaultValues={profile?.job_types ?? []} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Company size you prefer</label>
-            <ChipGroup name="company_size_pref" options={COMPANY_SIZES} defaultValue={profile?.company_size_pref ?? undefined} />
-          </div>
-          <CheckboxRow
-            name="require_salary_range"
-            label="Only show jobs with a salary range"
-            defaultChecked={profile?.require_salary_range ?? false}
-          />
-          <SubmitButton
-            pendingText="Saving…"
-            className="mt-1 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">What type of work?</span>
+          <ChipMultiGroup name="job_types" options={JOB_TYPES} defaultValues={profile?.job_types ?? []} />
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">Company size you prefer</span>
+          <span className="text-[13px] text-muted">Optional.</span>
+          <ChipGroup name="company_size_pref" options={COMPANY_SIZES} defaultValue={profile?.company_size_pref ?? undefined} />
+        </div>
+
+        <ToggleRow
+          name="require_salary_range"
+          label="Only show jobs with a salary range"
+          caption="Every employer post on Remote Job Feed has one. This also hides partner-feed jobs that don't list pay."
+          defaultChecked={profile?.require_salary_range ?? false}
+        />
+
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-[22px]">
+          <Link
+            href="/onboarding/location"
+            className="rounded-xl border border-input-border bg-white px-[21px] py-3 text-[15px] font-semibold text-foreground no-underline"
           >
-            Continue
-          </SubmitButton>
-        </form>
-        <Link
-          href="/onboarding/cv"
-          className="mt-4 block text-center text-sm font-medium text-foreground/40 hover:text-foreground/60"
-        >
-          Skip this step
-        </Link>
-      </div>
-    </div>
+            Back
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/onboarding/cv" className="px-4 py-3 text-[15px] font-semibold text-muted no-underline">
+              Skip for now
+            </Link>
+            <SubmitButton
+              pendingText="Saving…"
+              className="rounded-xl bg-accent px-[22px] py-3.5 text-[15px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              Continue
+            </SubmitButton>
+          </div>
+        </div>
+      </form>
+    </OnboardingShell>
   );
 }

@@ -11,6 +11,9 @@
   --accent-foreground: #ffffff;
   --accent-soft: #efeaf6;
   --muted: #6e6b7b;
+  --muted-2: #8c889a;
+  --input-border: #dcd6ec;
+  --switch-track-off: #cfc8e3;
   --sidebar: #1d1d2c;
   --sidebar-foreground: #b9b5c9;
   --success-bg: #e6f6ec;
@@ -33,6 +36,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
   --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --color-input-border: var(--input-border);
+  --color-switch-track-off: var(--switch-track-off);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-success-bg: var(--success-bg);

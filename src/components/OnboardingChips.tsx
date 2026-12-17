@@ -6,7 +6,7 @@
 type ChipOption = { value: string; label: string };
 
 const chipClass =
-  "cursor-pointer rounded-full border border-black/10 px-4 py-2 text-sm font-medium text-foreground/60 transition-colors has-[:checked]:border-accent/30 has-[:checked]:bg-accent-soft has-[:checked]:text-accent";
+  "cursor-pointer rounded-full border border-input-border bg-white px-4 py-2.5 text-sm font-medium text-foreground transition-colors has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-foreground";
 
 export function ChipGroup({
   name,
@@ -40,23 +40,21 @@ export function ChipMultiGroup({
 }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {options.map((opt) => (
-        <label key={opt.value} className={chipClass}>
-          <input
-            type="checkbox"
-            name={name}
-            value={opt.value}
-            defaultChecked={defaultValues?.includes(opt.value)}
-            className="sr-only"
-          />
-          {opt.label}
-        </label>
-      ))}
+      {options.map((opt) => {
+        const checked = defaultValues?.includes(opt.value);
+        return (
+          <label key={opt.value} className={chipClass}>
+            <input type="checkbox" name={name} value={opt.value} defaultChecked={checked} className="peer sr-only" />
+            <span className="hidden peer-checked:inline">✓ </span>
+            {opt.label}
+          </label>
+        );
+      })}
     </div>
   );
 }
 
-export function CheckboxRow({
+export function ToggleRow({
   name,
   label,
   caption,
@@ -68,17 +66,14 @@ export function CheckboxRow({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="flex items-start gap-3 rounded-xl border border-black/10 px-4 py-3 text-sm has-[:checked]:border-accent/30 has-[:checked]:bg-accent-soft/40">
-      <input
-        type="checkbox"
-        name={name}
-        value="on"
-        defaultChecked={defaultChecked}
-        className="mt-0.5 h-4 w-4 rounded border-black/20 text-accent focus:ring-accent"
-      />
-      <span>
-        <span className="block font-medium text-foreground">{label}</span>
-        {caption && <span className="mt-0.5 block text-xs text-foreground/50">{caption}</span>}
+    <label className="flex items-center justify-between gap-4 rounded-2xl border border-border px-[18px] py-4">
+      <span className="flex flex-1 flex-col gap-0.5">
+        <span className="text-[15px] font-semibold text-foreground">{label}</span>
+        {caption && <span className="text-[13px] leading-relaxed text-muted">{caption}</span>}
+      </span>
+      <span className="relative inline-flex h-[30px] w-[52px] flex-none items-center rounded-full bg-switch-track-off p-[3px] transition-colors has-[:checked]:bg-accent">
+        <input type="checkbox" name={name} value="on" defaultChecked={defaultChecked} className="peer sr-only" />
+        <span className="h-6 w-6 rounded-full bg-white transition-transform peer-checked:translate-x-[22px]" />
       </span>
     </label>
   );

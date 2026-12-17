@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import OnboardingProgress from "@/components/OnboardingProgress";
+import OnboardingShell from "@/components/OnboardingShell";
 import OnboardingPlanCards, { type OnboardingPlan } from "./OnboardingPlanCards";
 
 export const metadata = { title: "Choose your plan" };
@@ -29,32 +29,42 @@ export default async function OnboardingPlanPage() {
   }));
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
-      <div className="animate-fade-in-up w-full max-w-4xl rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm sm:p-10">
-        <OnboardingProgress step={7} />
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-info-bg text-info-foreground">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2 14.5 8.5 21 9.3 16 13.8 17.5 20.5 12 17 6.5 20.5 8 13.8 3 9.3 9.5 8.5Z" />
-          </svg>
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">Choose your plan</h1>
-        <p className="mt-2 text-sm text-foreground/60">
-          Start free, or pick a plan for more applications and built-in AI.
+    <OnboardingShell step={7}>
+      <div className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-semibold text-accent">Step 7 of 7</span>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.6px] text-foreground">Choose your plan</h1>
+        <p className="m-0 max-w-[620px] text-base leading-relaxed text-muted">
+          Start free, or pick a plan for more applications and built-in AI. You can change or cancel any time.
         </p>
-        <div className="mt-6">
-          {plans.length > 0 ? (
-            <OnboardingPlanCards plans={plans} />
-          ) : (
-            <p className="text-sm text-foreground/50">No plans are set up yet — continue for free.</p>
-          )}
-        </div>
+      </div>
+
+      {plans.length > 0 ? (
+        <OnboardingPlanCards plans={plans} />
+      ) : (
+        <p className="text-sm text-muted">No plans are set up yet — continue for free.</p>
+      )}
+
+      <aside className="flex items-start gap-3 rounded-2xl bg-background p-[18px] text-sm leading-relaxed text-muted">
+        <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-accent-soft text-xs font-bold text-accent">
+          i
+        </span>
+        <span>
+          <strong className="text-foreground">Applying is always free with employers.</strong> Your plan pays for our
+          tools, not for jobs. Employers can never charge you to apply.
+        </span>
+      </aside>
+
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-[22px]">
         <Link
-          href="/onboarding/done"
-          className="mt-6 block text-center text-sm font-medium text-foreground/40 hover:text-foreground/60"
+          href="/onboarding/alerts"
+          className="rounded-xl border border-input-border bg-white px-[21px] py-3 text-[15px] font-semibold text-foreground no-underline"
         >
-          Skip this step
+          Back
+        </Link>
+        <Link href="/onboarding/done" className="px-4 py-3 text-[15px] font-semibold text-muted no-underline">
+          Skip for now
         </Link>
       </div>
-    </div>
+    </OnboardingShell>
   );
 }

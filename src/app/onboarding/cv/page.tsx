@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import OnboardingProgress from "@/components/OnboardingProgress";
+import OnboardingShell from "@/components/OnboardingShell";
 import OnboardingCvUpload from "./OnboardingCvUpload";
 
 export const metadata = { title: "Your CV" };
@@ -25,34 +25,50 @@ export default async function OnboardingCvPage() {
   ]);
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
-      <div className="animate-fade-in-up w-full max-w-md rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm">
-        <OnboardingProgress step={4} />
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-success-bg text-success-foreground">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
-            <path d="M14 3v5h5" />
-            <path d="M9 13h6M9 16h6" />
-          </svg>
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">Add your CV</h1>
-        <p className="mt-2 text-sm text-foreground/60">
-          This is the CV we&apos;ll use for quick apply and tailoring suggestions. You can always add or replace it
-          later from your dashboard.
+    <OnboardingShell step={4}>
+      <div className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-semibold text-accent">Step 4 of 7</span>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.6px] text-foreground">Add your CV</h1>
+        <p className="m-0 max-w-[620px] text-base leading-relaxed text-muted">
+          Upload the CV you already have. We&apos;ll read it to fill in your profile and score your matches.
         </p>
-        <div className="mt-6">
-          <OnboardingCvUpload
-            existingFilename={profile?.resume_url ? (latestVersion?.filename ?? "Your CV") : null}
-            existingPath={profile?.resume_url ?? null}
-          />
-        </div>
-        <Link
-          href="/onboarding/profile"
-          className="mt-6 block w-full rounded-full bg-accent px-5 py-3 text-center text-sm font-semibold text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
-        >
-          Continue
-        </Link>
       </div>
-    </div>
+
+      <OnboardingCvUpload
+        existingFilename={profile?.resume_url ? (latestVersion?.filename ?? "Your CV") : null}
+        existingPath={profile?.resume_url ?? null}
+      />
+
+      <aside className="flex items-start gap-3 rounded-2xl bg-background p-[18px] text-sm leading-relaxed text-muted">
+        <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-accent-soft text-xs font-bold text-accent">
+          i
+        </span>
+        <span>
+          <strong className="text-foreground">Your CV is private.</strong> We use it to score matches and tailor
+          applications. It&apos;s only shared with an employer when you apply to their job. You can delete it any
+          time.
+        </span>
+      </aside>
+
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-[22px]">
+        <Link
+          href="/onboarding/pay"
+          className="rounded-xl border border-input-border bg-white px-[21px] py-3 text-[15px] font-semibold text-foreground no-underline"
+        >
+          Back
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/onboarding/profile" className="px-4 py-3 text-[15px] font-semibold text-muted no-underline">
+            Skip for now
+          </Link>
+          <Link
+            href="/onboarding/profile"
+            className="rounded-xl bg-accent px-[22px] py-3.5 text-[15px] font-semibold text-accent-foreground no-underline transition-colors hover:bg-accent-hover"
+          >
+            Continue
+          </Link>
+        </div>
+      </div>
+    </OnboardingShell>
   );
 }

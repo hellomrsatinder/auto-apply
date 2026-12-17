@@ -47,18 +47,20 @@ export default function OnboardingCvUpload({
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={pending}
-        className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-black/15 bg-black/[0.02] px-4 py-10 text-center transition-colors hover:border-accent/40 hover:bg-accent-soft disabled:opacity-60"
+        className="flex w-full flex-col items-center justify-center gap-2.5 rounded-[20px] border-2 border-dashed border-input-border bg-background px-6 py-11 text-center transition-colors hover:border-accent/40 disabled:opacity-60"
       >
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-foreground/30">
-          <path d="M12 16V4m0 0 4 4m-4-4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-accent-soft text-accent">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" />
+          </svg>
+        </span>
         {uploadedName ? (
-          <p className="text-sm font-medium text-foreground/70">Uploaded: {uploadedName}</p>
+          <p className="text-[17px] font-semibold text-foreground">Uploaded: {uploadedName}</p>
         ) : (
-          <p className="text-sm text-foreground/40">PDF or DOCX, up to 5MB</p>
+          <p className="text-[17px] font-semibold text-foreground">Drop your CV here, or choose a file</p>
         )}
-        <span className="mt-1 rounded-full border border-black/10 bg-white px-4 py-1.5 text-xs font-medium text-foreground/70">
+        <p className="text-[13px] text-muted">PDF or Word, up to 5 MB</p>
+        <span className="mt-1 rounded-xl border border-input-border bg-white px-4 py-2 text-xs font-medium text-foreground">
           {pending ? "Uploading…" : uploadedName ? "Choose a different file" : "Choose file"}
         </span>
       </button>

@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfileDetails } from "./actions";
-import OnboardingProgress from "@/components/OnboardingProgress";
+import OnboardingShell from "@/components/OnboardingShell";
 import SubmitButton from "@/components/SubmitButton";
-import { CheckboxRow } from "@/components/OnboardingChips";
+import { ToggleRow } from "@/components/OnboardingChips";
 import SkillsEditor from "@/app/dashboard/cv/SkillsEditor";
 
 export const metadata = { title: "Check your profile" };
@@ -56,74 +56,87 @@ export default async function OnboardingProfilePage() {
   });
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
-      <div className="animate-fade-in-up w-full max-w-md rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm">
-        <OnboardingProgress step={5} />
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6" />
-          </svg>
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">Check your profile</h1>
-        <p className="mt-2 text-sm text-foreground/60">We filled this in from your CV where we could - review and tweak it.</p>
-
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-black/[0.06] p-4">
-          <div className="relative flex h-14 w-14 flex-none items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent">
-            {strength.pct}%
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-foreground">Profile strength: {strength.label}</p>
-            <p className="mt-0.5 text-xs text-foreground/50">{strength.hint}</p>
-          </div>
-        </div>
-
-        <form action={saveProfileDetails} className="mt-6 flex flex-col gap-5">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Headline</label>
-            <input
-              type="text"
-              name="headline"
-              defaultValue={profile?.headline ?? ""}
-              placeholder="A short line about you"
-              className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">About you (optional)</label>
-            <textarea
-              name="bio"
-              rows={3}
-              defaultValue={profile?.bio ?? ""}
-              placeholder="A couple of sentences about what you're looking for"
-              className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm transition-colors focus:border-accent focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Skills</label>
-            <p className="mb-2 text-xs text-foreground/50">We found these in your CV. Remove any that aren&apos;t right.</p>
-            <SkillsEditor mySkills={mySkills} allSkills={allSkills ?? []} />
-          </div>
-          <CheckboxRow
-            name="discoverable"
-            label="Let verified employers find me"
-            caption="Shown at the top of your applications."
-            defaultChecked={profile?.discoverable ?? false}
-          />
-          <SubmitButton
-            pendingText="Saving…"
-            className="mt-1 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
-          >
-            Continue
-          </SubmitButton>
-        </form>
-        <Link
-          href="/onboarding/alerts"
-          className="mt-4 block text-center text-sm font-medium text-foreground/40 hover:text-foreground/60"
-        >
-          Skip this step
-        </Link>
+    <OnboardingShell step={5}>
+      <div className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-semibold text-accent">Step 5 of 7</span>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.6px] text-foreground">Check your profile</h1>
+        <p className="m-0 max-w-[620px] text-base leading-relaxed text-muted">
+          We filled this in from your CV. Make sure it sounds like you.
+        </p>
       </div>
-    </div>
+
+      <div className="flex flex-wrap items-center gap-[18px] rounded-[18px] bg-background px-5 py-[18px]">
+        <span
+          className="flex h-16 w-16 flex-none items-center justify-center rounded-full"
+          style={{ background: `conic-gradient(var(--accent) ${strength.pct}%, var(--input-border) 0)` }}
+        >
+          <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-background text-sm font-bold text-foreground">
+            {strength.pct}%
+          </span>
+        </span>
+        <div className="flex min-w-[260px] flex-1 flex-col gap-0.5">
+          <span className="text-[15px] font-semibold text-foreground">Profile strength: {strength.label}</span>
+          <span className="text-[13px] text-muted">{strength.hint}</span>
+        </div>
+      </div>
+
+      <form action={saveProfileDetails} className="flex flex-col gap-[26px]">
+        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+          Headline
+          <input
+            type="text"
+            name="headline"
+            defaultValue={profile?.headline ?? ""}
+            placeholder="A short line about you"
+            className="w-full rounded-[10px] border border-input-border bg-white px-[13px] py-3 text-sm font-normal text-foreground focus:border-accent focus:outline-none"
+          />
+          <span className="text-xs font-normal text-muted">Shown at the top of your applications.</span>
+        </label>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">Skills</span>
+          <span className="text-[13px] text-muted">We found these in your CV. Remove any that aren&apos;t right.</span>
+          <SkillsEditor mySkills={mySkills} allSkills={allSkills ?? []} />
+        </div>
+
+        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+          About you (optional)
+          <textarea
+            name="bio"
+            rows={3}
+            defaultValue={profile?.bio ?? ""}
+            placeholder="A couple of sentences about what you're looking for"
+            className="w-full resize-y rounded-[10px] border border-input-border bg-white px-[13px] py-3 text-sm font-normal text-foreground focus:border-accent focus:outline-none"
+          />
+        </label>
+
+        <ToggleRow
+          name="discoverable"
+          label="Let verified employers find me"
+          caption="Off by default. If you turn it on, verified employers hiring in your country can see your headline, skills and experience, but not your contact details, and invite you to apply."
+          defaultChecked={profile?.discoverable ?? false}
+        />
+
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-[22px]">
+          <Link
+            href="/onboarding/cv"
+            className="rounded-xl border border-input-border bg-white px-[21px] py-3 text-[15px] font-semibold text-foreground no-underline"
+          >
+            Back
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/onboarding/alerts" className="px-4 py-3 text-[15px] font-semibold text-muted no-underline">
+              Skip for now
+            </Link>
+            <SubmitButton
+              pendingText="Saving…"
+              className="rounded-xl bg-accent px-[22px] py-3.5 text-[15px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              Continue
+            </SubmitButton>
+          </div>
+        </div>
+      </form>
+    </OnboardingShell>
   );
 }

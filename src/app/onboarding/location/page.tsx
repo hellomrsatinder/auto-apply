@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRIES } from "@/lib/eligibility";
 import { saveLocation } from "./actions";
-import OnboardingProgress from "@/components/OnboardingProgress";
+import OnboardingShell from "@/components/OnboardingShell";
 import SubmitButton from "@/components/SubmitButton";
 import { ChipGroup, ChipMultiGroup } from "@/components/OnboardingChips";
 
@@ -35,9 +35,9 @@ const WORK_AUTH = [
 ];
 
 const OVERLAP_HOURS = [
-  { value: "any", label: "Any hours" },
-  { value: "4h", label: "Up to 4h" },
-  { value: "2h", label: "Up to 2h" },
+  { value: "any", label: "Any hours, I'm flexible" },
+  { value: "4h", label: "Up to 4 hours" },
+  { value: "2h", label: "Up to 2 hours" },
   { value: "normal", label: "Only my normal hours" },
 ];
 
@@ -64,24 +64,24 @@ export default async function OnboardingLocationPage() {
     .single();
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
-      <div className="animate-fade-in-up w-full max-w-md rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm">
-        <OnboardingProgress step={2} />
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-info-bg text-info-foreground">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 21s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12Z" />
-            <circle cx="12" cy="9" r="2.5" />
-          </svg>
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">Where can you work from?</h1>
-        <p className="mt-2 text-sm text-foreground/60">This is the most important step - it decides which jobs you can actually take.</p>
-        <form action={saveLocation} className="mt-6 flex flex-col gap-5">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Country you live in</label>
+    <OnboardingShell step={2}>
+      <div className="flex flex-col gap-2.5">
+        <span className="text-[13px] font-semibold text-accent">Step 2 of 7</span>
+        <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.6px] text-foreground">Where can you work from?</h1>
+        <p className="m-0 max-w-[620px] text-base leading-relaxed text-muted">
+          This is the most important step. It&apos;s how we make sure every job you see is one you&apos;re allowed to
+          take.
+        </p>
+      </div>
+
+      <form action={saveLocation} className="flex flex-col gap-[26px]">
+        <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+            Country you live in
             <select
               name="location"
               defaultValue={profile?.location ?? ""}
-              className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm transition-colors focus:border-accent focus:outline-none"
+              className="w-full rounded-[10px] border border-input-border bg-white px-[13px] py-3 text-sm font-normal text-foreground focus:border-accent focus:outline-none"
             >
               <option value="">Choose a country</option>
               {COUNTRIES.map((c) => (
@@ -90,13 +90,14 @@ export default async function OnboardingLocationPage() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Your time zone</label>
+            <span className="text-xs font-normal text-muted">We use this to show only jobs open to you.</span>
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-muted">
+            Your time zone
             <select
               name="timezone"
               defaultValue={profile?.timezone ?? ""}
-              className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm transition-colors focus:border-accent focus:outline-none"
+              className="w-full rounded-[10px] border border-input-border bg-white px-[13px] py-3 text-sm font-normal text-foreground focus:border-accent focus:outline-none"
             >
               <option value="">Choose a time zone</option>
               {TIMEZONES.map((tz) => (
@@ -105,37 +106,63 @@ export default async function OnboardingLocationPage() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">
-              Are you allowed to work for employers in any other countries?
-            </label>
-            <ChipMultiGroup name="work_auth" options={WORK_AUTH} defaultValues={profile?.work_auth_countries ?? []} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">
-              How many hours can you overlap with a team in another time zone?
-            </label>
-            <ChipGroup name="overlap_hours" options={OVERLAP_HOURS} defaultValue={profile?.overlap_hours ?? undefined} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-foreground/50">Languages you can work in</label>
-            <ChipMultiGroup name="languages" options={LANGUAGES} defaultValues={profile?.languages ?? []} />
-          </div>
-          <SubmitButton
-            pendingText="Saving…"
-            className="mt-1 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">
+            Are you allowed to work for employers in any other countries?
+          </span>
+          <span className="text-[13px] text-muted">
+            Optional. Only choose places where you already have the right to work, for example through citizenship or
+            a work permit.
+          </span>
+          <ChipMultiGroup name="work_auth" options={WORK_AUTH} defaultValues={profile?.work_auth_countries ?? []} />
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">
+            How many hours can you overlap with a team in another time zone?
+          </span>
+          <ChipGroup name="overlap_hours" options={OVERLAP_HOURS} defaultValue={profile?.overlap_hours ?? undefined} />
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">Languages you can work in</span>
+          <ChipMultiGroup name="languages" options={LANGUAGES} defaultValues={profile?.languages ?? []} />
+        </div>
+
+        <aside className="flex items-start gap-3 rounded-2xl bg-background p-[18px] text-sm leading-relaxed text-muted">
+          <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-accent-soft text-xs font-bold text-accent">
+            i
+          </span>
+          <span>
+            <strong className="text-foreground">Why we ask:</strong> Many &quot;remote&quot; jobs can only hire in
+            certain countries. Knowing where you can work lets us hide those jobs, so you never apply for one you
+            can&apos;t take.
+          </span>
+        </aside>
+
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-[22px]">
+          <Link
+            href="/onboarding/role"
+            className="rounded-xl border border-input-border bg-white px-[21px] py-3 text-[15px] font-semibold text-foreground no-underline"
           >
-            Continue
-          </SubmitButton>
-        </form>
-        <Link
-          href="/onboarding/pay"
-          className="mt-4 block text-center text-sm font-medium text-foreground/40 hover:text-foreground/60"
-        >
-          Skip this step
-        </Link>
-      </div>
-    </div>
+            Back
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/onboarding/pay" className="px-4 py-3 text-[15px] font-semibold text-muted no-underline">
+              Skip for now
+            </Link>
+            <SubmitButton
+              pendingText="Saving…"
+              className="rounded-xl bg-accent px-[22px] py-3.5 text-[15px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              Continue
+            </SubmitButton>
+          </div>
+        </div>
+      </form>
+    </OnboardingShell>
   );
 }

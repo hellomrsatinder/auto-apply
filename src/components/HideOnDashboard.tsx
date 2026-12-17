@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
-const DASHBOARD_PREFIXES = ["/admin", "/manage", "/dashboard"];
+const DASHBOARD_PREFIXES = ["/admin", "/manage", "/dashboard", "/onboarding"];
 
 export default function HideOnDashboard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

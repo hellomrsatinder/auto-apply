@@ -2,11 +2,18 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { scoreJob, flattenJobSkills } from "@/lib/matching";
+import OnboardingShell from "@/components/OnboardingShell";
 
 export const metadata = { title: "All set" };
 
 const CANDIDATE_POOL_SIZE = 20;
 const TOP_MATCHES = 3;
+const AVATAR_COLORS = ["#9B51E0", "#40189D", "#F2994A"];
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")).toUpperCase();
+}
 
 export default async function OnboardingDonePage() {
   const supabase = await createClient();
@@ -56,76 +63,88 @@ export default async function OnboardingDonePage() {
   ].filter((s): s is { label: string; href: string } => !!s);
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface px-4 py-16">
-      <div className="animate-fade-in-up w-full max-w-2xl rounded-2xl border border-black/[0.06] bg-white p-8 shadow-sm sm:p-10">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-success-bg text-success-foreground">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight">You&apos;re all set, {firstName}</h1>
-        <p className="mt-2 text-sm text-foreground/60">
-          Your profile is ready.{" "}
-          {totalMatches != null ? `We found ${totalMatches} job${totalMatches === 1 ? "" : "s"}.` : "Here are jobs that fit you."}
+    <OnboardingShell step={8}>
+      <div className="flex flex-col gap-2.5">
+        <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.6px] text-foreground">You&apos;re all set, {firstName}</h1>
+        <p className="m-0 max-w-[620px] text-base leading-relaxed text-muted">
+          Here are the jobs that fit you best right now. We&apos;ll email you new ones every day.
         </p>
+      </div>
 
-        {scored.length > 0 && (
-          <div className="mt-6">
-            <h2 className="text-sm font-semibold text-foreground">Your top matches</h2>
-            <div className="mt-3 flex flex-col gap-2">
-              {scored.map(({ job, matchPct }) => (
-                <Link
-                  key={job.id}
-                  href={`/jobs/${job.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.06] p-4 transition-colors hover:border-accent/30 hover:bg-accent-soft/30"
-                >
-                  <span>
-                    <span className="block text-sm font-semibold text-foreground">{job.title}</span>
-                    <span className="mt-0.5 block text-xs text-foreground/50">
-                      {job.company_name}
-                      {job.salary_range ? ` · ${job.salary_range}` : ""}
-                      {job.region_restriction ? ` · Open to ${job.region_restriction}` : ""}
-                    </span>
-                  </span>
-                  {matchPct != null && (
-                    <span className="flex-none rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
-                      {matchPct}%
-                    </span>
-                  )}
-                </Link>
-              ))}
-            </div>
+      <div className="flex flex-wrap items-center gap-3.5 rounded-[18px] bg-success-bg px-5 py-[18px]">
+        <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-success-foreground text-white">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+        <span className="min-w-[300px] flex-1 text-[15px] font-medium text-success-foreground">
+          Your profile is ready.{" "}
+          {totalMatches != null
+            ? `We found ${totalMatches} job${totalMatches === 1 ? "" : "s"}${profile?.location ? ` open to people in ${profile.location}` : ""} that match you.`
+            : "Here are jobs that fit you."}
+        </span>
+      </div>
+
+      {scored.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">Your top matches</span>
+          {scored.map(({ job, matchPct }, i) => (
             <Link
-              href={categoryIds.length === 1 ? `/jobs?category=${categoryIds[0]}` : "/jobs"}
-              className="mt-3 inline-block text-sm font-medium text-accent hover:underline"
+              key={job.id}
+              href={`/jobs/${job.id}`}
+              className="flex flex-wrap items-center gap-3.5 rounded-2xl border border-border p-4 text-muted no-underline"
             >
-              See all {totalMatches ?? ""} matches →
+              <span
+                aria-hidden="true"
+                className="flex h-11 w-11 flex-none items-center justify-center rounded-xl font-bold text-white"
+                style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}
+              >
+                {initials(job.company_name)}
+              </span>
+              <span className="flex min-w-[240px] flex-1 flex-col gap-0.5">
+                <span className="text-[15px] font-semibold text-foreground">{job.title}</span>
+                <span className="text-[13px] text-muted">
+                  {job.company_name}
+                  {job.salary_range ? ` · ${job.salary_range}` : ""}
+                  {job.region_restriction ? ` · Open to ${job.region_restriction}` : ""}
+                </span>
+              </span>
+              {matchPct != null && <span className="text-[15px] font-bold text-accent">{matchPct}% match</span>}
             </Link>
-          </div>
-        )}
+          ))}
+        </div>
+      )}
 
-        {nextSteps.length > 0 && (
-          <div className="mt-6 rounded-xl bg-surface p-4">
-            <h2 className="text-sm font-semibold text-foreground">Next steps (optional)</h2>
-            <ul className="mt-2 flex flex-col gap-1.5">
-              {nextSteps.map((step) => (
-                <li key={step.href}>
-                  <Link href={step.href} className="text-sm text-accent hover:underline">
-                    {step.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      {nextSteps.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-semibold text-foreground">Next steps (optional)</span>
+          {nextSteps.map((step) => (
+            <Link
+              key={step.href}
+              href={step.href}
+              className="flex items-center justify-between gap-2.5 rounded-[14px] bg-background px-4 py-3.5 text-sm font-medium text-foreground no-underline"
+            >
+              <span>{step.label}</span>
+              <span className="text-accent">→</span>
+            </Link>
+          ))}
+        </div>
+      )}
 
+      <div className="flex flex-wrap gap-2.5">
+        <Link
+          href={categoryIds.length === 1 ? `/jobs?category=${categoryIds[0]}` : "/jobs"}
+          className="rounded-xl bg-accent px-[26px] py-3.5 text-[15px] font-semibold text-accent-foreground no-underline transition-colors hover:bg-accent-hover"
+        >
+          See all {totalMatches ?? ""} matches
+        </Link>
         <Link
           href="/dashboard"
-          className="mt-7 block w-full rounded-full bg-accent px-5 py-3.5 text-center text-sm font-semibold text-accent-foreground shadow-sm transition-all hover:bg-accent-hover hover:shadow"
+          className="rounded-xl border border-input-border bg-white px-[21px] py-3 text-[15px] font-semibold text-foreground no-underline"
         >
           Go to my dashboard
         </Link>
       </div>
-    </div>
+    </OnboardingShell>
   );
 }
