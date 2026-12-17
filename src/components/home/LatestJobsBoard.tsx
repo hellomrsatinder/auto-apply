@@ -92,12 +92,7 @@ export default function LatestJobsBoard({
                 {initials(job.company_name)}
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="font-semibold text-foreground">
-                  {job.title}{" "}
-                  <span className="rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success-foreground">
-                    Verified
-                  </span>
-                </h3>
+                <h3 className="font-semibold text-foreground">{job.title}</h3>
                 <p className="mt-0.5 text-sm text-muted">
                   {job.company_name} · {formatRelativeTime(job.posted_at)}
                 </p>

@@ -279,7 +279,7 @@ export default async function Home() {
             >
               {[
                 { label: "Free to search and apply" },
-                { label: "Salary on every job" },
+                { label: "Salary shown when provided by the employer" },
                 { label: "Jobs filtered to your country" },
               ].map((s) => (
                 <div key={s.label} className="flex items-center gap-1.5 text-xs text-foreground/70">

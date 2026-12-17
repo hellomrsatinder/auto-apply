@@ -28,7 +28,7 @@ const FEATURES: { icon: keyof typeof ICONS; title: string; body: string }[] = [
   {
     icon: "dollar",
     title: "Pay shown up front",
-    body: "Employers must post a salary range, so you know before you apply, not at the final interview.",
+    body: "When an employer gives us a salary range, we show it on the job — not held back until the final interview.",
   },
 ];
 
