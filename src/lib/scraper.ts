@@ -49,11 +49,6 @@ const RUN_DEADLINE_MS = 35_000;
 // source first).
 const HARD_DEADLINE_MS = 45_000;
 
-// A job has to be missing from its source's feed this many consecutive
-// runs before we mark it expired - avoids expiring everything over one
-// flaky/empty fetch.
-const EXPIRE_AFTER_MISSED_RUNS = 3;
-
 function sourceHash(externalUrl: string) {
   return createHash("sha256").update(externalUrl.trim().toLowerCase()).digest("hex");
 }
@@ -747,10 +742,6 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
 
     const items = fetchedUrls.flat();
     const keywords: string[] = (source.keywords ?? []).map((k: string) => k.toLowerCase());
-    // Every URL literally present in the feed this run, regardless of
-    // whether we skip it for a missing description or a keyword
-    // mismatch - "seen" means "still listed", not "ingested".
-    const seenHashes = new Set<string>();
 
     // Everything from here through the final status update is wrapped in
     // one try/catch: a single bad item (e.g. an enrichment or career-page
@@ -767,9 +758,6 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         // Stop taking on new items once the budget's gone - a busy feed's
         // sequential per-item DB round-trips are themselves enough to blow
         // the whole invocation's time limit, with no enrichment involved.
-        // Items not reached aren't added to seenHashes, so they'll each
-        // pick up one missed-scrape strike (bounded by
-        // EXPIRE_AFTER_MISSED_RUNS, same as a single flaky/empty fetch).
         if (Date.now() - runStartedAt >= HARD_DEADLINE_MS) break;
 
         stats.fetched += 1;
@@ -782,7 +770,6 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
         }
 
         const hash = sourceHash(link);
-        seenHashes.add(hash);
 
         const { company, title } = splitTitle(repairMojibake(rawTitle));
         const description = repairMojibake(stripHtml(item.contentSnippet || item.content || ""));
@@ -929,19 +916,6 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
               { onConflict: "job_id,skill_id" },
             );
         }
-      }
-
-      // Anything this source previously scraped but didn't see this run
-      // gets a strike; three strikes and it's marked expired instead of
-      // sitting there "active" forever after it's actually gone.
-      try {
-        await supabase.rpc("mark_missed_scrapes", {
-          p_source_id: source.id,
-          p_seen_hashes: Array.from(seenHashes),
-          p_expire_after: EXPIRE_AFTER_MISSED_RUNS,
-        });
-      } catch {
-        // best-effort - never let expiry bookkeeping break the scrape
       }
 
       const status = stats.fetched === 0 ? "degraded" : "healthy";
