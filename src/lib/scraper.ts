@@ -175,12 +175,30 @@ function pickCategory(categories: { id: string; name: string }[], text: string) 
 const SALARY_REGEX =
   /[$€£]\s?\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?\s?[kK]?(?:\s?[-–—]\s?[$€£]?\s?\d{1,3}(?:[,.]\d{3})*(?:\.\d+)?\s?[kK]?)?(?:\s?\/?\s?(?:year|yr|annum|hour|hr|month))?/;
 
+// Dollar figures that show up in a posting's body but are never the
+// job's own pay - company funding, valuation, or deal size. A match
+// sitting next to one of these words is skipped even if it otherwise
+// looks like a salary.
+const NON_SALARY_CONTEXT = /\b(million|billion|raised|funding|valuation|series\s+[a-z]|revenue|acquisition|acquired|arr)\b/i;
+
 function extractSalaryRange(text: string) {
-  // Skip matches like "$0" - a figure of zero isn't a real salary
-  // mention, it's just a $ sign coinciding with some unrelated number.
   for (const match of text.matchAll(new RegExp(SALARY_REGEX, "g"))) {
-    const firstNumber = match[0].match(/\d[\d,.]*/)?.[0].replace(/,/g, "");
-    if (firstNumber && Number(firstNumber) > 0) return match[0].trim();
+    const raw = match[0];
+    const firstNumber = raw.match(/\d[\d,.]*/)?.[0].replace(/,/g, "");
+    // Skip matches like "$0" - a figure of zero isn't a real salary
+    // mention, it's just a $ sign coinciding with some unrelated number.
+    if (!firstNumber || Number(firstNumber) <= 0) continue;
+    // A real salary mention is scaled ("70k"), has a stated period
+    // ("/year", "/hr"), or is at least four figures - "$1" or "$200"
+    // bare is virtually always an unrelated dollar amount (funding,
+    // deal size, a typo) rather than someone's actual pay.
+    const hasScale = /[kK]/.test(raw);
+    const hasPeriod = /(year|yr|annum|hour|hr|month)/i.test(raw);
+    if (!hasScale && !hasPeriod && Number(firstNumber) < 1000) continue;
+    const windowStart = Math.max(0, (match.index ?? 0) - 40);
+    const windowEnd = Math.min(text.length, (match.index ?? 0) + raw.length + 40);
+    if (NON_SALARY_CONTEXT.test(text.slice(windowStart, windowEnd))) continue;
+    return raw.trim();
   }
   return null;
 }

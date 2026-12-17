@@ -23,7 +23,7 @@ const FAQS: Faq[] = [
   {
     category: "billing",
     q: "Is Remotely Jobs free for job seekers?",
-    a: "Yes. Searching, saving jobs, and applying are always free, and employers can never charge you to apply. A paid Pro tier with extra AI tools is something we're planning — see our [pricing preview](/pricing) — but nothing can be purchased yet.",
+    a: "Yes. Searching, saving jobs, and applying are always free on every plan, and employers can never charge you to apply. Paid plans ([see pricing](/pricing)) add more auto-applied applications per month and built-in AI tools, but nothing about applying itself is ever paywalled.",
   },
   {
     category: "applying",
@@ -38,12 +38,12 @@ const FAQS: Faq[] = [
   {
     category: "billing",
     q: "Is there a paid Pro plan I can cancel?",
-    a: "Not yet. [Pricing](/pricing) shows what we're planning for a future Pro tier, but nothing is purchasable today, so there's nothing to cancel — applying to jobs stays free either way.",
+    a: "Yes — Basic, Pro, and Premium are real, billed monthly through Stripe. Open Settings and use Manage billing to cancel, change plan, or update your card; your plan stays active until the end of the period you already paid for. Applying to jobs stays free on every plan either way.",
   },
   {
     category: "cv-ai",
     q: "How is my match score worked out?",
-    a: "It isn't a real calculation yet. What you see on a job's \"Generate my CV for this job\" page is a design preview of how CV scoring and tailoring would work, not a live score based on your actual CV.",
+    a: "It's a real calculation: we compare the skills on your profile against the skills tagged on the job and show you the overlap as a percentage. It only gets more accurate the more skills you add to your profile.",
   },
   {
     category: "safety",

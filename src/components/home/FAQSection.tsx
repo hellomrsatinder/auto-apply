@@ -21,15 +21,15 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Does it apply to jobs automatically?",
-    a: "Not yet. One-click apply still requires you to press the button on each job — nothing is sent without you looking at it first. Auto-apply and AI-tailored applications are planned but not live.",
+    a: "For Quick apply jobs, clicking the button submits right away — you still press it on each job, nothing goes out on its own. Auto-apply is different: when a job matches your profile closely, we draft a tailored application and put it in your Auto-apply queue, but nothing is sent until you review and approve that specific draft.",
   },
   {
     q: "Can it help me during a live interview?",
-    a: "No — the Interview Coach shown on this page is a practice-only preview we're building, not a live feature. It won't be used to assist during a real interview.",
+    a: "No — the Interview Coach is a practice tool: you answer a practice question and get AI feedback afterward. It isn't built to assist during a real interview, live or otherwise.",
   },
   {
     q: "Will the AI make things up on my CV?",
-    a: "The CV scoring and rewrite tools shown here aren't live yet. When they ship, the plan is that you approve every edit and nothing is invented — we'll hold to that before launch.",
+    a: "CV tailoring shows you every suggested edit before it's used anywhere — nothing is sent to an employer without your approval. If a suggestion looks wrong or invented, reject it; it won't go out.",
   },
   {
     q: "What happens to my data?",
@@ -37,7 +37,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I cancel?",
-    a: "There's nothing to cancel yet — paid plans (Pro/Pro+) aren't live. The free account can be left inactive any time; a self-serve cancel flow will ship alongside paid plans.",
+    a: "Open Settings and use Manage billing — it opens Stripe's billing page, where you can cancel, change plan, or update your card. Your plan stays active until the end of the period you already paid for.",
   },
   {
     q: "How are jobs ranked?",

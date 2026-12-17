@@ -60,3 +60,33 @@ export async function startPlanCheckout(planId: string, returnTo = "/pricing") {
 
   redirect(session.url);
 }
+
+// Sends an already-subscribed seeker to Stripe's hosted Customer Portal,
+// where they can change plan, update their card, see invoices, or cancel -
+// this is the actual cancellation mechanism the pricing/terms/privacy
+// pages promise ("change or cancel any time"), so it has to exist before
+// those pages can honestly say it does. Requires a Customer Portal
+// configuration to be turned on in the Stripe Dashboard for whichever
+// mode (test/live) the account is currently using - if that's missing,
+// Stripe's API call itself fails with a clear error.
+export async function openBillingPortal(returnTo = "/dashboard/settings") {
+  const supabase = await createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData?.user) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
+  const userId = userData.user.id;
+
+  const admin = createAdminClient();
+  const { data: profile } = await admin.from("profiles").select("stripe_customer_id").eq("id", userId).maybeSingle();
+  if (!profile?.stripe_customer_id) {
+    throw new Error("No billing account yet - subscribe to a paid plan first.");
+  }
+
+  const stripe = getStripeClient();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const session = await stripe.billingPortal.sessions.create({
+    customer: profile.stripe_customer_id,
+    return_url: `${siteUrl}${returnTo}`,
+  });
+
+  redirect(session.url);
+}

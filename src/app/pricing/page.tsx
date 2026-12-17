@@ -2,6 +2,7 @@ import Link from "next/link";
 import DynamicPricingCards, { type PricingPlan } from "@/components/DynamicPricingCards";
 import JobAlertsBanner from "@/components/JobAlertsBanner";
 import { createClient } from "@/lib/supabase/server";
+import { getStripeMode } from "@/lib/stripe";
 
 export const metadata = {
   title: "Pricing for job seekers",
@@ -47,6 +48,7 @@ export default async function PricingPage() {
     hasStripePrice: !!p.stripe_price_id,
   }));
   const anyPlanLive = plans.some((p) => p.priceCents > 0 && p.hasStripePrice);
+  const stripeMode = getStripeMode();
 
   return (
     <div>
@@ -61,16 +63,28 @@ export default async function PricingPage() {
           </nav>
           <span
             className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase ${
-              anyPlanLive ? "bg-success-bg text-success-foreground" : "bg-accent-soft text-accent"
+              anyPlanLive && stripeMode === "live"
+                ? "bg-success-bg text-success-foreground"
+                : "bg-accent-soft text-accent"
             }`}
           >
-            {anyPlanLive ? "Live" : "Preview — not live yet"}
+            {!anyPlanLive
+              ? "Preview — not live yet"
+              : stripeMode === "live"
+                ? "Live"
+                : stripeMode === "test"
+                  ? "Checkout test mode"
+                  : "Checkout not configured"}
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight">Simple pricing for job seekers</h1>
           <p className="mt-2 max-w-xl text-sm text-foreground/60">
-            {anyPlanLive
-              ? "Subscribing below charges a real card through Stripe. The feature comparison underneath still reflects what's actually enforced today, not every limit shown as sold."
-              : "There's only one real plan today: every feature below (except rows marked (preview), which aren't built yet) is free and unlimited on every account. The prices shown are what we're planning to charge for later — nothing here can actually be purchased yet."}
+            {!anyPlanLive
+              ? "There's only one real plan today: every feature below (except rows marked (preview), which aren't built yet) is free and unlimited on every account. The prices shown are what we're planning to charge for later — nothing here can actually be purchased yet."
+              : stripeMode === "live"
+                ? "Subscribing below charges a real card through Stripe. The feature comparison underneath still reflects what's actually enforced today, not every limit shown as sold."
+                : stripeMode === "test"
+                  ? "Subscribing below runs the real Stripe Checkout flow, but billing is still in Stripe's test mode — no real card is charged yet. The feature comparison underneath still reflects what's actually enforced today, not every limit shown as sold."
+                  : "Checkout isn't wired up on this deploy yet (no Stripe key configured), so Subscribe will show an error rather than charge anything."}
           </p>
         </div>
       </div>
@@ -108,9 +122,26 @@ export default async function PricingPage() {
         <div className="mt-6 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm">
           <h2 className="font-semibold text-foreground">Good to know</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-foreground/70">
-            <li>Once billing exists, Pro would renew automatically at the price shown until you cancel.</li>
-            <li>Prices would exclude VAT or sales tax where it applies — you&apos;d see the total before paying.</li>
-            <li>EU and UK customers would be able to cancel within 14 days for a full refund.</li>
+            {anyPlanLive ? (
+              <>
+                <li>
+                  Paid plans renew automatically every month at the price shown, until you cancel. Manage or cancel
+                  any time from{" "}
+                  <Link href="/dashboard/settings" className="text-accent underline underline-offset-2 hover:no-underline">
+                    Settings
+                  </Link>{" "}
+                  — it opens Stripe&apos;s billing page, where you can also update your card and see invoices.
+                </li>
+                <li>Prices shown don&apos;t include any VAT or sales tax your country charges — you&apos;ll see the exact total on Stripe&apos;s checkout page before you pay.</li>
+                <li>EU and UK customers can cancel within 14 days of subscribing for a full refund — email us to request one.</li>
+              </>
+            ) : (
+              <>
+                <li>Once billing exists, Pro would renew automatically at the price shown until you cancel.</li>
+                <li>Prices would exclude VAT or sales tax where it applies — you&apos;d see the total before paying.</li>
+                <li>EU and UK customers would be able to cancel within 14 days for a full refund.</li>
+              </>
+            )}
             <li>
               Employers never charge you to apply, on any plan.{" "}
               <a

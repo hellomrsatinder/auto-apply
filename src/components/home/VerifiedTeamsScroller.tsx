@@ -11,7 +11,7 @@ export default function VerifiedTeamsScroller({ companies }: { companies: Hiring
   return (
     <section className="border-b border-border bg-surface py-9">
       <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-5 px-4 sm:px-6">
-        <span className="text-sm text-muted">Verified remote teams hiring this week</span>
+        <span className="text-sm text-muted">Remote teams hiring this week</span>
         <div
           className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
           role="list"

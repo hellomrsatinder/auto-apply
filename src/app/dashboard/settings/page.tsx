@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/currentUser";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getStripeMode } from "@/lib/stripe";
 import EmailConnectionPanel, { type EmailConnectionStatus } from "./EmailConnectionPanel";
 import AiKeyPanel, { type UserAiKeyRow } from "./AiKeyPanel";
+import BillingPanel, { type BillingStatus } from "./BillingPanel";
 
 export const metadata = { title: "Settings" };
 
@@ -30,7 +32,12 @@ export default async function DashboardSettingsPage() {
       .eq("job_seeker_id", user.id)
       .maybeSingle(),
     admin.from("profiles").select("auto_apply_enabled").eq("id", user.id).single(),
-    admin.from("subscriptions").select("plans(requires_own_ai_key)").eq("job_seeker_id", user.id).eq("status", "active").maybeSingle(),
+    admin
+      .from("subscriptions")
+      .select("plans(requires_own_ai_key, name, price_cents, billing_cycle)")
+      .eq("job_seeker_id", user.id)
+      .eq("status", "active")
+      .maybeSingle(),
   ]);
 
   const emailStatus: EmailConnectionStatus | null = connection
@@ -46,6 +53,9 @@ export default async function DashboardSettingsPage() {
   // same convention used for auto_apply_limit elsewhere.
   const plan = Array.isArray(subscription?.plans) ? subscription.plans[0] : subscription?.plans;
   const requiresOwnAiKey = plan?.requires_own_ai_key ?? true;
+  const billing: BillingStatus = plan
+    ? { planName: plan.name, priceCents: plan.price_cents, billingCycle: plan.billing_cycle, stripeMode: getStripeMode() }
+    : null;
 
   let aiKeys: UserAiKeyRow[] = [];
   if (requiresOwnAiKey) {
@@ -61,6 +71,10 @@ export default async function DashboardSettingsPage() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <p className="mt-1 text-sm text-foreground/60">Manage how auto-apply and other account features reach you.</p>
+
+      <div className="mt-5 rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
+        <BillingPanel billing={billing} />
+      </div>
 
       <div className="mt-5 rounded-xl border border-black/[0.06] bg-white p-5 shadow-sm">
         <EmailConnectionPanel status={emailStatus} autoApplyEnabled={profile?.auto_apply_enabled ?? false} />

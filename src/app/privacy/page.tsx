@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CookieSettingsLink from "@/components/CookieSettingsLink";
 import LegalSidebar from "@/components/LegalSidebar";
+import { getStripeMode } from "@/lib/stripe";
 
 export const metadata = { title: "Privacy policy" };
 
@@ -19,6 +20,7 @@ const TOC = [
 ];
 
 export default function PrivacyPage() {
+  const stripeMode = getStripeMode();
   return (
     <div>
       <div className="border-b border-black/[0.06] bg-white px-4 py-10 sm:px-6">
@@ -84,9 +86,10 @@ export default function PrivacyPage() {
               <tbody>
                 {[
                   ["Account", "Name, email, password, country you live in", "You"],
-                  ["Profile & CV", "Headline, location, CV file (once upload is live)", "You"],
+                  ["Profile & CV", "Headline, location, CV file", "You"],
                   ["Applications", "Jobs you apply to, application status", "You and employers"],
                   ["Usage", "Pages viewed, searches, device and browser, approximate location from IP", "Your device, cookies"],
+                  ["Payment", "Plan, billing cycle, and that a subscription exists. Your card details go straight to our payment processor, Stripe — we never see or store them.", "You, via Stripe"],
                   ["Employer accounts", "Company details, job posts", "Employers"],
                   ["Business contacts", "Name, job title, work email for companies we invite to post jobs", "Data providers"],
                 ].map(([type, ex, from]) => (
@@ -100,8 +103,9 @@ export default function PrivacyPage() {
             </table>
           </div>
           <p className="text-xs text-foreground/50">
-            We don&apos;t process payments today — there&apos;s no paid plan live yet. We&apos;ll
-            update this table before that changes.
+            {stripeMode === "live"
+              ? "Paid plans are billed through Stripe."
+              : "Paid plans run through Stripe in test mode right now — no real card is charged yet, but the same data handling applies once it's live."}
           </p>
           <p>
             We never ask for your age, gender, race, religion or other sensitive details, and we
@@ -120,7 +124,8 @@ export default function PrivacyPage() {
               <tbody>
                 {[
                   ["Run your account, show jobs, and track applications you submit", "Contract"],
-                  ["Job alerts and product emails (collected at sign-up, not sent yet)", "Consent (unsubscribe any time)"],
+                  ["Send job alert and application emails you've signed up for", "Consent (unsubscribe any time)"],
+                  ["Bill a paid plan and send receipts, through Stripe", "Contract"],
                   ["Detect scams, fake jobs and abuse", "Legitimate interests"],
                   ["Personalised ads and ad measurement", "Consent where required"],
                   ["Tax, accounting and legal requests, if they apply", "Legal obligation"],
@@ -134,9 +139,12 @@ export default function PrivacyPage() {
             </table>
           </div>
           <p>
-            CV scoring, CV tailoring, and interview practice shown elsewhere on the site are design
-            previews today — nothing is processed for them yet. We&apos;ll update this policy when
-            they&apos;re real.
+            CV scoring, CV tailoring, and interview practice are live features: we send your CV
+            text, the job description, and (for Interview Coach) a transcript of your spoken
+            practice answer to an AI provider (Anthropic or OpenAI) to generate a result, which we
+            show you to review before you use it anywhere. On plans that don&apos;t include AI in
+            the price, this runs on an API key you add yourself in Settings, and only you can see
+            or use that key.
           </p>
 
           <h2 id="s4">4. Who we share it with</h2>
@@ -146,6 +154,16 @@ export default function PrivacyPage() {
               their own employer dashboard — we don&apos;t currently email your application to them
               automatically. For jobs that send you to the employer&apos;s own site or email
               instead, you&apos;re applying with them directly, not through us.
+            </li>
+            <li>
+              <strong>Stripe</strong>, our payment processor, if you subscribe to a paid plan —
+              they handle your card details directly; we only ever see your plan, billing cycle,
+              and subscription status.
+            </li>
+            <li>
+              <strong>Anthropic or OpenAI</strong>, only the specific text needed to generate a CV
+              edit, cover letter, or interview feedback when you use those tools — not your full
+              profile or application history.
             </li>
             <li>
               <strong>Service providers</strong> who host our site, store our data, and help with

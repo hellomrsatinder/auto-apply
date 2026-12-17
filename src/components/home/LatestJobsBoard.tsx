@@ -41,8 +41,9 @@ export default function LatestJobsBoard({
               Fresh remote jobs, checked today
             </h2>
             <p className="mt-2 max-w-xl text-sm text-muted">
-              Every job shows its salary range and who can apply. Sorted by highest pay, out of{" "}
-              {totalWithSalary.toLocaleString()} jobs with a published salary.
+              Each job shows a salary range when the employer gave one, and who can apply. Sorted
+              by highest pay, out of {totalWithSalary.toLocaleString()} jobs with a published
+              salary.
             </p>
           </div>
           <Link

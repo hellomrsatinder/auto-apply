@@ -35,36 +35,49 @@ const CATEGORY_DESIGN_LIST: { name: string; matchNames: string[] }[] = [
   { name: "Operations", matchNames: ["operations"] },
 ];
 
-// Headline stats bar on the home page - intentionally fixed display figures
-// rather than the live DB counts (set per request; the real active-job
-// count is far smaller while the site's job volume ramps up).
-const DISPLAY_LIVE_JOBS = 48213;
-const DISPLAY_NEW_JOBS_TODAY = 1920;
-const DISPLAY_VERIFIED_EMPLOYERS = 9400;
-const DISPLAY_SALARY_SHOWN_PCT = 96;
-
 export default async function Home() {
   const supabase = await createClient();
 
-  const [{ data: categories }, { data: guides }, { data: salaryJobs }, { data: activeJobsForCategoryCount }, { data: activeJobRegions }] =
-    await Promise.all([
-      supabase.from("job_categories").select("id,name").order("name"),
-      supabase
-        .from("blog_posts")
-        .select("title, slug, category, content, profiles(full_name)")
-        .eq("status", "published")
-        .order("published_at", { ascending: false })
-        .limit(3),
-      supabase
-        .from("jobs")
-        .select("id,title,company_name,salary_range,location_type,region_restriction,posted_at,job_categories(name)")
-        .eq("status", "active")
-        .not("salary_range", "is", null)
-        .order("posted_at", { ascending: false })
-        .limit(300),
-      supabase.from("jobs").select("title,category_id").eq("status", "active"),
-      supabase.from("jobs").select("region_restriction").eq("status", "active"),
-    ]);
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const [
+    { data: categories },
+    { data: guides },
+    { data: salaryJobs },
+    { data: activeJobsForCategoryCount },
+    { data: activeJobRegions },
+    { count: activeJobCount },
+    { count: newJobsTodayCount },
+    { count: jobsWithSalaryCount },
+    { count: verifiedEmployerCount },
+  ] = await Promise.all([
+    supabase.from("job_categories").select("id,name").order("name"),
+    supabase
+      .from("blog_posts")
+      .select("title, slug, category, content, profiles(full_name)")
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .limit(3),
+    supabase
+      .from("jobs")
+      .select("id,title,company_name,salary_range,location_type,region_restriction,posted_at,job_categories(name)")
+      .eq("status", "active")
+      .not("salary_range", "is", null)
+      .order("posted_at", { ascending: false })
+      .limit(300),
+    supabase.from("jobs").select("title,category_id").eq("status", "active"),
+    supabase.from("jobs").select("region_restriction").eq("status", "active"),
+    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "active").gte("posted_at", since24h),
+    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "active").not("salary_range", "is", null),
+    supabase.from("companies").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+  ]);
+
+  // Real counts from the DB, not placeholder marketing figures - a fresh
+  // load or a failed query here always reflects what's actually live, even
+  // while volume is still ramping up.
+  const liveJobCount = activeJobCount ?? 0;
+  const salaryShownPct = liveJobCount > 0 ? Math.round(((jobsWithSalaryCount ?? 0) / liveJobCount) * 100) : 0;
 
   type GuideRow = {
     title: string;
@@ -123,8 +136,9 @@ export default async function Home() {
 
   const topPayingJobs: LatestJob[] = salaryRankedJobs.slice(0, 12);
 
-  // "Verified remote teams hiring this week": the highest-paying active
-  // listing per company, deduped, highest first.
+  // "Remote teams hiring this week": the highest-paying active listing per
+  // company, deduped, highest first. Not filtered by verification_status -
+  // most companies aren't verified yet, so this never claims to be.
   const seenCompanies = new Set<string>();
   const hiringCompanies: HiringCompany[] = [];
   for (const j of salaryRankedJobs) {
@@ -166,10 +180,10 @@ export default async function Home() {
   );
 
   const statsBarData = [
-    { label: "live remote jobs", value: DISPLAY_LIVE_JOBS.toLocaleString() },
-    { label: "new jobs today", value: DISPLAY_NEW_JOBS_TODAY.toLocaleString() },
-    { label: "verified employers", value: DISPLAY_VERIFIED_EMPLOYERS.toLocaleString() },
-    { label: "of jobs show a salary", value: `${DISPLAY_SALARY_SHOWN_PCT}%` },
+    { label: "live remote jobs", value: liveJobCount.toLocaleString() },
+    { label: "new jobs today", value: (newJobsTodayCount ?? 0).toLocaleString() },
+    { label: "verified employers", value: (verifiedEmployerCount ?? 0).toLocaleString() },
+    { label: "of jobs show a salary", value: `${salaryShownPct}%` },
   ];
 
   return (
@@ -181,7 +195,7 @@ export default async function Home() {
               <span className="rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-bold text-success-foreground uppercase">
                 Live
               </span>
-              {DISPLAY_LIVE_JOBS.toLocaleString()} remote jobs, checked today
+              {liveJobCount.toLocaleString()} remote jobs, checked today
             </span>
             <h1
               style={{ animationDelay: "80ms" }}
@@ -193,8 +207,8 @@ export default async function Home() {
               style={{ animationDelay: "160ms" }}
               className="animate-fade-in-up mx-auto mt-5 max-w-xl text-base text-muted lg:mx-0"
             >
-              Every job is checked to be fully remote, shows the salary, and tells you which
-              countries can apply. No pay-to-apply scams.
+              Every job is checked to be fully remote, shows the salary when the employer gave
+              one, and tells you which countries can apply. No pay-to-apply scams.
             </p>
 
             <form
@@ -316,7 +330,7 @@ export default async function Home() {
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.5a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1z" />
                   </svg>
-                  Scam-checked
+                  Report a job in one click
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground/70">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
