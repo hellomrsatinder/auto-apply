@@ -79,16 +79,21 @@ export default function TermsPage() {
             The Free plan is free forever. Basic, Pro, and Premium are paid, billed monthly in
             advance through Stripe at the price shown on{" "}
             <Link href="/pricing">pricing</Link>, and renew automatically until you cancel.
-            {stripeMode !== "live" && (
+            {stripeMode === "test" && (
               <> Billing currently runs in Stripe&apos;s test mode — no real card is charged yet.</>
+            )}
+            {stripeMode === "unconfigured" && (
+              <> Stripe billing isn&apos;t turned on for this deploy yet, so subscribing will show
+                an error instead of starting checkout.</>
             )}
           </p>
           <p>
-            Cancel or change plans any time from Settings, which opens Stripe&apos;s billing
-            portal — your plan stays active until the end of the billing period you already paid
-            for. EU and UK customers can cancel within 14 days of subscribing for a full refund;
-            email <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a> to request
-            one. We don&apos;t store your card details — Stripe does. See our{" "}
+            {stripeMode === "unconfigured"
+              ? "Once billing is turned on, cancelling or changing plans will work from Settings, which opens Stripe's billing portal — your plan stays active until the end of the billing period you already paid for."
+              : "Cancel or change plans any time from Settings, which opens Stripe's billing portal — your plan stays active until the end of the billing period you already paid for."}{" "}
+            EU and UK customers can cancel within 14 days of subscribing for a full refund; email{" "}
+            <a href="mailto:info@remotejobfeed.com">info@remotejobfeed.com</a> to request one. We
+            don&apos;t store your card details — Stripe does. See our{" "}
             <Link href="/privacy">privacy policy</Link> for what we share with Stripe and with the
             AI providers used for CV tailoring and Interview Coach.
           </p>

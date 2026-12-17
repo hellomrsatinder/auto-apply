@@ -105,7 +105,9 @@ export default function PrivacyPage() {
           <p className="text-xs text-foreground/50">
             {stripeMode === "live"
               ? "Paid plans are billed through Stripe."
-              : "Paid plans run through Stripe in test mode right now — no real card is charged yet, but the same data handling applies once it's live."}
+              : stripeMode === "test"
+                ? "Paid plans run through Stripe in test mode right now — no real card is charged yet, but the same data handling applies once it's live."
+                : "Stripe billing isn't turned on for this deploy yet, so no payment data is collected or shared today — this section describes how it will work once it is."}
           </p>
           <p>
             We never ask for your age, gender, race, religion or other sensitive details, and we
