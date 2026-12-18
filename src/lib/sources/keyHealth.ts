@@ -61,6 +61,28 @@ async function checkApifyKey(apiKey: string): Promise<KeyCheckResult> {
   }
 }
 
+// Indeed sources go through HasData, which authenticates via an
+// `x-api-key` header against its own api.hasdata.com endpoint, not a
+// Bearer token against the source's own (indeed.com) URL like the
+// generic fallback assumes - so it needs the same per-provider
+// special-casing as Apify above. HasData has no free/cheap
+// "validate this key" endpoint, so this costs the same 10 credits as
+// a real scrape call.
+async function checkHasDataKey(apiKey: string): Promise<KeyCheckResult> {
+  try {
+    const res = await fetch("https://api.hasdata.com/scrape/indeed/listing?keyword=test&location=United+States", {
+      headers: { "x-api-key": apiKey },
+      signal: AbortSignal.timeout(10_000),
+    });
+    const isAuthOrQuotaFailure = [401, 403, 429].includes(res.status);
+    if (res.ok) return { ok: true, newStatus: "active", message: `Accepted (HTTP ${res.status})` };
+    if (isAuthOrQuotaFailure) return { ok: false, newStatus: "exhausted", message: `Rejected or exhausted (HTTP ${res.status})` };
+    return { ok: false, newStatus: null, message: `Unexpected response (HTTP ${res.status})` };
+  } catch (err) {
+    return { ok: false, newStatus: null, message: err instanceof Error ? `Request failed: ${err.message}` : "Request failed" };
+  }
+}
+
 // Generic fallback for any other provider: a Bearer-auth GET against
 // the source's own URL - confirms the key is accepted right now, not
 // a guaranteed live quota reading (providers vary in auth/quota
@@ -82,6 +104,12 @@ async function checkGenericKey(baseUrl: string, apiKey: string): Promise<KeyChec
 
 export async function checkApiKey(apiKey: string, baseUrl: string): Promise<KeyCheckResult> {
   if (apiKey.startsWith("apify_api_")) return checkApifyKey(apiKey);
+  try {
+    if (new URL(baseUrl).hostname.endsWith("indeed.com")) return checkHasDataKey(apiKey);
+  } catch {
+    // Not a parseable URL - fall through to the generic check below,
+    // which will fail in its own, more informative way.
+  }
   return checkGenericKey(baseUrl, apiKey);
 }
 

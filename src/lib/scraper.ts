@@ -47,7 +47,11 @@ const RUN_DEADLINE_MS = 35_000;
 // whatever's left over just gets picked up on the next run (or sooner,
 // via the per-run source ordering below, which processes the stalest
 // source first).
-const HARD_DEADLINE_MS = 45_000;
+// Raised from 45s to 52s alongside LinkedIn's own fetch timeout below -
+// real source_runs history showed LinkedIn's Apify call legitimately
+// taking 30-44s on its own even when it succeeds, which left almost no
+// slack between a successful-but-slow fetch and this deadline.
+const HARD_DEADLINE_MS = 52_000;
 
 function sourceHash(externalUrl: string) {
   return createHash("sha256").update(externalUrl.trim().toLowerCase()).digest("hex");
@@ -505,9 +509,16 @@ async function fetchLinkedInItems(
             scrapeCompany: false,
             datePosted: "pastWeek",
           }),
-          // A slow run fails this fetch outright rather than silently
-          // consuming the rest of the shared time budget - see above.
-          signal: AbortSignal.timeout(30_000),
+          // Checked real source_runs history (supabase.com/dashboard/
+          // project/ijplzfhljorklqbyccqf): even at limitPerSource 12,
+          // successful runs routinely took 30-44s - a 30s abort was
+          // aborting a large fraction of runs that would've otherwise
+          // succeeded (the exact "aborted due to timeout" error this
+          // timeout itself produces). Raised to give real runs enough
+          // room, while HARD_DEADLINE_MS above was raised to match so a
+          // slow-but-successful fetch doesn't get its items discarded
+          // by the post-fetch deadline check below instead.
+          signal: AbortSignal.timeout(44_000),
         },
       );
       if (!res.ok) throw new Error(`Status code ${res.status}`);
@@ -610,6 +621,89 @@ async function fetchAdzunaItems(
   throw lastError ?? new Error("Failed to fetch feed");
 }
 
+// Indeed has no public API, so this goes through HasData's Indeed
+// Listing Scraper (https://api.hasdata.com/scrape/indeed/listing),
+// a per-country, remote-only search. Each configured source URL is
+// itself shaped like a real Indeed search URL, e.g.
+// https://uk.indeed.com/m/jobs?q=remote&l=United+Kingdom - parsed
+// apart here into HasData's own `domain`/`keyword`/`location` query
+// params rather than inventing a separate per-country config, so
+// adding another country is just adding another source_urls row
+// through the existing admin UI, no code change needed. Confirmed
+// live against HasData: `domain` has to be the country's actual
+// Indeed hostname (uk.indeed.com, au.indeed.com, ...) - passing a
+// country name as `location` alone while leaving `domain` on the US
+// default silently searches indeed.com with that string as a literal
+// (mostly ignored) location, not the country's own job market.
+async function fetchIndeedItems(
+  supabase: ReturnType<typeof createAdminClient>,
+  url: string,
+  keys: { id: string; api_key: string }[],
+): Promise<NormalizedItem[]> {
+  if (keys.length === 0) throw new Error("Indeed jobs need a HasData API key to fetch");
+  const sourceUrl = new URL(url);
+  const domain = sourceUrl.hostname;
+  const keyword = sourceUrl.searchParams.get("q") || "remote";
+  const location = sourceUrl.searchParams.get("l");
+  let lastError: Error | null = null;
+
+  for (const key of keys) {
+    try {
+      const apiUrl = new URL("https://api.hasdata.com/scrape/indeed/listing");
+      apiUrl.searchParams.set("keyword", keyword);
+      if (location) apiUrl.searchParams.set("location", location);
+      apiUrl.searchParams.set("domain", domain);
+      // Remote-only, always - this is a remote-jobs board, not a
+      // general Indeed mirror, regardless of what the stored URL asks for.
+      apiUrl.searchParams.set("remoteType", "remote");
+
+      const res = await fetch(apiUrl, { headers: { "x-api-key": key.api_key }, signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) throw new Error(`Status code ${res.status}`);
+      const data = (await res.json()) as { jobs?: Record<string, unknown>[] };
+      const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+
+      return jobs
+        .filter((job) => job.title && job.company && job.jobKey)
+        .map((job) => ({
+          title: `${job.company}: ${job.title}`,
+          // HasData's own `url` carries per-request tracking params
+          // (tk=/xkcb=) that change between calls for the *same* job,
+          // which would defeat source_hash dedup - jobKey is Indeed's
+          // own stable job id, so build a clean canonical link from it.
+          link: `https://${domain}/viewjob?jk=${encodeURIComponent(String(job.jobKey))}`,
+          pubDate: typeof job.isoDate === "string" ? job.isoDate : undefined,
+          contentSnippet: stripHtml(String(job.description ?? "")),
+          _salaryRange: formatIndeedSalary(job.salary),
+          _region: typeof job.location === "string" && job.location ? job.location : null,
+        }));
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error("Failed to fetch Indeed jobs");
+      // HasData returns 401 for a bad/revoked key - matches the same
+      // rotate-on-401/403/429 convention as every other keyed source.
+      if (/Status code (401|403|429)/.test(lastError.message)) {
+        await supabase.from("source_api_keys").update({ status: "exhausted" }).eq("id", key.id);
+        continue;
+      }
+      throw lastError;
+    }
+  }
+  throw lastError ?? new Error("Failed to fetch feed");
+}
+
+// HasData's salary shape: { min, max?, type: "HOURLY"|"YEARLY"|...,
+// currency }. max is sometimes absent (single-figure listings).
+function formatIndeedSalary(salary: unknown): string | null {
+  if (!isRecord(salary)) return null;
+  const min = Number(salary.min) || 0;
+  const max = Number(salary.max) || 0;
+  if (min <= 0 && max <= 0) return null;
+  const currency = typeof salary.currency === "string" ? salary.currency : "USD";
+  const prefix = currency === "USD" ? "$" : `${currency} `;
+  const suffix = salary.type === "HOURLY" ? "/hr" : salary.type === "MONTHLY" ? "/mo" : "";
+  if (max > 0 && max !== min) return `${prefix}${min.toLocaleString()} - ${prefix}${max.toLocaleString()}${suffix}`;
+  return `${prefix}${(max || min).toLocaleString()}${suffix}`;
+}
+
 // Fetch one source URL, auto-detecting XML vs JSON, and rotating
 // through active API keys (if the source has any configured) when a
 // response looks like an auth/quota rejection. Keys that fail that way
@@ -629,6 +723,9 @@ async function fetchSourceItems(
   }
   if (hostname.endsWith("adzuna.com")) {
     return fetchAdzunaItems(supabase, url, keys);
+  }
+  if (hostname.endsWith("indeed.com")) {
+    return fetchIndeedItems(supabase, url, keys);
   }
 
   const attempts = keys.length > 0 ? keys : [null];
