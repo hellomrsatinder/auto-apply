@@ -18,6 +18,7 @@ type PostRow = {
   seo_description: string | null;
   published_at: string | null;
   created_at: string;
+  cover_image_url: string | null;
   profiles: { full_name: string | null } | { full_name: string | null }[] | null;
 };
 
@@ -30,7 +31,9 @@ async function getPost(slug: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("blog_posts")
-    .select("id, title, slug, content, category, seo_description, published_at, created_at, profiles(full_name)")
+    .select(
+      "id, title, slug, content, category, seo_description, published_at, created_at, cover_image_url, profiles(full_name)",
+    )
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
@@ -48,6 +51,7 @@ export async function generateMetadata({
   return {
     title: post.title,
     description: post.seo_description || post.content.slice(0, 160),
+    openGraph: post.cover_image_url ? { images: [post.cover_image_url] } : undefined,
   };
 }
 
@@ -126,6 +130,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               </p>
             </div>
           </div>
+          {post.cover_image_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={post.cover_image_url}
+              alt=""
+              className="mt-6 aspect-video w-full rounded-2xl object-cover"
+            />
+          )}
         </div>
       </div>
 

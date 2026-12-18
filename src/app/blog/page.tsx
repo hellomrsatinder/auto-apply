@@ -25,7 +25,7 @@ export default async function BlogPage({
   const supabase = await createClient();
   const { data: posts } = await supabase
     .from("blog_posts")
-    .select("id, title, slug, category, content, seo_description, published_at, profiles(full_name)")
+    .select("id, title, slug, category, content, seo_description, published_at, cover_image_url, profiles(full_name)")
     .eq("status", "published")
     .order("published_at", { ascending: false });
 
@@ -37,6 +37,7 @@ export default async function BlogPage({
     content: string | null;
     seo_description: string | null;
     published_at: string | null;
+    cover_image_url: string | null;
     profiles: { full_name: string | null } | { full_name: string | null }[] | null;
   };
 
@@ -107,7 +108,10 @@ export default async function BlogPage({
             href={`/blog/${featured.slug}`}
             className="animate-fade-in-up mt-8 flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:flex-row"
           >
-            <div className={`relative h-40 shrink-0 sm:h-auto sm:w-80 ${categoryColor(featured.category)}`}>
+            <div
+              className={`relative h-40 shrink-0 bg-cover bg-center sm:h-auto sm:w-80 ${featured.cover_image_url ? "" : categoryColor(featured.category)}`}
+              style={featured.cover_image_url ? { backgroundImage: `url(${featured.cover_image_url})` } : undefined}
+            >
               {featured.category && (
                 <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-foreground">
                   Featured · {featured.category}
@@ -135,7 +139,10 @@ export default async function BlogPage({
               style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
               className="animate-fade-in-up flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
             >
-              <div className={`h-28 ${categoryColor(post.category)}`} />
+              <div
+                className={`h-28 bg-cover bg-center ${post.cover_image_url ? "" : categoryColor(post.category)}`}
+                style={post.cover_image_url ? { backgroundImage: `url(${post.cover_image_url})` } : undefined}
+              />
               <div className="p-4">
                 {post.category && (
                   <p className="text-xs font-semibold text-accent">{post.category}</p>
@@ -160,7 +167,10 @@ export default async function BlogPage({
                   style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
                   className="animate-fade-in-up flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
                 >
-                  <div className={`h-28 ${categoryColor(post.category)}`} />
+                  <div
+                    className={`h-28 bg-cover bg-center ${post.cover_image_url ? "" : categoryColor(post.category)}`}
+                    style={post.cover_image_url ? { backgroundImage: `url(${post.cover_image_url})` } : undefined}
+                  />
                   <div className="p-4">
                     {post.category && (
                       <p className="text-xs font-semibold text-accent">{post.category}</p>
