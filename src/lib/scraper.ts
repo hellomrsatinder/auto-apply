@@ -759,6 +759,26 @@ async function fetchSourceItems(
   throw lastError ?? new Error("Failed to fetch feed");
 }
 
+// Interleaves per-URL results round-robin (url1 item1, url2 item1, ...,
+// url1 item2, ...) instead of concatenating them url-by-url. A busy
+// multi-URL source (e.g. Indeed's one source_urls row per country) can
+// bring in far more raw items than the time budget below can get
+// through in one run - concatenating url-by-url meant the first URL
+// alone could eat the whole run's budget, every run, starving every
+// other URL (country) indefinitely rather than just some runs. This
+// way a budget cutoff still gets some items from every URL instead of
+// everything from only the first.
+function interleaveByUrl<T>(groups: T[][]): T[] {
+  const result: T[] = [];
+  const maxLen = Math.max(0, ...groups.map((g) => g.length));
+  for (let i = 0; i < maxLen; i++) {
+    for (const group of groups) {
+      if (i < group.length) result.push(group[i]);
+    }
+  }
+  return result;
+}
+
 export async function runScraper(sourceId?: string, opts: { force?: boolean } = {}) {
   const runStartedAt = Date.now();
   const supabase = createAdminClient();
@@ -837,7 +857,7 @@ export async function runScraper(sourceId?: string, opts: { force?: boolean } = 
     // source skipped outright above for being out of budget.
     if (Date.now() - runStartedAt >= HARD_DEADLINE_MS) continue;
 
-    const items = fetchedUrls.flat();
+    const items = interleaveByUrl(fetchedUrls);
     const keywords: string[] = (source.keywords ?? []).map((k: string) => k.toLowerCase());
 
     // Everything from here through the final status update is wrapped in
